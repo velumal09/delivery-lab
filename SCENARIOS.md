@@ -2,9 +2,9 @@
 
 Generated from `docs/scenarios.js` and the `docs/batch*.js` files. Run `npm run docs` to refresh.
 
-116 scenarios in 15 topics. **72 are runnable** in the [live lab](https://velumal09.github.io/delivery-lab/) (simulated, with live delivery metrics, an incident clock and a fix you can apply). **44 are explained** as deep-dive write-ups. **17 are public incidents** with links to their sources.
+192 scenarios in 14 topics. **103 open in the Pipeline console** of the [live lab](https://velumal09.github.io/delivery-lab/): a failing CI run you read, diagnose and fix. **55 run in the Delivery metrics console** with live DORA numbers. The rest are explained as deep-dive write-ups. **5 are public incidents** with links to their sources.
 
-Every scenario answers the same questions: what you see, the trigger, the underlying root cause, why it happens, how to confirm it, the fix now, the fix for good, the trade-offs, the lesson learned and a short interview answer. Running example: a team of about twenty engineers shipping a web service through CI, a registry, staging, a canary and prod.
+Every scenario answers the same questions: what you see, the trigger, the underlying root cause, why it happens, how to confirm it, the fix now, the fix for good, the trade-offs, the lesson learned and a short interview answer. Pipeline console entries also show the failing log, the diagnosis options and the fix options. Try them in the lab before reading the answers here.
 
 Scenarios marked *public incident* are based on the published post-mortems or reputable sources linked in each entry. They are summarised in my own words and stick to what the sources state.
 
@@ -12,485 +12,1946 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 | Topic | Scenario | Type |
 |---|---|---|
-| Source control and branching | [Long-lived feature branches and merge hell](#long-lived-branches) | Runnable |
-| Source control and branching | [A force push wipes history on main](#force-push-main) | Runnable |
-| Source control and branching | [One code owner blocks every merge](#codeowners-bottleneck) | Runnable |
-| Source control and branching | [The monorepo builds and tests everything on every change](#monorepo-build-all) | Runnable |
-| Source control and branching | [Large binaries committed to git slow every clone](#large-binary-git) | Runnable |
-| Source control and branching | [Two green pull requests merge and main goes red](#merge-queue-broken-main) | Explained |
-| Source control and branching | [A shared library change breaks forty services at once](#monorepo-shared-lib-blast) | Explained |
-| Continuous integration | [Flaky tests teach everyone to press rerun](#flaky-tests) | Runnable |
-| Continuous integration | [The test suite takes over an hour](#slow-test-suite) | Runnable |
-| Continuous integration | [A poisoned build cache ships a broken binary](#poisoned-build-cache) | Runnable |
-| Continuous integration | [Works on my machine, fails in CI (nondeterministic builds)](#works-locally-fails-ci) | Runnable |
-| Continuous integration | [Runner exhaustion: jobs wait for hours](#runner-exhaustion) | Runnable |
-| Continuous integration | [The team doubles and CI does not](#ci-queue-spike) | Runnable |
-| Continuous integration | [Dependency drift: a new minor version changes behaviour](#dependency-drift) | Runnable |
-| Continuous integration | [A yanked package breaks every build](#yanked-package) | Runnable |
-| Continuous integration | [The lockfile is committed but CI ignores it](#lockfile-ignored) | Explained |
-| Continuous integration | [Every repository has its own copy of the pipeline](#pipeline-config-sprawl) | Explained |
-| Supply chain and security | [A third-party CI action is compromised and your pipeline runs it](#unpinned-action-compromised) | Runnable |
-| Supply chain and security | [A typosquatted package sneaks into the build](#typosquatting) | Runnable |
-| Supply chain and security | [A cloud key is committed to the repository](#secret-committed) | Runnable |
-| Supply chain and security | [A debug step prints secrets into CI logs](#secrets-in-ci-logs) | Runnable |
-| Supply chain and security | [The CI token can do anything](#overly-broad-ci-token) | Runnable |
-| Supply chain and security | [A persistent self-hosted runner is backdoored](#self-hosted-runner-compromise) | Runnable |
-| Supply chain and security | [Nobody can prove an image came from your pipeline](#unsigned-artifacts) | Runnable |
-| Supply chain and security | [Old base images carry hundreds of known vulnerabilities](#base-image-cves) | Runnable |
+| Build failures | [npm ERESOLVE: two packages want different peer versions](#npm-eresolve) | Pipeline console |
+| Build failures | [npm ci fails: package.json and the lockfile disagree](#lockfile-out-of-sync) | Pipeline console |
+| Build failures | [pip ResolutionImpossible: two libraries pin different versions](#pip-resolver-conflict) | Pipeline console |
+| Build failures | [Maven: NoSuchMethodError from a dependency version conflict](#maven-version-conflict) | Pipeline console |
+| Build failures | [Private package registry returns 401 in CI](#private-registry-401) | Pipeline console |
+| Build failures | [Dependency download fails with a DNS error on self-hosted runners](#dns-fetch-deps) | Pipeline console |
+| Build failures | [Compile error on main right after a clean merge](#bad-merge-compile-error) | Pipeline console |
+| Build failures | [The runner has a different Node version than the project needs](#wrong-runtime-version) | Pipeline console |
+| Build failures | [Build fails because an environment variable is missing in CI](#missing-build-env-var) | Pipeline console |
+| Build failures | [Build killed with exit code 137 (out of memory)](#build-oom-137) | Pipeline console |
+| Build failures | [No space left on device on the build runner](#runner-disk-full) | Pipeline console |
+| Build failures | [The build job hits its timeout and is cancelled](#build-timeout) | Pipeline console |
+| Build failures | [Import works on macOS and fails on Linux: file name case](#case-sensitive-path) | Pipeline console |
+| Build failures | [Shell script fails with bad interpreter because of CRLF line endings](#crlf-line-endings) | Pipeline console |
+| Build failures | [Native module fails to build: missing system libraries](#native-module-build) | Pipeline console |
+| Build failures | [The CI cache never hits](#cache-key-never-hits) | Pipeline console |
+| Build failures | [The cache restores stale build outputs](#stale-cache-restore) | Pipeline console |
+| Build failures | [Generated code was not regenerated](#generated-code-stale) | Pipeline console |
+| Build failures | [The build matrix fails on Windows only](#matrix-one-os-fails) | Pipeline console |
+| Build failures | [Git submodule is empty in CI](#submodule-not-checked-out) | Pipeline console |
+| Build failures | [Shallow clone breaks git describe and versioning](#shallow-clone-versioning) | Pipeline console |
+| Build failures | [Git LFS files are pointers in CI](#lfs-not-pulled) | Pipeline console |
+| Build failures | [The build only works with a warm cache](#warm-cache-only-build) | Pipeline console |
+| Build failures | [A poisoned build cache ships a broken binary](#poisoned-build-cache) | Delivery metrics |
+| Build failures | [Works on my machine, fails in CI (nondeterministic builds)](#works-locally-fails-ci) | Delivery metrics |
+| Build failures | [Dependency drift: a new minor version changes behaviour](#dependency-drift) | Delivery metrics |
+| Build failures | [A yanked package breaks every build](#yanked-package) | Delivery metrics |
+| Build failures | [The lockfile is committed but CI ignores it](#lockfile-ignored) | Explained |
+| Test failures | [Flaky test: a fixed sleep waits for a background job](#flaky-sleep-test) | Pipeline console |
+| Test failures | [Tests pass alone and fail together: shared state](#order-dependent-tests) | Pipeline console |
+| Test failures | [A date test fails in CI because the runner is in UTC](#timezone-dst-test) | Pipeline console |
+| Test failures | [A unit test calls a real external API](#test-hits-real-api) | Pipeline console |
+| Test failures | [Tests race each other when run in parallel](#parallel-test-race) | Pipeline console |
+| Test failures | [Test server cannot start: address already in use](#port-in-use) | Pipeline console |
+| Test failures | [Integration tests fail: relation does not exist](#test-db-not-migrated) | Pipeline console |
+| Test failures | [Snapshot tests updated blindly hide a regression](#snapshot-blind-update) | Pipeline console |
+| Test failures | [Coverage gate fails after a large file is added](#coverage-gate-drop) | Pipeline console |
+| Test failures | [Mocks pass while the real API changed](#mocks-hide-contract-break) | Pipeline console |
+| Test failures | [Integration tests start before the database is ready](#wait-for-dependency) | Pipeline console |
+| Test failures | [End-to-end tests break on every UI tweak](#brittle-e2e-selectors) | Pipeline console |
+| Test failures | [Test passes locally and fails in CI: missing secret on fork PRs](#ci-only-secret-test) | Pipeline console |
+| Test failures | [A test fails only with some random seeds](#random-seed-test) | Pipeline console |
+| Test failures | [Floating point comparison fails on another CPU](#float-compare-test) | Pipeline console |
+| Test failures | [A test sets an environment variable and breaks later tests](#env-var-pollution) | Pipeline console |
+| Test failures | [A test mutates a shared fixture object](#fixture-mutation) | Pipeline console |
+| Test failures | [Test shards are unbalanced and one shard takes forever](#test-sharding-imbalance) | Pipeline console |
+| Test failures | [Flaky tests teach everyone to press rerun](#flaky-tests) | Delivery metrics |
+| Test failures | [The test suite takes over an hour](#slow-test-suite) | Delivery metrics |
+| Pipeline design | [pull_request_target runs fork code with secrets](#pull-request-target-pwn) | Pipeline console |
+| Pipeline design | [Secret masked in logs but leaked through base64](#secret-leak-base64) | Pipeline console |
+| Pipeline design | [Release job gets 403 pushing a tag with GITHUB_TOKEN](#github-token-403) | Pipeline console |
+| Pipeline design | [Concurrency group cancels a deploy halfway](#concurrency-cancels-deploy) | Pipeline console |
+| Pipeline design | [Deploy job runs before tests finish](#needs-wrong-dependency) | Pipeline console |
+| Pipeline design | [Deploy job cannot find the build output](#artifacts-not-passed) | Pipeline console |
+| Pipeline design | [An if condition silently skips the deploy](#if-skips-deploy) | Pipeline console |
+| Pipeline design | [Path filters leave a required check stuck on Expected](#path-filter-required-check) | Pipeline console |
+| Pipeline design | [Self-hosted runner workspace has files from an old job](#dirty-self-hosted-workspace) | Pipeline console |
+| Pipeline design | [Runner image update removes a tool the pipeline used](#runner-image-update) | Pipeline console |
+| Pipeline design | [CI hits the API rate limit downloading releases](#api-rate-limit-ci) | Pipeline console |
+| Pipeline design | [Nightly job runs at the wrong time: cron is in UTC](#cron-utc-surprise) | Pipeline console |
+| Pipeline design | [Manual approval gate waits all weekend](#manual-approval-bottleneck) | Pipeline console |
+| Pipeline design | [Shared reusable workflow changed and broke every repo](#reusable-workflow-unpinned) | Pipeline console |
+| Pipeline design | [Merge queue stalls because checks do not run on queue branches](#merge-queue-required-check) | Pipeline console |
+| Pipeline design | [Prod deploy rebuilds the app instead of promoting the tested artifact](#build-vs-deploy-rebuild) | Pipeline console |
+| Pipeline design | [Runner exhaustion: jobs wait for hours](#runner-exhaustion) | Delivery metrics |
+| Pipeline design | [The team doubles and CI does not](#ci-queue-spike) | Delivery metrics |
+| Pipeline design | [Every repository has its own copy of the pipeline](#pipeline-config-sprawl) | Explained |
+| Pipeline design | [A long-lived CI credential expires and nothing deploys](#expired-ci-credentials) | Delivery metrics |
+| Pipeline design | [An expired certificate stops the pipeline](#expired-cert-pipeline) | Delivery metrics |
+| Pipeline design | [Staging does not look like prod](#staging-not-like-prod) | Delivery metrics |
+| Pipeline design | [One shared staging environment for twenty teams](#shared-staging-contention) | Delivery metrics |
+| Pipeline design | [Tests depend on data that someone else deleted](#test-data-problems) | Explained |
+| Pipeline design | [Ephemeral environments that never die](#ephemeral-env-sprawl) | Explained |
+| Pipeline design | [The CI bill triples in a quarter](#ci-cost-explosion) | Explained |
+| Pipeline design | [Runner autoscaling without a ceiling](#runner-autoscaling-cost) | Explained |
+| Pipeline design | [Artifact storage grows forever](#artifact-storage-growth) | Explained |
+| Docker and images | [Docker build sends gigabytes of context and copies node_modules](#missing-dockerignore) | Pipeline console |
+| Docker and images | [Every code change reinstalls all dependencies in Docker](#layer-cache-busted) | Pipeline console |
+| Docker and images | [Multi-stage build: the final image is missing files](#multistage-missing-files) | Pipeline console |
+| Docker and images | [Pod rejected: container runs as root](#root-user-policy) | Pipeline console |
+| Docker and images | [exec format error: image built for the wrong CPU architecture](#exec-format-error) | Pipeline console |
+| Docker and images | [FROM node:latest moved and the build broke](#latest-tag-moved) | Pipeline console |
+| Docker and images | [apt-get install fails: package version not found](#apt-unpinned) | Pipeline console |
+| Docker and images | [A secret baked into an image layer](#secret-in-layer) | Pipeline console |
+| Docker and images | [ENTRYPOINT and CMD combine into a broken command](#entrypoint-cmd-confusion) | Pipeline console |
+| Docker and images | [Container ignores SIGTERM and gets killed after 30 seconds](#pid1-signals) | Pipeline console |
+| Docker and images | [Image scan blocks the release on a critical CVE](#scan-blocks-critical-cve) | Pipeline console |
+| Docker and images | [Someone re-pushed the same tag with different code](#image-tag-mutation) | Delivery metrics |
+| Docker and images | [The container registry is down and nothing can deploy](#registry-outage) | Delivery metrics |
+| Docker and images | [Public registry rate limits throttle CI](#registry-rate-limit) | Delivery metrics |
+| Docker and images | [Bloated images slow every build and every pod start](#image-bloat) | Delivery metrics |
+| Docker and images | [Prod runs a different build from the one staging tested](#rebuild-per-environment) | Delivery metrics |
+| Docker and images | [A cleanup job deletes images that are still running](#registry-cleanup-in-use) | Explained |
+| Kubernetes deploy errors | [ImagePullBackOff: the tag does not exist](#imagepullbackoff-tag) | Pipeline console |
+| Kubernetes deploy errors | [ImagePullBackOff: unauthorized from a private registry](#imagepullbackoff-auth) | Pipeline console |
+| Kubernetes deploy errors | [CrashLoopBackOff after deploy: missing environment variable](#crashloop-missing-env) | Pipeline console |
+| Kubernetes deploy errors | [Rollout stuck: readiness probe fails on the new version](#readiness-probe-failing) | Pipeline console |
+| Kubernetes deploy errors | [Pods stay Pending: requests too large to schedule](#pending-unschedulable) | Pipeline console |
+| Kubernetes deploy errors | [OOMKilled right after a deploy](#oomkilled-after-deploy) | Pipeline console |
+| Kubernetes deploy errors | [ConfigMap changed but pods still use the old config](#configmap-not-rolled) | Pipeline console |
+| Kubernetes deploy errors | [kubectl apply fails: field is immutable](#immutable-field-apply) | Pipeline console |
+| Kubernetes deploy errors | [Helm says another operation is in progress](#helm-pending-upgrade) | Pipeline console |
+| Kubernetes deploy errors | [Helm release in failed state after a bad hook](#helm-failed-release) | Pipeline console |
+| Kubernetes deploy errors | [Server-side apply conflict with another field manager](#ssa-field-conflict) | Pipeline console |
+| Kubernetes deploy errors | [Deployer service account is forbidden in the namespace](#rbac-forbidden-deployer) | Pipeline console |
+| Kubernetes deploy errors | [Kyverno policy rejects the manifest](#admission-policy-rejects) | Pipeline console |
+| Kubernetes deploy errors | [PodDisruptionBudget blocks a node drain during cluster upgrade](#pdb-blocks-rollout) | Pipeline console |
+| Kubernetes deploy errors | [Rollout fails with ProgressDeadlineExceeded](#progress-deadline-exceeded) | Pipeline console |
+| Kubernetes deploy errors | [CreateContainerConfigError: secret not found](#missing-secret-ref) | Pipeline console |
+| IaC and config management | [Terraform apply fails with AccessDenied for the pipeline role](#tf-access-denied) | Pipeline console |
+| IaC and config management | [Terraform fails because the resource already exists](#tf-import-existing) | Pipeline console |
+| IaC and config management | [Terraform reports a dependency cycle](#tf-cycle) | Pipeline console |
+| IaC and config management | [Provider major upgrade breaks the plan](#tf-provider-upgrade-break) | Pipeline console |
+| IaC and config management | [Ansible playbook is not idempotent and changes every run](#ansible-not-idempotent) | Pipeline console |
+| IaC and config management | [Ansible ran against the wrong hosts](#ansible-wrong-inventory) | Pipeline console |
+| IaC and config management | [CloudFormation stack stuck in UPDATE_ROLLBACK_FAILED](#cfn-update-rollback-failed) | Pipeline console |
+| IaC and config management | [Packer AMI build fails on a provisioning step](#packer-ami-fails) | Pipeline console |
+| IaC and config management | [Real infrastructure drifts away from the Terraform code](#terraform-state-drift) | Delivery metrics |
+| IaC and config management | [A stuck state lock blocks every infrastructure change](#terraform-state-lock) | Delivery metrics |
+| IaC and config management | [A small change in the plan means destroy and recreate](#plan-replaces-resource) | Delivery metrics |
+| IaC and config management | [A module upgrade quietly changes a default](#module-upgrade-defaults) | Delivery metrics |
+| IaC and config management | [The next apply overwrites last night's manual hotfix](#manual-hotfix-overwritten) | Delivery metrics |
+| IaC and config management | [Removing one item from a list recreates everything after it](#count-index-shift) | Delivery metrics |
+| IaC and config management | [Destroy runs in the production workspace by mistake](#destroy-wrong-workspace) | Delivery metrics |
+| IaC and config management | [A new provider version changes how a resource is read](#provider-version-drift) | Explained |
+| IaC and config management | [Secrets sit in plain text in the Terraform state](#secrets-in-state) | Explained |
+| IaC and config management | [One giant state file for everything](#monolithic-state) | Explained |
+| IaC and config management | [Config drift: every server is a little different](#config-drift) | Explained |
+| Versioning and release | [Release fails: tag already exists](#duplicate-tag) | Pipeline console |
+| Versioning and release | [A breaking change shipped as a minor version](#semver-breaking-minor) | Pipeline console |
+| Versioning and release | [Hotfix shipped on the release branch and regressed later](#hotfix-not-merged-back) | Pipeline console |
+| Versioning and release | [Two pipelines produce the same build number](#build-number-collision) | Pipeline console |
+| Versioning and release | [Release branch drifted far from main](#release-branch-drift) | Pipeline console |
+| Git workflows | [Merge conflict in package-lock.json](#lockfile-merge-conflict) | Pipeline console |
+| Git workflows | [A rebase dropped commits from a feature branch](#rebase-gone-wrong) | Pipeline console |
+| Git workflows | [Bot cannot push to a protected branch](#protected-branch-blocks) | Pipeline console |
+| Git workflows | [Merge blocked: commits must be signed](#signed-commits-required) | Pipeline console |
+| Git workflows | [Push rejected: file exceeds the size limit](#large-file-rejected) | Pipeline console |
+| Git workflows | [Push blocked: secret detected by push protection](#pre-receive-secret-block) | Pipeline console |
+| Git workflows | [Long-lived feature branches and merge hell](#long-lived-branches) | Delivery metrics |
+| Git workflows | [A force push wipes history on main](#force-push-main) | Delivery metrics |
+| Git workflows | [One code owner blocks every merge](#codeowners-bottleneck) | Delivery metrics |
+| Git workflows | [The monorepo builds and tests everything on every change](#monorepo-build-all) | Delivery metrics |
+| Git workflows | [Large binaries committed to git slow every clone](#large-binary-git) | Delivery metrics |
+| Git workflows | [A shared library change breaks forty services at once](#monorepo-shared-lib-blast) | Explained |
+| Supply chain and security | [A third-party CI action is compromised and your pipeline runs it](#unpinned-action-compromised) | Delivery metrics |
+| Supply chain and security | [A typosquatted package sneaks into the build](#typosquatting) | Delivery metrics |
+| Supply chain and security | [A cloud key is committed to the repository](#secret-committed) | Delivery metrics |
+| Supply chain and security | [A debug step prints secrets into CI logs](#secrets-in-ci-logs) | Delivery metrics |
+| Supply chain and security | [The CI token can do anything](#overly-broad-ci-token) | Delivery metrics |
+| Supply chain and security | [A persistent self-hosted runner is backdoored](#self-hosted-runner-compromise) | Delivery metrics |
+| Supply chain and security | [Nobody can prove an image came from your pipeline](#unsigned-artifacts) | Delivery metrics |
+| Supply chain and security | [Old base images carry hundreds of known vulnerabilities](#base-image-cves) | Delivery metrics |
 | Supply chain and security | [The cloud role trusts every branch and every fork](#oidc-trust-too-broad) | Explained |
 | Supply chain and security | [Dependency confusion: the public package wins](#dependency-confusion) | Explained |
 | Supply chain and security | [A new vulnerability is announced and nobody knows where the library is](#sbom-missing) | Explained |
-| Artifacts and registries | [Someone re-pushed the same tag with different code](#image-tag-mutation) | Runnable |
-| Artifacts and registries | [The container registry is down and nothing can deploy](#registry-outage) | Runnable |
-| Artifacts and registries | [Public registry rate limits throttle CI](#registry-rate-limit) | Runnable |
-| Artifacts and registries | [Bloated images slow every build and every pod start](#image-bloat) | Runnable |
-| Artifacts and registries | [Prod runs a different build from the one staging tested](#rebuild-per-environment) | Runnable |
-| Artifacts and registries | [A cleanup job deletes images that are still running](#registry-cleanup-in-use) | Explained |
-| Deploys and releases | [Big-bang deploy: a bad release hits the whole fleet at once](#big-bang-deploy) | Runnable |
-| Deploys and releases | [The canary catches it and then waits for a human](#no-automated-rollback) | Runnable |
-| Deploys and releases | [The canary watches CPU while users get errors](#canary-wrong-metric) | Runnable |
-| Deploys and releases | [A rolling update sends traffic to pods that are not ready](#bad-readiness-probe) | Runnable |
-| Deploys and releases | [The deploy missed one server and old code woke up](#partial-deploy) | Runnable |
-| Deploys and releases | [The new feature has a flag but no way to turn it off fast](#flag-without-kill-switch) | Runnable |
-| Deploys and releases | [The hotfix skipped the pipeline and broke something else](#hotfix-bypasses-pipeline) | Runnable |
-| Deploys and releases | [A quarterly release ships three months of changes at once](#big-batch-release) | Runnable |
-| Deploys and releases | [Should we deploy on Friday afternoon?](#friday-deploys) | Explained |
-| Deploys and releases | [A long freeze ends with a flood of risky changes](#deployment-freeze-tradeoffs) | Explained |
-| Deploys and releases | [Dark launches: test with real traffic before users see it](#dark-launch) | Explained |
-| Deploys and releases | [Progressive delivery: rings, percentages and automatic gates](#progressive-delivery) | Explained |
-| Deploys and releases | [Rollback fails because the migration already changed the schema](#rollback-blocked-by-migration) | Runnable |
-| Database changes | [A schema migration locks a busy table](#locking-migration) | Runnable |
-| Database changes | [A data backfill overloads the primary database](#backfill-overloads-primary) | Runnable |
-| Database changes | [Blue/green deploy with one shared database](#blue-green-shared-db) | Runnable |
-| Database changes | [Staging and prod schemas have drifted apart](#schema-drift-envs) | Explained |
-| Database changes | [Every deploy runs migrations at startup](#migration-coupled-to-deploy) | Explained |
-| Infrastructure as code | [Real infrastructure drifts away from the Terraform code](#terraform-state-drift) | Runnable |
-| Infrastructure as code | [A stuck state lock blocks every infrastructure change](#terraform-state-lock) | Runnable |
-| Infrastructure as code | [A small change in the plan means destroy and recreate](#plan-replaces-resource) | Runnable |
-| Infrastructure as code | [A module upgrade quietly changes a default](#module-upgrade-defaults) | Runnable |
-| Infrastructure as code | [The next apply overwrites last night's manual hotfix](#manual-hotfix-overwritten) | Runnable |
-| Infrastructure as code | [Removing one item from a list recreates everything after it](#count-index-shift) | Runnable |
-| Infrastructure as code | [Destroy runs in the production workspace by mistake](#destroy-wrong-workspace) | Runnable |
-| Infrastructure as code | [A new provider version changes how a resource is read](#provider-version-drift) | Explained |
-| Infrastructure as code | [Secrets sit in plain text in the Terraform state](#secrets-in-state) | Explained |
-| Infrastructure as code | [One giant state file for everything](#monolithic-state) | Explained |
-| GitOps and Kubernetes delivery | [GitOps syncs a broken manifest to every cluster at once](#gitops-broken-manifest) | Runnable |
-| GitOps and Kubernetes delivery | [Helm values in prod drift from staging](#helm-values-drift) | Runnable |
-| GitOps and Kubernetes delivery | [A failing admission webhook blocks every deploy](#admission-webhook-blocks-deploys) | Runnable |
-| GitOps and Kubernetes delivery | [Custom resources are applied before their CRD exists](#crd-upgrade-ordering) | Runnable |
-| GitOps and Kubernetes delivery | [A cluster upgrade removes an API your manifests still use](#k8s-upgrade-removed-api) | Runnable |
-| GitOps and Kubernetes delivery | [The standby cluster has drifted from active](#standby-cluster-drift) | Runnable |
+| GitOps and Kubernetes delivery | [GitOps syncs a broken manifest to every cluster at once](#gitops-broken-manifest) | Delivery metrics |
+| GitOps and Kubernetes delivery | [Helm values in prod drift from staging](#helm-values-drift) | Delivery metrics |
+| GitOps and Kubernetes delivery | [A failing admission webhook blocks every deploy](#admission-webhook-blocks-deploys) | Delivery metrics |
+| GitOps and Kubernetes delivery | [Custom resources are applied before their CRD exists](#crd-upgrade-ordering) | Delivery metrics |
+| GitOps and Kubernetes delivery | [A cluster upgrade removes an API your manifests still use](#k8s-upgrade-removed-api) | Delivery metrics |
 | GitOps and Kubernetes delivery | [A kustomize patch silently applies to the wrong objects](#kustomize-overlay-mistake) | Explained |
 | GitOps and Kubernetes delivery | [Pruning deletes a namespace and everything inside it](#namespace-deletion-cascade) | Explained |
 | GitOps and Kubernetes delivery | [On-call scales up by hand and GitOps scales it back down](#argo-self-heal-fight) | Explained |
-| Config and secrets | [A config change goes everywhere at once](#config-push-everywhere) | Runnable |
-| Config and secrets | [A secret rotation breaks every client](#secret-rotation-breaks-clients) | Runnable |
-| Config and secrets | [A long-lived CI credential expires and nothing deploys](#expired-ci-credentials) | Runnable |
-| Config and secrets | [An expired certificate stops the pipeline](#expired-cert-pipeline) | Runnable |
-| Config and secrets | [Config drift: every server is a little different](#config-drift) | Explained |
-| Environments | [Staging does not look like prod](#staging-not-like-prod) | Runnable |
-| Environments | [One shared staging environment for twenty teams](#shared-staging-contention) | Runnable |
-| Environments | [Tests depend on data that someone else deleted](#test-data-problems) | Explained |
-| Environments | [Ephemeral environments that never die](#ephemeral-env-sprawl) | Explained |
-| Delivery observability | [Nobody can tell which deploy broke prod](#deploy-without-markers) | Runnable |
-| Delivery observability | [Measuring delivery with DORA metrics](#dora-metrics) | Explained |
-| Delivery observability | [The deploy is green but the release is broken](#release-health-checks) | Explained |
-| Delivery observability | [Nobody monitors the pipeline itself](#pipeline-observability) | Explained |
-| Process and culture | [A weekly change board approves every deploy](#cab-vs-guardrails) | Runnable |
+| Deploys and releases | [The canary catches it and then waits for a human](#no-automated-rollback) | Delivery metrics |
+| Deploys and releases | [The canary watches CPU while users get errors](#canary-wrong-metric) | Delivery metrics |
+| Deploys and releases | [The deploy missed one server and old code woke up](#partial-deploy) | Delivery metrics |
+| Deploys and releases | [The new feature has a flag but no way to turn it off fast](#flag-without-kill-switch) | Delivery metrics |
+| Deploys and releases | [The hotfix skipped the pipeline and broke something else](#hotfix-bypasses-pipeline) | Delivery metrics |
+| Deploys and releases | [A quarterly release ships three months of changes at once](#big-batch-release) | Delivery metrics |
+| Deploys and releases | [Progressive delivery: rings, percentages and automatic gates](#progressive-delivery) | Explained |
+| Deploys and releases | [Staging and prod schemas have drifted apart](#schema-drift-envs) | Explained |
+| Deploys and releases | [Every deploy runs migrations at startup](#migration-coupled-to-deploy) | Explained |
+| Process and culture | [Nobody can tell which deploy broke prod](#deploy-without-markers) | Delivery metrics |
+| Process and culture | [Measuring delivery with DORA metrics](#dora-metrics) | Explained |
+| Process and culture | [The deploy is green but the release is broken](#release-health-checks) | Explained |
+| Process and culture | [Nobody monitors the pipeline itself](#pipeline-observability) | Explained |
+| Process and culture | [A weekly change board approves every deploy](#cab-vs-guardrails) | Delivery metrics |
 | Process and culture | [The platform team builds tools nobody uses](#platform-as-product) | Explained |
 | Process and culture | [Every team builds its own pipeline from scratch](#golden-paths) | Explained |
 | Process and culture | [Every infrastructure request is a ticket and a wait](#ticket-ops) | Explained |
-| Process and culture | [After a failed deploy, the engineer is blamed](#blameless-failed-deploy) | Explained |
-| Process and culture | [Developers throw releases over the wall to ops](#you-build-it-you-run-it) | Explained |
 | Process and culture | [Nobody is on call for the pipeline](#pipeline-on-call) | Explained |
 | Process and culture | [Release managers spend days on manual release steps](#delivery-toil) | Explained |
-| Cost and scale | [The CI bill triples in a quarter](#ci-cost-explosion) | Explained |
-| Cost and scale | [Runner autoscaling without a ceiling](#runner-autoscaling-cost) | Explained |
-| Cost and scale | [Artifact storage grows forever](#artifact-storage-growth) | Explained |
-| AI-assisted delivery | [AI-generated code looks right and passes a quick review](#ai-code-passes-review) | Runnable |
-| AI-assisted delivery | [A coding agent has admin rights to production](#agent-broad-permissions) | Runnable |
-| AI-assisted delivery | [A prompt injection in an issue makes the CI agent leak secrets](#prompt-injected-pipeline) | Runnable |
+| AI-assisted delivery | [AI-generated code looks right and passes a quick review](#ai-code-passes-review) | Delivery metrics |
+| AI-assisted delivery | [A coding agent has admin rights to production](#agent-broad-permissions) | Delivery metrics |
+| AI-assisted delivery | [A prompt injection in an issue makes the CI agent leak secrets](#prompt-injected-pipeline) | Delivery metrics |
 | AI-assisted delivery | [An AI reviewer approves and humans stop looking](#ai-review-false-confidence) | Explained |
-| Famous public incidents | [Knight Capital 2012: one server missed in a deploy](#knight-capital-2012) | Runnable |
-| Famous public incidents | [GitLab 2017: a database directory deleted on the wrong server](#gitlab-2017) | Explained |
-| Famous public incidents | [AWS S3 2017: a playbook command with a wrong input](#aws-s3-2017) | Explained |
-| Famous public incidents | [Cloudflare 2019: a WAF rule deployed everywhere at once](#cloudflare-2019-regex) | Runnable |
-| Famous public incidents | [Facebook 2021: a maintenance command took down the backbone](#facebook-2021) | Explained |
-| Famous public incidents | [Atlassian 2022: a cleanup script deleted customer sites](#atlassian-2022) | Explained |
-| Famous public incidents | [Reddit 2023: a Kubernetes upgrade broke cluster networking](#reddit-2023-k8s-upgrade) | Runnable |
-| Famous public incidents | [Datadog 2023: an automatic OS update hit many nodes at once](#datadog-2023) | Runnable |
-| Famous public incidents | [CrowdStrike 2024: a content update crashed Windows machines worldwide](#crowdstrike-2024) | Runnable |
 | Famous public incidents | [xz 2024: a backdoor hidden in release tarballs](#xz-backdoor-2024) | Explained |
-| Famous public incidents | [tj-actions/changed-files 2025: a popular GitHub Action was compromised](#tj-actions-2025) | Runnable |
-| Famous public incidents | [Cloudflare 2025: a generated file grew too big for the proxy](#cloudflare-2025-feature-file) | Runnable |
-| Famous public incidents | [Azure Front Door 2025: a config change bypassed safety checks](#azure-front-door-2025) | Runnable |
-| Famous public incidents | [Google Cloud 2025: policy data with blank fields crashed a global service](#google-cloud-2025-policy) | Runnable |
+| Famous public incidents | [tj-actions/changed-files 2025: a popular GitHub Action was compromised](#tj-actions-2025) | Delivery metrics |
 | Famous public incidents | [Codecov 2021: a modified uploader script exfiltrated CI secrets](#codecov-2021) | Explained |
 | Famous public incidents | [SolarWinds 2020: a compromised build system shipped signed malware](#solarwinds-2020) | Explained |
-| Famous public incidents | [left-pad 2016: an unpublished package broke builds everywhere](#left-pad-2016) | Runnable |
+| Famous public incidents | [left-pad 2016: an unpublished package broke builds everywhere](#left-pad-2016) | Delivery metrics |
 
 ---
 
-## Source control and branching
+## Build failures
 
-<a id="long-lived-branches"></a>
-### Long-lived feature branches and merge hell
+<a id="npm-eresolve"></a>
+### npm ERESOLVE: two packages want different peer versions
 
-*Runnable.* Failure: Features live on branches for weeks before they merge. Fix: Trunk-based development with short branches and flags.
+*Pipeline console.* GitHub Actions, fails at Install deps.
 
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A big feature developed on its own branch for weeks. | Integration is delayed, so conflicts and design drift pile up out of sight. There is no habit of small merges or flags for unfinished work. | Integrate early and often. The pain of merging grows faster than the size of the branch. |
+<details><summary>Failing log</summary>
 
-**In plain words.** A branch is a private copy of the code where you can work without disturbing others. The longer you stay on it, the more the main code moves on without you. When you finally come back, your work and everyone else's work no longer fit, and fixing that takes days. Merging small pieces every day keeps the gap tiny.
+```text
+  1 09:12:03.221 ##[group]Run npm ci
+  2 09:12:04.047 npm ci
+  3 09:12:04.814 shell: /usr/bin/bash -e {0}
+  4 09:12:05.042 ##[endgroup]
+  5 09:12:05.581 npm ERR! code ERESOLVE
+  6 09:12:06.224 npm ERR! ERESOLVE unable to resolve dependency tree
+  7 09:12:06.863 npm ERR!
+  8 09:12:07.381 npm ERR! While resolving: web-app@3.4.0
+  9 09:12:07.406 npm ERR! Found: react@17.0.2
+ 10 09:12:07.753 npm ERR! node_modules/react
+ 11 09:12:08.309 npm ERR!   react@"^17.0.2" from the root project
+ 12 09:12:08.383 npm ERR!
+ 13 09:12:08.570 npm ERR! Could not resolve dependency:
+ 14 09:12:09.347 npm ERR! peer react@"^18.2.0" from react-select-plus@6.1.0
+ 15 09:12:10.142 npm ERR! node_modules/react-select-plus
+ 16 09:12:10.449 npm ERR!   react-select-plus@"^6.1.0" from the root project
+ 17 09:12:10.660 npm ERR! Fix the upstream dependency conflict, or retry with --force or --legacy-peer-deps
+ 18 09:12:11.186 npm ERR! A complete log of this run can be found in /home/runner/.npm/_logs/2026-01-14T09_12_41_088Z-debug-0.log
+ 19 09:12:11.592 ##[error]Process completed with exit code 1.
+```
 
-**Step by step.**
+</details>
 
-1. A team starts a large feature on a new branch.
-2. Other teams keep merging changes to main every day.
-3. After three weeks the branch is hundreds of commits behind.
-4. The merge shows dozens of conflicts and a huge diff.
-5. Reviewers skim because the change is too big to read carefully.
-6. The merge lands and a logic conflict breaks a feature in production.
-7. The team spends days untangling which change caused what.
+<details><summary>Diagnosis and fix options (answers)</summary>
 
-**Key terms.** Trunk: The main branch that everyone integrates into, often called main. Merge conflict: Two changes touch the same lines and git cannot combine them on its own. Feature flag: A switch in the code that hides unfinished work from users.
+**Diagnosis.**
 
-**What you see.** Every merge to main is a fight. Pull requests have hundreds of files and take days to review. Lead time is measured in weeks and the release after a big merge often breaks.
+- ✅ react-select-plus 6.1.0 needs react 18 as a peer but the app pins react 17. The Could not resolve block names both the peer and the version found.
+- ❌ The npm registry is down. A registry outage gives network errors like ETIMEDOUT or 503, not a resolution error.
+- ❌ The lockfile is corrupted. A corrupted lockfile fails to parse. This log shows npm resolving versions and finding a real conflict.
+- ❌ Node is too old for npm ci. The resolver ran and gave a specific peer conflict, so the runtime is not the problem.
 
-**Why it happens.** A branch that lives for weeks drifts away from main. Every day it stays open, other people change the same code. The merge then has many conflicts, and the conflicts that git does not flag are the dangerous ones, where both sides compile but the logic no longer fits. Review quality drops as the diff grows, so bugs slip through in the biggest and riskiest changes.
+**Fix.**
 
-**How to confirm it.** Measure branch age and pull request size. Look at the time from first commit to merge. Count merge conflicts and the share of incidents that follow a large merge. A lead time chart with long flat waits and sudden jumps is the signature.
+- ✅ Pin react-select-plus to the last 5.x release that supports react 17, or upgrade react and the plugin together. Aligning the versions removes the conflict and keeps the tree honest.
+- ❌ Add --force to npm ci. Force installs a tree npm knows is wrong. The plugin may then crash at runtime.
+- ❌ Delete package-lock.json and run npm install. The conflict is in the declared ranges, so a fresh lock hits the same error and loses your pins.
+- ❌ Clear the npm cache in CI. The cache only stores downloaded tarballs. It has nothing to do with peer ranges.
 
-**Going deeper (advanced).** DORA research links trunk-based development with better delivery performance. The mechanism is batch size. Small batches have fewer interactions, shorter review and an obvious suspect when something fails. Semantic conflicts, where both sides merge cleanly but the result is wrong, are the real risk, and only tests on the merged result catch them. A merge queue tests each change on top of the latest main before it lands. Branch by abstraction lets you replace a large component on trunk without a long branch.
-
-**Fix now.** Break the open branch into smaller pull requests that can merge on their own. Merge main into it daily until it lands.
-
-**Fix for good.** Move to trunk-based development. Branches live a day or two. Unfinished work merges behind a feature flag that is off. Keep pull requests small and review them the same day. Use a merge queue so main stays green.
-
-**Trade-offs.** Trunk-based work needs good tests and feature flags, and flags add their own complexity. Some regulated teams need release branches. Those can still be short and cut from a healthy trunk.
-
-> **Say it in an interview.** Long-lived branches hide integration risk until the worst moment. I keep branches to a day or two, put unfinished work behind flags, and keep pull requests small so review is real and lead time is short.
-
-<a id="force-push-main"></a>
-### A force push wipes history on main
-
-*Runnable.* Failure: Someone force pushes an old local branch over main. Fix: Branch protection: no force push, required checks.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A developer force pushes to the wrong branch from an old local copy. | The branch that everyone depends on had no protection, so one command could rewrite shared history. | Guardrails beat good intentions. Make the dangerous command impossible on shared branches. |
-
-**In plain words.** Git keeps a history of every change. Normally you only add to that history. A force push says 'replace what is on the server with what I have'. If what you have is old, you just erased other people's work from the shared branch. Branch protection is a setting that refuses this command on important branches.
-
-**Step by step.**
-
-1. A developer has an old copy of main on their laptop.
-2. They rebase some work and run git push with the force flag.
-3. The remote main now points at their old history.
-4. Two days of merged commits disappear from main.
-5. Pipelines and deploys that reference those commits fail.
-6. The team freezes merges and searches for the correct last commit.
-7. Someone restores main from a CI log and turns on branch protection.
-
-**Key terms.** Force push: A push that overwrites the remote branch even if it loses commits. Branch protection: Repository rules that block risky actions on chosen branches. Reflog: Git's local record of where branches pointed, useful for recovery.
-
-**What you see.** Commits from the last two days vanish from main. CI is confused, deploys fail because the commit they reference no longer exists, and people are rebasing in panic.
-
-**Why it happens.** A force push replaces the remote branch with your local copy. If your local copy is old, every commit made since then disappears from the branch. Nothing is deleted from the server right away, but nobody can see those commits on main, and every pipeline that pointed at them breaks. The pipeline stops while people work out what the correct history is.
-
-**How to confirm it.** The repository audit log shows a forced update on main. Commit counts drop. Pipelines fail with unknown revision errors. Developers report that their merged work is gone.
-
-**Going deeper (advanced).** Force-with-lease is safer than force because it refuses to overwrite commits you have not seen, but it is still a footgun on shared branches. Hosting platforms keep unreachable commits for a while and expose push events in the audit log, which is the fastest recovery source. Signed commits and required linear history make tampering visible. Rulesets can apply protection across all repositories in an organization so new repositories are safe by default.
-
-**Fix now.** Freeze merges. Find the last good commit from the audit log, a CI log or anyone's local clone, and push it back. Re-apply any commits that landed after.
-
-**Fix for good.** Protect main and release branches. Block force pushes and deletion. Require pull requests and passing checks. Limit who can bypass and log every bypass.
-
-**Trade-offs.** Protection slows down emergency fixes a little. Keep a documented break-glass path with an audit trail instead of leaving the branch open.
-
-> **Say it in an interview.** Main is a shared production asset, so I protect it like one. No force push, no deletion, required checks and a logged break-glass path.
-
-<a id="codeowners-bottleneck"></a>
-### One code owner blocks every merge
-
-*Runnable.* Failure: One person must approve every change to a shared folder. Fix: Review rotation, wider owners and a review SLA.
+</details>
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| The single owner of a shared folder goes on holiday. | Ownership was assigned to a person, not a team, and nobody measured review wait time. | Any required step with one human in it is a single point of failure for delivery. |
+| A single dependency upgrade that raised a peer requirement. | Related packages were upgraded one at a time with no check that their peer ranges still agreed. | Read the resolver output. It usually names the exact pair that disagrees. |
 
-**In plain words.** Many teams require an expert to approve changes to important code. That is good for quality. But if only one person can approve, all changes wait for them. It is like a shop with one cashier. When the cashier takes a break, the line goes out the door.
+**In plain words.** Some libraries are plugins for a bigger library and say which versions of it they work with. If one plugin needs version 18 and your app has version 17, npm refuses to guess and stops. The error message lists both sides.
 
 **Step by step.**
 
-1. A shared library has one named code owner.
-2. Every service team changes that library now and then.
-3. The owner reviews in batches when they find time.
-4. The owner goes on leave for a week.
-5. Pull requests pile up with peer approval but no owner approval.
-6. Teams start copying the library to avoid the wait.
-7. The team adds a second owner group and a rotation.
+1. A developer bumps one plugin to its latest version
+2. The new plugin needs the next major of the framework
+3. CI runs npm ci on a clean runner
+4. npm finds two incompatible peer requirements and stops
+5. The engineer reads the ERESOLVE block and aligns versions
 
-**Key terms.** CODEOWNERS: A file that maps paths in a repository to required reviewers. Review SLA: A target for how fast a pull request gets its first review. Lead time: Time from a commit to that commit running in production.
+**Key terms.** Peer dependency: A package your dependency expects you to install yourself in a compatible version ERESOLVE: The npm error code for an impossible dependency tree
 
-**What you see.** Pull requests sit approved by peers but waiting for one specific person. When that person is on leave, nothing in that part of the code ships for a week.
+**What you see.** npm install fails with ERESOLVE unable to resolve dependency tree. It worked last week and nobody touched package.json except a single upgrade.
 
-**Why it happens.** A CODEOWNERS file makes a named person or team a required reviewer for some paths. If only one human owns a busy path, every change waits in their queue. Their review time becomes the lead time for everyone. The bottleneck is invisible until that person is busy, sick or on holiday.
+**Why it happens.** npm 7 and later install peer dependencies and refuse a tree where two packages need incompatible versions of the same peer. One upgrade pulled in a plugin that wants the next major of a framework the app still pins.
 
-**How to confirm it.** Look at time waiting for review per reviewer. One name with a long queue is the sign. Check CODEOWNERS for paths owned by a single person and for very broad patterns like the whole repository.
+**How to confirm it.** Read the ERESOLVE block. It names the package that wants the peer, the version it wants and the version found. npm explain on the peer shows who asked for what.
 
-**Going deeper (advanced).** Little's law applies to review. The queue length equals arrival rate times wait time, so one slow reviewer creates a long queue fast. Copying code to avoid a slow owner is a signal that ownership is hurting more than helping. Use ownership for accountability and knowledge sharing, and use automated checks for the rules that do not need a human. Some platforms can auto-assign from a team with load balancing, which spreads the work.
+**Going deeper (advanced).** The flag legacy-peer-deps restores npm 6 behaviour and skips peer installation, and force accepts a broken tree. Both are escape hatches. Overrides in package.json can pin a transitive version on purpose, which is safer because it is explicit and reviewed. Group framework and plugin upgrades in one pull request.
 
-**Fix now.** Add a second owner for the busy paths today. Ask the owner to clear the queue or delegate.
+**Fix now.** Pin the plugin to the last version that supports your framework major, or upgrade the framework too.
 
-**Fix for good.** Owners are teams, not individuals. Teams run a review rotation with a target time to first review. Narrow the patterns so owners only gate code they really own. Track review wait time as a delivery metric.
+**Fix for good.** Upgrade related packages together with a dependency bot group. Avoid legacy-peer-deps as a permanent setting because it hides real conflicts.
 
-**Trade-offs.** More owners can mean less deep knowledge per review. Pair the rotation with good docs and tests so any owner can judge a change.
+**Trade-offs.** Forcing the install gets you green today and a runtime crash later if the versions really are incompatible.
 
-> **Say it in an interview.** Review is a queue. If one person owns a busy path, their calendar becomes your lead time. I make teams the owners, run a rotation and measure time to first review.
+> **Say it in an interview.** ERESOLVE is npm telling me the tree is inconsistent. I read who wants which peer, then align versions instead of forcing past it.
 
-<a id="monorepo-build-all"></a>
-### The monorepo builds and tests everything on every change
+<a id="lockfile-out-of-sync"></a>
+### npm ci fails: package.json and the lockfile disagree
 
-*Runnable.* Failure: Every commit triggers a full build of the whole repository. Fix: Build and test only what the change affects.
+*Pipeline console.* GitHub Actions, fails at Install deps.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.350 ##[group]Run npm ci
+  2 09:12:03.891 npm ci
+  3 09:12:04.278 shell: /usr/bin/bash -e {0}
+  4 09:12:04.723 ##[endgroup]
+  5 09:12:05.429 npm ERR! code EUSAGE
+  6 09:12:06.072 npm ERR!
+  7 09:12:06.244 npm ERR! `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install` before continuing.
+  8 09:12:06.928 npm ERR!
+  9 09:12:07.423 npm ERR! Missing: zod@3.23.8 from lock file
+ 10 09:12:07.677 npm ERR!
+ 11 09:12:08.219 npm ERR! Clean install a project
+ 12 09:12:09.075 npm ERR! Usage:
+ 13 09:12:09.673 npm ERR! npm ci
+ 14 09:12:10.099 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The pull request changed package.json but did not include the updated package-lock.json. The log says Missing zod from lock file, which only happens when the lock lags the manifest.
+- ❌ zod was unpublished from npm. An unpublished package gives a 404 or E404, not a sync error.
+- ❌ npm ci is the wrong command and CI should use npm install. npm ci is correct for CI. It caught a real problem.
+- ❌ The runner has an old npm without zod support. npm does not need support for individual packages. It is a lockfile check.
+
+**Fix.**
+
+- ✅ Run npm install locally and commit the updated package-lock.json. The lockfile then lists zod and npm ci passes with exact versions.
+- ❌ Change the CI step to npm install. That hides the problem and lets CI resolve new versions on every run.
+- ❌ Add zod to devDependencies as well. It is still missing from the lockfile, so npm ci fails the same way.
+- ❌ Delete the lockfile from the repository. Without a lockfile npm ci refuses to run at all and builds lose reproducibility.
+
+</details>
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| The repository grows past the point where a full build fits between commits. | The pipeline treats the repository as one unit and has no knowledge of the dependency graph. | CI time should be proportional to what changed. If it is proportional to the repository, it will only get worse. |
+| A manifest change pushed without the matching lockfile. | Nothing checked that the lockfile was committed with every manifest change. | The lockfile is part of the change. Commit it every time the manifest moves. |
 
-**In plain words.** A monorepo is one big repository that holds many apps and libraries. It makes sharing code easy. But if the build system tests every app every time anyone changes anything, a tiny fix waits behind a giant test run. Smart build tools work out which parts your change can affect and test only those.
+**In plain words.** package.json says roughly which libraries you want. The lockfile says exactly which versions you got. CI uses the exact list so every build is the same. If you change the wish list but not the exact list, CI stops and asks you to make them agree.
 
 **Step by step.**
 
-1. The company moves many services into one repository.
-2. The pipeline is a simple script that builds everything.
-3. As the repository grows, a full run goes from ten minutes to ninety.
-4. Commits arrive faster than runs finish, so a queue forms.
-5. Engineers wait hours for a green build on tiny changes.
-6. Some start skipping CI or batching unrelated work together.
-7. The team adopts affected-target builds and the queue drains.
+1. A developer adds a new dependency to package.json
+2. Their local npm install updates the lockfile
+3. Only package.json is staged and committed
+4. CI runs npm ci, which checks both files
+5. npm stops with a sync error and the developer commits the lockfile
 
-**Key terms.** Monorepo: One repository that holds many projects. Affected targets: The projects whose inputs changed and so must be rebuilt and retested. Remote cache: A shared store of build outputs keyed by their inputs.
+**Key terms.** npm ci: A strict install that uses only the lockfile and fails on mismatch Lockfile: The file that records the exact version of every installed package
 
-**What you see.** A one-line change to a README takes an hour and a half to get through CI. The queue grows all day and engineers wait for green builds instead of shipping.
+**What you see.** CI fails at install with a message that package.json and package-lock.json are not in sync. It installs fine on the laptop of the person who made the change.
 
-**Why it happens.** A monorepo holds many projects in one repository. A naive pipeline rebuilds and retests every project on every commit. Pipeline time grows with the size of the whole repository, not the size of the change. Once one run takes longer than the gap between commits, the queue never empties.
+**Why it happens.** npm ci installs exactly what the lockfile says and refuses to run if package.json asks for something the lockfile lacks. The developer edited package.json, ran npm install locally which updated their lockfile, and then forgot to commit it.
 
-**How to confirm it.** Compare pipeline duration with the number of files changed. If small changes take as long as big ones, the pipeline is not using the dependency graph. Queue length that grows through the working day is the second sign.
+**How to confirm it.** The error lists the missing or invalid packages. git diff shows package.json changed in the pull request but package-lock.json did not.
 
-**Going deeper (advanced).** Tools such as Bazel, Nx, Pants and Turborepo model the build as a graph of targets with declared inputs. Hashing inputs gives a cache key, so a target with unchanged inputs is fetched, not rebuilt. The weak point is undeclared inputs like environment variables or files read at runtime. Hermetic builds close that gap. The blast radius of a shared library change is a separate problem: many targets are affected at once, so plan those changes and run them through a merge queue.
+**Going deeper (advanced).** Yarn and pnpm have the same idea through the immutable and frozen-lockfile flags. In monorepos with workspaces, a change in one package can need lockfile changes at the root. A bot that rebases dependency pull requests must also regenerate the lockfile or they all fail this check.
 
-**Fix now.** Add path filters so pipelines for unrelated folders do not run. Give the pipeline more runners while you fix it.
+**Fix now.** Run npm install locally, commit the updated lockfile and push.
 
-**Fix for good.** Use a build tool that knows the dependency graph and can compute affected targets. Cache results remotely so unchanged targets are reused. Run the full suite on a schedule instead of on every commit.
+**Fix for good.** Add a pre-commit hook or a CI check that fails early when the lockfile is stale. Keep npm ci in CI because it is the strict mode you want.
 
-**Trade-offs.** Affected-only builds depend on a correct graph. A missing dependency edge means a broken project is not tested. Keep a nightly full run as a safety net.
+**Trade-offs.** Switching CI to npm install makes the error vanish and silently resolves new versions, which is how builds drift.
 
-> **Say it in an interview.** In a monorepo the pipeline must scale with the change, not with the repository. I use the dependency graph to build only affected targets, cache remotely and keep a nightly full run.
+> **Say it in an interview.** npm ci failing on sync is the safety net working. The fix is to commit the lockfile, not to loosen CI.
 
-<a id="large-binary-git"></a>
-### Large binaries committed to git slow every clone
+<a id="pip-resolver-conflict"></a>
+### pip ResolutionImpossible: two libraries pin different versions
 
-*Runnable.* Failure: Datasets and build outputs are committed to the repository. Fix: Move large files to LFS or an artifact store.
+*Pipeline console.* GitLab CI, fails at Install deps.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.214 Running with gitlab-runner 17.5.2
+  2 09:12:03.708 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.200 section_start:install_deps
+  4 09:12:04.485 $ pip install -r requirements.txt
+  5 09:12:05.013 Collecting requests==2.32.3
+  6 09:12:05.363   Using cached requests-2.32.3-py3-none-any.whl (64 kB)
+  7 09:12:06.027 Collecting legacy-cloud-sdk==1.8.0
+  8 09:12:06.203   Downloading legacy_cloud_sdk-1.8.0-py3-none-any.whl (212 kB)
+  9 09:12:07.020 INFO: pip is looking at multiple versions of legacy-cloud-sdk to determine which version is compatible with other requirements.
+ 10 09:12:07.763 ERROR: Cannot install -r requirements.txt (line 4) and -r requirements.txt (line 9) because these package versions have conflicting dependencies.
+ 11 09:12:08.287 
+ 12 09:12:08.355 The conflict is caused by:
+ 13 09:12:09.041     httpx-retry 0.9.2 depends on urllib3>=2.0
+ 14 09:12:09.629     legacy-cloud-sdk 1.8.0 depends on urllib3<2.0
+ 15 09:12:10.211 
+ 16 09:12:11.063 To fix this you could try to:
+ 17 09:12:11.508 1. loosen the range of package versions you've specified
+ 18 09:12:12.403 2. remove package versions to allow pip to attempt to solve the dependency conflict
+ 19 09:12:12.723 
+ 20 09:12:12.863 ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts
+ 21 09:12:13.099 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ legacy-cloud-sdk needs urllib3 below 2 while httpx-retry needs urllib3 2 or higher. The conflict lines show both constraints on urllib3.
+- ❌ PyPI is unreachable from the runner. Packages downloaded fine. The failure is in resolution, after the downloads.
+- ❌ The Python version on the runner is too new. A Python version problem names Requires-Python, which does not appear here.
+- ❌ requirements.txt has a syntax error. pip parsed the file and read lines 4 and 9 successfully.
+
+**Fix.**
+
+- ✅ Choose a legacy-cloud-sdk release that allows urllib3 2, or replace it, and lock the resolved tree. Once the ranges overlap, pip finds a single urllib3 version.
+- ❌ Install with --no-deps. pip then skips the check and one of the libraries breaks at runtime with the wrong urllib3.
+- ❌ Pin urllib3==1.26.18 at the top of the file. httpx-retry still requires 2.0 or newer, so the conflict remains.
+- ❌ Upgrade pip on the runner. The new resolver is what correctly found the conflict. A newer pip reports the same thing.
+
+</details>
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| Someone commits a large dataset or build output. | No size limit and no agreed home for large files, so git became the default storage. | Every byte in git history is paid for by every clone, forever. |
+| Adding a library whose pins clash with an existing one. | Top-level requirements without a locked, resolved tree, so conflicts appear only at install time in CI. | Resolve and lock the whole tree on purpose instead of letting CI discover conflicts. |
 
-**In plain words.** Git remembers every version of every file. For text files that is cheap because it stores only the differences. For big files like videos, models or zip files it stores a full copy each time they change. Soon the repository is huge, and every new download is slow.
+**In plain words.** Python libraries say which versions of other libraries they need. If library A needs urllib3 below 2 and library B needs urllib3 2 or higher, no single version makes both happy. pip stops and tells you who wants what.
 
 **Step by step.**
 
-1. A developer commits a 500 MB test dataset.
-2. The dataset is updated a few times over the next months.
-3. Repository size grows by gigabytes.
-4. Every CI job clones the full history before building.
-5. Pipeline duration grows and the queue starts to back up.
-6. The team moves the files to LFS and adds a size check.
+1. A developer adds a new SDK to requirements.txt
+2. The SDK needs urllib3 below version 2
+3. The existing HTTP client needs urllib3 2 or newer
+4. pip in CI cannot find a version that satisfies both
+5. The engineer picks an SDK release with a wider range
 
-**Key terms.** Git LFS: An extension that keeps large files outside the main git history. Shallow clone: A clone that fetches only recent commits. Blob: Git's stored copy of a file's content.
+**Key terms.** Resolver: The part of pip that chooses versions that satisfy every requirement Constraint: A version range a package declares, like below 2.0
 
-**What you see.** Clones take many minutes and the repository is gigabytes in size. Every CI job spends most of its time downloading history before it even starts building.
+**What you see.** pip install -r requirements.txt fails with ResolutionImpossible after someone added a new library. The error lists two packages and their requirements.
 
-**Why it happens.** Git stores every version of every file forever. A large binary changed ten times is stored ten times, and git cannot diff binaries well. Every fresh clone downloads the whole history. CI runners usually start from a fresh clone, so the cost is paid on every job.
+**Why it happens.** The pip resolver refuses to install a set where requirements contradict. The new library pins an older urllib3 while the HTTP client already in the file needs a newer one.
 
-**How to confirm it.** Check repository size and the largest objects in history with git tooling. Look at the clone step duration in CI logs. A clone step that dominates the job is the sign.
+**How to confirm it.** Read the conflict lines. pip prints which package requires which range. pipdeptree on a working environment shows the current tree.
 
-**Going deeper (advanced).** Partial clone and sparse checkout reduce what a client downloads, and many hosts support them. A history rewrite with git filter-repo can remove old large blobs but changes every commit hash after the point of the change, so signed tags and references in tickets break. Pre-receive hooks or platform push rules can reject large files at the server, which is stronger than a CI check because it stops the file from entering history at all.
+**Going deeper (advanced).** pip backtracks through versions to find a solution, which can take a very long time on large trees, so a timeout can look like a hang. Lock tools resolve once and store hashes. A constraints file can cap transitive versions across many services in one place.
 
-**Fix now.** Use shallow clones in CI to fetch only the latest commit. Cache the repository on runners.
+**Fix now.** Pick versions that agree. Often an older release of the new library or a newer release of the old one has compatible ranges.
 
-**Fix for good.** Move large files to Git LFS or an artifact store and keep only pointers in git. Add a size check in CI that blocks new large files. If history is already huge, plan a careful history rewrite with everyone informed.
+**Fix for good.** Use a lock tool such as pip-tools, Poetry or uv so the full tree is resolved once, committed and reviewed. Upgrade in groups.
 
-**Trade-offs.** History rewrites break every existing clone and every open pull request. LFS adds a second storage system to manage and pay for.
+**Trade-offs.** Installing with no-deps skips the check and moves the conflict to runtime.
 
-> **Say it in an interview.** Git is for source, not for big binaries. I keep large files in LFS or an artifact store, block them with a size check, and use shallow clones in CI.
+> **Say it in an interview.** ResolutionImpossible means the declared ranges cannot all be true. I read the two constraints and find versions that agree, then lock the full tree.
 
-<a id="merge-queue-broken-main"></a>
-### Two green pull requests merge and main goes red
+<a id="maven-version-conflict"></a>
+### Maven: NoSuchMethodError from a dependency version conflict
 
-*Explained.*
+*Pipeline console.* Jenkins, fails at Unit tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.660 [Pipeline] stage
+  2 09:12:03.845 [Pipeline] { (Unit tests)
+  3 09:12:04.552 [Pipeline] sh
+  4 09:12:05.139 + mvn -B verify
+  5 09:12:05.178 [INFO] --- surefire:3.2.5:test (default-test) @ orders-service ---
+  6 09:12:05.575 [INFO] Running com.example.orders.OrderMapperTest
+  7 09:12:06.221 [ERROR] Tests run: 6, Failures: 0, Errors: 3, Skipped: 0, Time elapsed: 0.412 s <<< FAILURE! -- in com.example.orders.OrderMapperTest
+  8 09:12:06.285 [ERROR] com.example.orders.OrderMapperTest.mapsDates -- Time elapsed: 0.031 s <<< ERROR!
+  9 09:12:06.621 java.lang.NoSuchMethodError: 'com.fasterxml.jackson.databind.cfg.MapperBuilder com.fasterxml.jackson.databind.json.JsonMapper$Builder.enable(com.fasterxml.jackson.core.StreamReadFeature[])'
+ 10 09:12:07.250 	at com.example.orders.OrderMapper.<init>(OrderMapper.java:22)
+ 11 09:12:07.843 	at com.example.orders.OrderMapperTest.mapsDates(OrderMapperTest.java:18)
+ 12 09:12:08.679 [INFO]
+ 13 09:12:08.919 [WARNING] Dependency convergence rules are not configured
+ 14 09:12:09.650 [INFO] jackson-databind:2.9.10 (omitted 2.17.1 for conflict, nearer: report-lib:4.2.0)
+ 15 09:12:10.101 [ERROR] Tests run: 41, Failures: 0, Errors: 3, Skipped: 0
+ 16 09:12:10.759 [INFO] BUILD FAILURE
+ 17 09:12:11.143 [Pipeline] }
+ 18 09:12:11.225 ERROR: script returned exit code 1
+ 19 09:12:11.310 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ Maven chose jackson-databind 2.9 from report-lib instead of 2.17, so a newer method is missing at runtime. The log shows 2.17.1 omitted for conflict and NoSuchMethodError in Jackson.
+- ❌ The test has a logic bug in date mapping. A logic bug gives an assertion failure, not a missing method.
+- ❌ The JDK on the agent is too old. A JDK mismatch gives UnsupportedClassVersionError, not a missing Jackson method.
+- ❌ The Maven local repository is corrupted. Corruption shows as invalid jar or checksum errors. Here a valid older jar was chosen on purpose.
+
+**Fix.**
+
+- ✅ Import the Jackson BOM in dependencyManagement and add the Enforcer convergence rule. Every module then gets 2.17 and future conflicts fail clearly.
+- ❌ Mark the failing tests as ignored. Production code would hit the same NoSuchMethodError at runtime.
+- ❌ Run mvn clean before verify. Clean does not change which version mediation picks.
+- ❌ Downgrade the app's Jackson code to the 2.9 API. That moves the app backwards and still leaves two versions fighting.
+
+</details>
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| Two compatible-looking changes merge close together. | CI validates a pull request against a stale base, so the merged result is never tested before it lands. | Test what you ship. The merged result is a different program from either pull request. |
+| A new dependency that transitively pulls an older Jackson. | No managed versions or convergence rule, so mediation silently chose a version the code was not built for. | Let the build enforce one version per library instead of trusting nearest-wins. |
 
-**In plain words.** When you open a pull request, CI tests your change against the main code as it was at that moment. If someone else merges first, the main code has changed. Your test result is now about a version that no longer exists. A merge queue lines up changes and tests each one on top of the real latest code.
+**In plain words.** Java projects often get the same library through several paths in different versions. Maven keeps only one. If it keeps an older one, code that expects a newer method fails when it runs, even though it compiled.
 
 **Step by step.**
 
-1. Developer A renames a function and opens a pull request.
-2. Developer B adds a new call to the old function name.
-3. Both pull requests pass CI against the same old main.
-4. A merges, then B merges ten minutes later.
-5. The build on main fails because the old name no longer exists.
-6. Everyone else's pull requests now fail too.
-7. A revert gets main green and the team turns on a merge queue.
+1. A team adds a new reporting library
+2. It depends on an older jackson-databind
+3. Maven picks that older version because it is nearer in the tree
+4. Tests call a method that only exists in the newer version
+5. The JVM throws NoSuchMethodError and the team pins Jackson with a BOM
 
-**Key terms.** Merge queue: A system that tests and merges changes one after another on the latest main. Semantic conflict: Two changes that merge without text conflicts but break when combined. Green main: A main branch that always passes its checks.
+**Key terms.** Dependency mediation: How Maven chooses one version when several are requested BOM: Bill of materials, a POM that fixes versions for a family of libraries
 
-**What you see.** Each pull request passed CI on its own. Both merged within minutes. Now main fails and nobody's change looks wrong.
+**What you see.** The build compiles but unit tests fail with java.lang.NoSuchMethodError in a Jackson class. Nobody changed the code that calls Jackson.
 
-**Why it happens.** CI tested each pull request against an older main. Neither tested the combination. One renamed a function, the other added a new call to the old name. Each was fine alone, the pair is broken. The more people merge, the more often this happens.
+**Why it happens.** Maven picks one version of each artifact using nearest-wins mediation. A new library brought an older jackson-databind closer to the root than the one the app expects. Code compiled against the newer API now runs against the older jar.
 
-**How to confirm it.** The failing commit on main is a merge of two recent pull requests whose CI runs were both green. Re-running either pull request alone against current main reproduces the failure.
+**How to confirm it.** mvn dependency:tree with -Dverbose shows which version was chosen and which were omitted for conflict. Look for the class named in the error.
 
-**Going deeper (advanced).** Merge queues can batch several changes into one test run and bisect when the batch fails, which keeps throughput high. Speculative testing runs the queue in parallel, assuming earlier entries pass. The cost is CI capacity. Pair the queue with fast, reliable tests, because a flaky test in the queue blocks everyone behind it.
+**Going deeper (advanced).** Gradle chooses the highest version by default, so the same project can behave differently in each tool. The Enforcer rules dependencyConvergence and requireUpperBoundDeps catch this class early. Shaded jars can hide copies of a library inside another jar, which dependency:tree does not show.
 
-**Fix now.** Revert the later merge to get main green. Rebase it on the new main and fix the conflict.
+**Fix now.** Pin jackson-databind in dependencyManagement, or import the Jackson BOM so all modules agree.
 
-**Fix for good.** Use a merge queue. Each change is tested on top of the latest main plus the changes ahead of it in the queue, and only merges if that passes. Or require branches to be up to date before merging.
+**Fix for good.** Use BOMs for families of libraries and the Maven Enforcer plugin with dependencyConvergence so conflicts fail the build with a clear message.
 
-**Trade-offs.** A merge queue adds a short wait and some CI cost. Requiring up-to-date branches without a queue causes rebase races on busy repositories.
+**Trade-offs.** Excluding transitive jars by hand works but is fragile. A BOM or managed version is easier to keep correct.
 
-> **Say it in an interview.** Green pull requests do not mean a green main, because CI tested them separately. A merge queue tests what will actually land.
+> **Say it in an interview.** NoSuchMethodError at test time after a dependency change means version mediation picked an older jar. I check dependency:tree and manage the version with a BOM.
 
-<a id="monorepo-shared-lib-blast"></a>
-### A shared library change breaks forty services at once
+<a id="private-registry-401"></a>
+### Private package registry returns 401 in CI
 
-*Explained.*
+*Pipeline console.* GitHub Actions, fails at Install deps.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.215 ##[group]Run npm ci
+  2 09:12:03.336 npm ci
+  3 09:12:03.778 shell: /usr/bin/bash -e {0}
+  4 09:12:04.548 ##[endgroup]
+  5 09:12:05.052 npm WARN config //npm.internal.example.com/:_authToken: ${NPM_INTERNAL_TOKEN} is empty
+  6 09:12:05.669 npm http fetch GET 200 https://registry.npmjs.org/lodash 112ms (cache hit)
+  7 09:12:05.930 npm http fetch GET 200 https://registry.npmjs.org/express 98ms (cache hit)
+  8 09:12:06.310 npm http fetch GET 401 https://npm.internal.example.com/@acme%2fui-kit 41ms
+  9 09:12:06.593 npm ERR! code E401
+ 10 09:12:07.096 npm ERR! Unable to authenticate, need: Bearer realm="internal", Basic realm="internal"
+ 11 09:12:07.299 npm ERR! A complete log of this run can be found in /home/runner/.npm/_logs/2026-01-14T09_12_09_212Z-debug-0.log
+ 12 09:12:08.176 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The NPM_INTERNAL_TOKEN variable is empty in CI, so the private registry rejects the request. The warning says the token is empty and only the private scope gets 401.
+- ❌ The private registry is down. A down registry gives timeouts or 5xx. It answered 401 in 41 ms.
+- ❌ The ui-kit package was deleted. A deleted package gives 404, not an authentication challenge.
+- ❌ Public npm is rate limiting the runner. Public packages returned 200 in the same run.
+
+**Fix.**
+
+- ✅ Set NPM_INTERNAL_TOKEN from a CI secret in the install step env. The .npmrc then sends a valid token and the private scope downloads.
+- ❌ Commit a personal token into .npmrc. It works and leaks a credential to everyone who can read the repository.
+- ❌ Point the @acme scope at the public registry. The private packages do not exist there, or worse, someone else's package with that name does.
+- ❌ Add a retry loop around npm ci. A missing credential fails every time, so retries only waste minutes.
+
+</details>
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| A small behaviour change in a widely used library. | Consumers pick up library changes immediately and nothing tests them against the change before it lands. | Before changing shared code, ask who depends on it and test them too. |
+| A new CI pipeline, a rotated token or a renamed secret. | Builds depended on a credential that existed on laptops but was not provisioned for CI. | Make CI the reference environment for credentials, not a developer laptop. |
 
-**In plain words.** Teams often share common code like logging or authentication helpers. That saves effort. But when you change shared code, you change it for everyone at once. A change that is fine for your service can break another team's service that used it differently.
+**In plain words.** Companies often keep private packages in their own registry that needs a password. Your laptop has that password saved. The CI machine is new every time and only knows secrets you give it. Without the token, the registry says 401, which means who are you.
 
 **Step by step.**
 
-1. A team changes how a shared logger formats errors.
-2. Their own tests pass and the change merges.
-3. Every service rebuilds with the new library on its next commit.
-4. Services that parse log lines for alerts stop matching.
-5. Some services fail at startup because of a changed default.
-6. Teams across the company open incidents at the same time.
-7. The library change is reverted and consumer tests are added.
+1. The project .npmrc points the company scope at a private registry
+2. Developers have a token in their home directory
+3. A new workflow runs npm ci without exporting the token
+4. The registry answers 401 for every private package
+5. The team wires the CI secret into the expected variable
 
-**Key terms.** Reverse dependency: A project that depends on the one you are changing. Blast radius: How much breaks when one change goes wrong. Deprecation: Marking something as going away before you remove it.
+**Key terms.** 401 Unauthorized: The server does not know who you are because credentials are missing or invalid Scope: A prefix like @acme that maps packages to a registry
 
-**What you see.** A small change to a common logging library merges. Within the hour, deploys of many unrelated services start failing or behaving oddly.
+**What you see.** Install fails with 401 Unauthorized for the company's internal scope only. Public packages download fine. It works on developer laptops.
 
-**Why it happens.** In a monorepo, or with internal libraries pinned to latest, every consumer picks up the change on its next build. The author tested their own use. Other consumers relied on behaviour the author did not know about. The blast radius of the change is every service that depends on the library.
+**Why it happens.** Laptops have a personal token in a user-level .npmrc. CI has no such file. The project .npmrc points the scope at the private registry and expects a token from an environment variable that the workflow never sets, or the token has expired.
 
-**How to confirm it.** Failures across many services that share one dependency. The first failing build of each service includes the same library commit.
+**How to confirm it.** Check the status code and the URL in the error. A 401 on the private scope only means missing or bad credentials. Look at the CI secret, its expiry and whether the step exports it.
 
-**Going deeper (advanced).** Hyrum's law says every observable behaviour of an API will be relied on by somebody, given enough users. That is why shared library changes surprise authors. Large monorepo shops run global presubmits for core libraries using the dependency graph and large-scale change tooling. For polyrepos, a dependency bot with consumer test runs gives similar safety at lower cost.
+**Going deeper (advanced).** A 403 is different from a 401. 403 means the server knows you but you lack permission, for example a token without read access to that package. Many registries also return 404 for private packages to unauthorised users. Always check which status you got before changing anything.
 
-**Fix now.** Revert the library change. Rebuild the affected services.
+**Fix now.** Pass the registry token from a CI secret into the variable that .npmrc reads, then rerun.
 
-**Fix for good.** Know the reverse dependency graph and run consumer tests when a shared library changes. Version shared libraries and roll changes out to consumers in waves. Keep library APIs small and deprecate before removing.
+**Fix for good.** Use a short-lived token from the platform, such as the built-in workflow token for a package registry on the same host, or OIDC. Document the variable name next to .npmrc.
 
-**Trade-offs.** Versioning slows the spread of fixes as well as bugs. Running every consumer's tests is expensive. Pick the trade-off per library based on how many depend on it.
+**Trade-offs.** Committing a token in .npmrc fixes CI today and leaks it to everyone with repository access.
 
-> **Say it in an interview.** A shared library has the blast radius of all its consumers. I test reverse dependencies and roll out library changes in waves.
+> **Say it in an interview.** A 401 for one scope with public packages working means auth, not network. I check which variable the npmrc expects and that CI provides it.
 
----
+<a id="dns-fetch-deps"></a>
+### Dependency download fails with a DNS error on self-hosted runners
 
-## Continuous integration
+*Pipeline console.* GitHub Actions, fails at Install deps.
 
-<a id="flaky-tests"></a>
-### Flaky tests teach everyone to press rerun
+<details><summary>Failing log</summary>
 
-*Runnable.* Failure: A set of tests fails at random a share of the time. Fix: Quarantine flaky tests and track them.
+```text
+  1 09:12:03.588 ##[group]Run npm ci
+  2 09:12:04.123 npm ci
+  3 09:12:04.924 shell: /usr/bin/bash -e {0}
+  4 09:12:05.131 ##[endgroup]
+  5 09:12:06.021 runner: self-hosted-linux-07 (pool: build-private)
+  6 09:12:06.113 npm http fetch GET 200 https://registry.npmjs.org/react 2311ms (cache revalidated)
+  7 09:12:07.026 npm WARN fetch retry 1 of 2 GET https://registry.npmjs.org/webpack attempt failed: getaddrinfo EAI_AGAIN registry.npmjs.org
+  8 09:12:07.560 npm WARN fetch retry 2 of 2 GET https://registry.npmjs.org/webpack attempt failed: getaddrinfo EAI_AGAIN registry.npmjs.org
+  9 09:12:08.240 npm ERR! code EAI_AGAIN
+ 10 09:12:08.888 npm ERR! syscall getaddrinfo
+ 11 09:12:09.516 npm ERR! errno EAI_AGAIN
+ 12 09:12:10.307 npm ERR! request to https://registry.npmjs.org/webpack failed, reason: getaddrinfo EAI_AGAIN registry.npmjs.org
+ 13 09:12:10.594 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The runner's DNS resolver is timing out when looking up the registry host. getaddrinfo EAI_AGAIN is a temporary name resolution failure on the runner side.
+- ❌ webpack was removed from npm. A removed package gives 404. Here the host name never resolved.
+- ❌ The lockfile points to a wrong version of webpack. The request never reached the registry, so the version does not matter yet.
+- ❌ The npm cache is full. A full disk gives ENOSPC, not a DNS error.
+
+**Fix.**
+
+- ✅ Fix the runner resolver path or use a caching resolver and an internal mirror. Reliable resolution makes installs stop failing at random.
+- ❌ Increase npm fetch retries to 10. Retries hide the symptom and add minutes while the resolver is still sick.
+- ❌ Switch the registry URL to http. DNS happens before the protocol choice, and http removes transport security.
+- ❌ Run npm install instead of npm ci. Both commands need DNS to download packages.
+
+</details>
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| A test with a timing or shared-state bug starts failing at random. | No measurement of flakiness and no policy for it, so the team copes by rerunning instead of fixing. | A test you do not trust is worse than no test, because it teaches people to ignore red. |
+| Resolver overload on the private network during a busy hour. | Build runners depended on a single unmonitored resolver to reach public registries. | Builds have network dependencies too. Monitor them like any service. |
 
-**In plain words.** A test should give the same answer every time for the same code. A flaky test sometimes passes and sometimes fails even though nothing changed. After a while people stop believing the test. They press rerun until it goes green. Then one day the failure is real, and they rerun past it anyway.
+**In plain words.** Before a computer downloads anything it asks a DNS server for the address of the site. If the DNS server is too busy or broken, the question gets no answer. The install fails even though the package site itself is fine.
 
 **Step by step.**
 
-1. A new test depends on how fast a background job finishes.
-2. On a busy runner the job is slow and the test fails.
-3. Developers rerun the pipeline and it passes.
-4. More flaky tests appear and reruns become normal.
-5. A real regression fails the same way and gets rerun.
-6. A lucky green run lets the bug into production.
-7. The team starts tracking flakes and quarantines them.
+1. Self-hosted runners use the office network resolver
+2. The resolver is overloaded at peak hours
+3. npm cannot resolve registry.npmjs.org in time
+4. Some builds fail with EAI_AGAIN and others pass
+5. The team adds a caching resolver and a package mirror
 
-**Key terms.** Flaky test: A test that passes and fails on the same code. Quarantine: Moving a test to a non-blocking suite until it is fixed. Change failure rate: The share of deploys that cause a failure in production.
+**Key terms.** DNS: The system that turns host names into IP addresses EAI_AGAIN: A temporary name resolution failure, usually a timeout
 
-**What you see.** The pipeline fails about a third of the time for no reason. Rerunning usually makes it green. People stop reading failures and rerun by reflex, and real bugs start reaching prod.
+**What you see.** Builds on the self-hosted pool fail at install with getaddrinfo EAI_AGAIN. Hosted runners pass. The failures come and go.
 
-**Why it happens.** A flaky test passes or fails without any change to the code, often because of timing, shared state, order dependence or network calls. Each flaky failure costs a rerun and runner time. Worse, it trains people that red does not mean broken. When a real failure appears, it gets rerun until it passes by luck or is ignored, and the change failure rate climbs.
+**Why it happens.** The self-hosted runners use a resolver inside the private network that is overloaded or cannot forward public names. EAI_AGAIN means the lookup did not get an answer in time, not that the name is wrong.
 
-**How to confirm it.** Track test results per test over many runs. A test that fails and then passes on the same commit is flaky. Count reruns per pipeline. A rising rerun rate with a rising change failure rate is the pattern.
+**How to confirm it.** Run nslookup or dig for the registry host from a runner. Compare resolver settings in /etc/resolv.conf between pools. Check the resolver's error rate.
 
-**Going deeper (advanced).** Common causes are fixed sleeps instead of waiting for a condition, tests that share a database or files, reliance on test order, real time and time zones, and calls to real external services. Running the suite in random order and in parallel flushes out order dependence. Some CI systems compute a flakiness score per test. Automatic retry is fine if each retry is recorded and counted, so the data still shows the problem. Alert blindness is the cultural side: once red is normal, nobody looks.
+**Going deeper (advanced).** ENOTFOUND means the resolver answered that the name does not exist, which points to a typo, a split horizon or a missing record. EAI_AGAIN points to the resolver path. Containers inherit the host resolver unless configured, so a Docker build step can fail differently from the host step.
 
-**Fix now.** Move the worst offenders out of the blocking path today and open a ticket for each one.
+**Fix now.** Point runners at a healthy resolver or route installs through an internal mirror that resolves reliably.
 
-**Fix for good.** Detect flakiness automatically from history. Quarantine flaky tests into a non-blocking suite with an owner and a deadline. Fix the causes: shared state, sleeps, real network calls and order dependence. Never let automatic retries hide flakiness without recording it.
+**Fix for good.** Monitor DNS from runners, use a local caching resolver on each runner host and proxy dependencies through a mirror inside the network.
 
-**Trade-offs.** A quarantined test is not protecting you. Keep the quarantine small and time boxed, or it becomes a place where tests go to die.
+**Trade-offs.** Hardcoding IP addresses in hosts files breaks when the registry's addresses change.
 
-> **Say it in an interview.** Flaky tests cost more than runner time. They destroy trust in red builds, and then real failures get rerun into prod. I detect flakes from history, quarantine them with an owner and fix the root causes.
+> **Say it in an interview.** EAI_AGAIN is a temporary DNS failure. When it hits one runner pool and not another, I check that pool's resolver path, and long term I put a mirror in front of public registries.
 
-<a id="slow-test-suite"></a>
-### The test suite takes over an hour
+<a id="bad-merge-compile-error"></a>
+### Compile error on main right after a clean merge
 
-*Runnable.* Failure: The full test suite runs serially and takes over an hour. Fix: Split tests into parallel shards and move slow ones off the critical path.
+*Pipeline console.* GitHub Actions, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.372 ##[group]Run npm run build
+  2 09:12:04.205 npm run build
+  3 09:12:04.888 shell: /usr/bin/bash -e {0}
+  4 09:12:05.568 ##[endgroup]
+  5 09:12:06.412 > web-app@3.4.0 build
+  6 09:12:06.656 > tsc -p tsconfig.build.json && vite build
+  7 09:12:07.326 
+  8 09:12:07.354 src/pages/Profile.tsx:41:26 - error TS2304: Cannot find name 'getUser'.
+  9 09:12:08.052 
+ 10 09:12:08.698 41   const user = await getUser(session.userId)
+ 11 09:12:09.302                             ~~~~~~~
+ 12 09:12:10.174 
+ 13 09:12:10.720 Found 1 error in src/pages/Profile.tsx:41
+ 14 09:12:11.362 HEAD is a merge commit: Merge pull request #2318 from team/profile-page
+ 15 09:12:11.815 ##[error]Process completed with exit code 2.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ A merged pull request calls getUser, which another pull request renamed, and the combination was never built. The error is a missing name in code from a fresh merge commit.
+- ❌ TypeScript was upgraded and is stricter. A stricter compiler gives new kinds of errors, not a missing function name.
+- ❌ The build cache is stale. tsc reported a real missing symbol in source, not a cache artifact.
+- ❌ A dependency removed getUser. getUser is a local function in the app, renamed in a recent pull request.
+
+**Fix.**
+
+- ✅ Update the new call to fetchUser and enable a merge queue for main. The build passes now and future merges are tested together.
+- ❌ Rerun the workflow. The code is wrong, so a rerun fails the same way.
+- ❌ Add a ts-ignore comment on the line. The call would fail at runtime because the function does not exist.
+- ❌ Revert both pull requests. Reverting one is enough and the merge queue prevents the repeat.
+
+</details>
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| Test count grows steadily until a run takes over an hour. | No time budget for the pipeline, so slow tests were added for years without anyone owning the total. | Treat pipeline duration as a product metric with a budget. |
+| Two compatible-looking pull requests merged close together. | CI validated each change against an outdated base, never the merged result. | Build what will land, not what was proposed. |
 
-**In plain words.** Every change waits for the tests before it can ship. If the tests take an hour, every change waits an hour, and changes that arrive meanwhile wait in line. Running tests side by side on several machines turns one long wait into several short ones.
+**In plain words.** When two people change code at the same time, git can often combine their work without complaint. But it only checks text, not meaning. If one person renamed something the other just started using, the combined code does not compile.
 
 **Step by step.**
 
-1. The test suite grows by a few tests every week.
-2. One run crosses an hour, all on a single runner.
-3. Commits arrive faster than runs finish.
-4. A queue forms and lead time climbs through the day.
-5. Developers batch changes to avoid waiting.
-6. Bigger batches fail more often and are harder to debug.
-7. The team shards the suite and runs it in parallel.
+1. Pull request A renames getUser to fetchUser
+2. Pull request B adds a new call to getUser
+3. Both pass CI against the same old main
+4. Both merge within minutes
+5. The main build fails with cannot find name getUser
 
-**Key terms.** Test shard: One slice of a test suite that runs on its own runner. Test pyramid: Many fast unit tests, fewer integration tests, very few end-to-end tests. Queue time: Time a job waits for a free runner.
+**Key terms.** Merge queue: A system that builds each change on top of the latest main before merging it Semantic conflict: A conflict in meaning that git cannot see as a text conflict
 
-**What you see.** A pull request takes over an hour to get a result. Developers start other work, lose context and batch several changes together. The queue of waiting builds grows during the day.
+**What you see.** main fails to compile with a type error in a file nobody touched in the last merge. Both merged pull requests were green.
 
-**Why it happens.** If one run takes longer than the time between commits for the runners you have, work queues. Lead time becomes queue wait plus run time. Slow feedback also changes behaviour. People batch changes to avoid waiting, and bigger batches fail more and are harder to debug.
+**Why it happens.** Two pull requests were tested against an old main. One renamed a function, the other added a new call to the old name. git merged both without text conflicts, so the combined code had never been compiled.
 
-**How to confirm it.** Plot pipeline duration and queue time over the day. Find the slowest tests and stages with timing reports. Watch for rising pull request size, which is how people adapt to slow CI.
+**How to confirm it.** The failing commit is a merge. The error names a symbol that a recent pull request renamed. Building either parent commit alone works.
 
-**Going deeper (advanced).** Shard by recorded duration, not by file count, or one shard ends up holding all the slow tests. Test impact analysis picks tests related to the changed code, which helps large suites. Watch the setup cost per shard, because each shard repeats checkout, dependency install and database start. Caching and prebuilt images cut that cost. The fixed cost per shard sets a lower bound on how fast parallelism can make the pipeline.
+**Going deeper (advanced).** Compiled and typed languages surface semantic conflicts at build time, which is the lucky case. In dynamic languages the same conflict may only fail at runtime in a rarely used path. That is one more reason to test the merged result.
 
-**Fix now.** Run tests in parallel across more runners. Move slow end-to-end tests to a later stage that does not block merge.
+**Fix now.** Push a small fix that updates the new call to the new name, or revert the later merge.
 
-**Fix for good.** Shard the suite and balance shards by timing data. Keep a fast unit layer that gives a result in minutes. Use the test pyramid. Delete or rewrite tests that are slow and catch little. Set a pipeline time budget and alert when it is broken.
+**Fix for good.** Use a merge queue or require branches to be up to date before merging so the combined code is built before it lands.
 
-**Trade-offs.** Parallel shards cost more runners. Moving tests later means some bugs are found after merge. Keep the post-merge stage before any deploy.
+**Trade-offs.** A merge queue adds a few minutes per merge. That is far cheaper than a red main blocking everyone.
 
-> **Say it in an interview.** Feedback time drives behaviour. Over about ten minutes people batch and context switch. I shard tests by timing, keep a fast blocking layer and push slow end-to-end tests later in the pipeline.
+> **Say it in an interview.** Two green pull requests can produce a red main because each was tested against a stale base. A merge queue builds the real result before it lands.
+
+<a id="wrong-runtime-version"></a>
+### The runner has a different Node version than the project needs
+
+*Pipeline console.* GitHub Actions, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.765 ##[group]Run npm run build
+  2 09:12:04.094 npm run build
+  3 09:12:04.339 shell: /usr/bin/bash -e {0}
+  4 09:12:04.667 ##[endgroup]
+  5 09:12:04.744 node --version
+  6 09:12:05.223 v18.20.4
+  7 09:12:05.945 > web-app@3.4.0 build
+  8 09:12:06.190 > node scripts/prebuild.mjs && vite build
+  9 09:12:06.260 npm WARN EBADENGINE Unsupported engine { package: 'web-app@3.4.0', required: { node: '>=22' }, current: { node: 'v18.20.4' } }
+ 10 09:12:06.691 file:///home/runner/work/web-app/scripts/prebuild.mjs:7
+ 11 09:12:07.386   const groups = Object.groupBy(routes, (r) => r.section)
+ 12 09:12:07.793                         ^
+ 13 09:12:07.966 TypeError: Object.groupBy is not a function
+ 14 09:12:08.654 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The runner uses Node 18 but the project requires Node 22. The engine warning and Object.groupBy, which arrived in newer Node, point straight at it.
+- ❌ The routes data file is malformed. The error is that groupBy does not exist, not bad data.
+- ❌ Vite has a bug. The failure is in the prebuild script before Vite runs.
+- ❌ A dependency was not installed. Object.groupBy is a built-in, not a package.
+
+**Fix.**
+
+- ✅ Add actions/setup-node with node-version-file: .nvmrc. CI then runs the same Node major as developers.
+- ❌ Polyfill Object.groupBy in the script. It may pass today but the next newer API breaks again because the runtime is still wrong.
+- ❌ Remove the engines field so the warning goes away. The warning was right. Removing it only hides the cause.
+- ❌ Use a bigger runner. Runner size does not change the Node version.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Code that uses a feature from a newer runtime. | CI relied on the runner image default instead of a pinned runtime. | Pin the language runtime like any other dependency. |
+
+**In plain words.** Programming languages get new features in new versions. If your code uses a new feature but the CI machine has an older version, the code looks like nonsense to it. Telling CI exactly which version to install removes the guesswork.
+
+**Step by step.**
+
+1. Developers move to Node 22 locally
+2. Code starts using a Node 22 only API
+3. The workflow has no setup-node step
+4. The runner image default is Node 18
+5. The build fails and the team pins Node from .nvmrc
+
+**Key terms.** Runtime: The program that runs your code, such as Node or Python .nvmrc: A file that names the Node version for a project
+
+**What you see.** Build fails with SyntaxError or an engine error on CI only. Developers use a newer Node through a version manager.
+
+**Why it happens.** The workflow uses whatever Node the runner image has by default. The project now uses a syntax or API from a newer major version, and nobody pinned the runtime in CI.
+
+**How to confirm it.** Print node --version in the job. Compare with .nvmrc or the engines field in package.json.
+
+**Going deeper (advanced).** Runner images update their defaults on a schedule, so an unpinned job can also break when the image moves forward. Container jobs that run inside a chosen image avoid this. Matrix builds across versions are a good way to support several runtimes on purpose.
+
+**Fix now.** Add a setup step that installs the version from .nvmrc.
+
+**Fix for good.** Read the runtime version from one file such as .nvmrc, .python-version or .tool-versions in both local tooling and CI. Set engine-strict so mismatches fail with a clear message.
+
+**Trade-offs.** Pinning means planned upgrades. Unpinned runtimes upgrade themselves at the worst time.
+
+> **Say it in an interview.** Runtime version is a build input. I pin it in one file that both laptops and CI read.
+
+<a id="missing-build-env-var"></a>
+### Build fails because an environment variable is missing in CI
+
+*Pipeline console.* GitLab CI, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.473 Running with gitlab-runner 17.5.2
+  2 09:12:03.714 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.017 section_start:build
+  4 09:12:04.063 $ npm run build
+  5 09:12:04.432 > web-app@3.4.0 build
+  6 09:12:05.202 > node scripts/check-env.mjs && vite build
+  7 09:12:05.473 vite v5.4.2 building for production...
+  8 09:12:05.937 transforming (412) src/config.ts
+  9 09:12:05.982 [vite] Internal server error: Environment variable VITE_API_BASE_URL is required but was not provided
+ 10 09:12:06.674     at src/config.ts:5:9
+ 11 09:12:07.568 CI_ENVIRONMENT_NAME=staging
+ 12 09:12:08.027 Variables defined for this job: CI, CI_JOB_ID, NODE_ENV
+ 13 09:12:08.729 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ VITE_API_BASE_URL is not set in the CI job environment. The error names the variable and the job variable list does not include it.
+- ❌ src/config.ts has a syntax error. Vite transformed the file and threw a deliberate config error, not a parse error.
+- ❌ The staging API is down. The build never calls the API. It only needs its address.
+- ❌ Vite needs an upgrade. The message comes from the app's own config check.
+
+**Fix.**
+
+- ✅ Define VITE_API_BASE_URL as a CI variable for the staging environment and pass it to the build. The config check passes with a real value.
+- ❌ Hardcode the staging URL in src/config.ts. Prod builds would then call staging.
+- ❌ Commit the developer .env file. It may contain personal secrets and still holds laptop values.
+- ❌ Remove the config check. The app would build and then fail in the browser with an undefined URL.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A new required variable added locally but not in CI. | Configuration lived in untracked local files with no validation in the pipeline. | Fail fast and loud on missing configuration, with the variable name in the message. |
+
+**In plain words.** Apps often read settings from environment variables, like the address of the API. On your laptop these come from a local file that is not shared. CI starts empty, so unless the pipeline sets them, the build does not know the value and stops.
+
+**Step by step.**
+
+1. A developer adds API_BASE_URL to their local .env
+2. The code requires it at build time
+3. The pull request does not touch CI variables
+4. The CI build throws because the value is undefined
+5. The team adds the variable to CI and a startup check
+
+**Key terms.** Environment variable: A named value given to a process by its environment Build-time config: Settings baked into the artifact when it is built
+
+**What you see.** The production build fails with an error that API_BASE_URL is not defined. Locally it builds because developers have a .env file.
+
+**Why it happens.** The build reads configuration at compile time. Developers have a .env file that is ignored by git. CI has no .env and the workflow never sets the variable.
+
+**How to confirm it.** Read the error for the variable name. Search the workflow for where it should be set. Check that the value exists in CI variables for that environment.
+
+**Going deeper (advanced).** Frontend frameworks often inline variables with a public prefix at build time, which means secrets must never use that prefix. A small schema check, for example with zod or envalid, turns a confusing undefined into a precise error naming every missing variable at once.
+
+**Fix now.** Add the variable to the CI environment configuration and the job env.
+
+**Fix for good.** Validate required variables at the start of the build with a clear message. Keep a committed .env.example and a schema. Prefer runtime configuration for values that differ per environment so one build can be promoted.
+
+**Trade-offs.** Baking environment values into the build means one artifact per environment, which breaks build-once-promote-many.
+
+> **Say it in an interview.** Missing config in CI is a parity problem. I validate required variables up front and prefer runtime config so the same artifact runs everywhere.
+
+<a id="build-oom-137"></a>
+### Build killed with exit code 137 (out of memory)
+
+*Pipeline console.* GitHub Actions, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.453 ##[group]Run npm run build
+  2 09:12:03.582 npm run build
+  3 09:12:03.910 shell: /usr/bin/bash -e {0}
+  4 09:12:04.738 ##[endgroup]
+  5 09:12:04.954 > web-app@3.4.0 build
+  6 09:12:05.181 > vite build --sourcemap
+  7 09:12:05.935 vite v5.4.2 building for production...
+  8 09:12:06.461 transforming (8912) node_modules/@mui/icons-material/esm/index.js
+  9 09:12:06.936 <--- Last few GCs --->
+ 10 09:12:07.576 [2214:0x6c3a0a0]   112834 ms: Mark-Compact 3961.2 (4130.5) -> 3940.9 (4134.0) MB, 2210.4 / 0.0 ms  (average mu = 0.144) allocation failure
+ 11 09:12:08.265 Killed
+ 12 09:12:08.839 runner: ubuntu-latest (4 vCPU, 16 GB RAM shared with 3 parallel jobs on the same host)
+ 13 09:12:09.493 ##[error]Process completed with exit code 137.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The build ran out of memory and the kernel killed it with SIGKILL. Exit code 137, the word Killed and the GC pressure lines all point at memory.
+- ❌ A test failed. Tests are not running. This is the build step.
+- ❌ The runner lost its network. Network loss gives connection errors, not Killed.
+- ❌ The job timed out. A timeout is reported as cancelled by the platform with a timeout message.
+
+**Fix.**
+
+- ✅ Reduce build memory by dropping CI source maps and splitting type checking, or use a larger runner. Peak memory then fits under the limit.
+- ❌ Rerun until it passes. It may pass on a quieter host and fail again tomorrow as the app grows.
+- ❌ Set NODE_OPTIONS to a 16 GB heap. The heap cannot exceed the memory the runner actually has, so the kernel still kills it.
+- ❌ Clear the npm cache. The cache is on disk and does not affect build memory.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Codebase growth past the memory of the standard runner. | Nobody tracked build memory, so it grew until it hit the runner limit. | Exit codes above 128 are signals. 137 almost always means memory. |
+
+**In plain words.** Every program gets a certain amount of memory. If a build uses more than the machine has, the operating system kills it to protect itself. There is no friendly error, just the number 137, which means killed.
+
+**Step by step.**
+
+1. The app and its bundle keep growing
+2. The build process needs more memory each month
+3. One day it passes the 7 GB the runner has
+4. The kernel kills the process with SIGKILL
+5. The job ends with exit code 137
+
+**Key terms.** Exit code 137: A process killed by signal 9, SIGKILL OOM killer: The kernel feature that kills a process when memory runs out
+
+**What you see.** The build step stops with exit code 137 and no stack trace. It started after the app grew and only fails on the standard runner size.
+
+**Why it happens.** Exit code 137 means the process received SIGKILL, usually from the kernel out-of-memory killer or a container memory limit. A bundler or compiler with a large heap used more memory than the runner has.
+
+**How to confirm it.** Look for exit code 137 and Killed in the log. Check runner memory and the build's peak memory. Node builds may also log JavaScript heap out of memory before being killed.
+
+**Going deeper (advanced).** In containers, the memory limit of the cgroup applies, not the host total, so docker builds can be killed even on a big machine. For Node, max-old-space-size raises the heap limit but cannot exceed physical memory. Webpack and Vite memory can drop a lot by turning off source maps for CI-only builds or moving type checking to a separate job.
+
+**Fix now.** Run the build on a runner with more memory, or cap the tool's heap so it garbage collects instead of growing.
+
+**Fix for good.** Find what grew: source maps for huge bundles, type checking in the same process, or too many parallel workers. Split the build, reduce parallelism and measure peak memory in CI.
+
+**Trade-offs.** Bigger runners cost more per minute. Reducing parallel workers lowers memory but makes the build slower.
+
+> **Say it in an interview.** 137 is 128 plus 9, so SIGKILL, most often the OOM killer. I check memory, then either size the runner or cut what is using memory.
+
+<a id="runner-disk-full"></a>
+### No space left on device on the build runner
+
+*Pipeline console.* Jenkins, fails at Docker build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.785 [Pipeline] stage
+  2 09:12:03.825 [Pipeline] { (Docker build)
+  3 09:12:04.488 [Pipeline] sh
+  4 09:12:04.557 + docker build -t orders:${GIT_COMMIT} .
+  5 09:12:05.287 #9 [build 4/7] RUN npm ci
+  6 09:12:06.103 #9 38.21 added 1412 packages in 37s
+  7 09:12:06.652 #10 [build 5/7] RUN npm run build
+  8 09:12:07.344 #10 12.04 Error: ENOSPC: no space left on device, write '/app/dist/assets/index-3f2a1c.js'
+  9 09:12:07.623 #10 ERROR: process "/bin/sh -c npm run build" did not complete successfully: exit code: 1
+ 10 09:12:08.539 + df -h /var/lib/docker
+ 11 09:12:09.175 Filesystem      Size  Used Avail Use% Mounted on
+ 12 09:12:09.636 /dev/nvme1n1    200G  200G     0 100% /var/lib/docker
+ 13 09:12:09.656 agent: build-agent-03 (uptime 142 days)
+ 14 09:12:10.376 [Pipeline] }
+ 15 09:12:10.522 ERROR: script returned exit code 1
+ 16 09:12:11.208 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The runner's Docker disk is full from months of layers and caches. df shows 100 percent on /var/lib/docker and the write failed with ENOSPC.
+- ❌ The build output is too big for the image. Images have no fixed size limit. The host disk is full.
+- ❌ npm ci installed the wrong packages. Install succeeded. The failure is a write during build.
+- ❌ The Dockerfile has a bad COPY. A bad COPY fails with file not found, not ENOSPC.
+
+**Fix.**
+
+- ✅ Prune Docker data on the agent and move to ephemeral or scheduled-cleanup runners with disk alerts. The disk has room and stays that way.
+- ❌ Retry the stage. It may land on the same agent with the same full disk.
+- ❌ Add more RAM to the agent. Memory is not disk.
+- ❌ Delete the dist folder in the Dockerfile. The build needs to write it, and the host disk is still full.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Accumulated images and caches on a long-lived runner. | Runners kept state forever with no cleanup or disk monitoring. | Every long-lived machine needs a cleanup plan. |
+
+**In plain words.** Each build leaves files behind: downloaded packages, container layers, old folders. On a machine that is never wiped, these pile up until the disk is full. Then any step that writes a file fails.
+
+**Step by step.**
+
+1. A self-hosted runner has served builds for months
+2. Docker build cache grows by gigabytes a week
+3. The disk reaches 100 percent
+4. The next docker build cannot write a layer
+5. The team prunes and switches to ephemeral runners
+
+**Key terms.** ENOSPC: The error code for no space left on device Docker build cache: Stored layers Docker reuses to speed up builds
+
+**What you see.** Random steps fail with ENOSPC or no space left on device. Usually it is the docker build or the dependency install. Rerunning on another runner passes.
+
+**Why it happens.** Self-hosted runners keep Docker layers, caches and old workspaces between jobs. Without cleanup the disk fills up. Hosted runners also have limited free disk, and large images or monorepos can exceed it.
+
+**How to confirm it.** Run df -h at the start of the job. docker system df shows images and build cache. The failing runner name repeats.
+
+**Going deeper (advanced).** Inodes can run out before bytes do, which also reports no space left on device while df shows free space. Check df -i. Hosted runners often have more free space on a second mount, and actions exist to remove preinstalled toolchains to free tens of gigabytes when a job truly needs it.
+
+**Fix now.** Prune Docker and old workspaces on that runner, or take it out of the pool.
+
+**Fix for good.** Use ephemeral runners or scheduled cleanup. Alert on runner disk usage. Keep images small and caches bounded.
+
+**Trade-offs.** Aggressive pruning loses warm caches and slows the next builds a little.
+
+> **Say it in an interview.** ENOSPC on runners is housekeeping debt. I make runners ephemeral or prune on a schedule and alert on disk before it fills.
+
+<a id="build-timeout"></a>
+### The build job hits its timeout and is cancelled
+
+*Pipeline console.* GitHub Actions, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.446 ##[group]Run ./gradlew assemble --no-daemon
+  2 09:12:03.963 ./gradlew assemble --no-daemon
+  3 09:12:04.024 shell: /usr/bin/bash -e {0}
+  4 09:12:04.172 ##[endgroup]
+  5 09:12:04.676 Cache not found for input keys: gradle-Linux-9f2c1d7e...
+  6 09:12:05.513 > Task :core:compileJava
+  7 09:12:06.111 > Task :api:compileKotlin
+  8 09:12:06.211 > Task :reports:compileKotlin
+  9 09:12:06.563 <=============> 74% EXECUTING [59m 41s]
+ 10 09:12:07.478 ##[error]The job running on runner GitHub Actions 41 has exceeded the maximum execution time of 60 minutes.
+ 11 09:12:07.717 ##[error]The operation was canceled.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The Gradle cache missed so a cold build ran longer than the 60 minute job timeout. Cache not found plus a job cancelled at the time limit while still making progress.
+- ❌ Gradle is deadlocked. The progress bar kept moving until the end, so it was not stuck.
+- ❌ Kotlin has a compile error. A compile error fails the task with an error message.
+- ❌ The runner crashed. A crashed runner reports lost communication, not exceeded execution time.
+
+**Fix.**
+
+- ✅ Fix the cache key so Gradle caches restore and track build duration. The warm build fits well inside the timeout.
+- ❌ Set timeout-minutes to 360. Builds pass slowly and real hangs now burn six hours.
+- ❌ Split nothing and rerun at night. The cold build is still over the limit.
+- ❌ Disable the Kotlin module. That removes part of the product from the build.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A cache miss made a slow build cross the job timeout. | Build duration crept up unmonitored until normal variation crossed the limit. | Timeouts are guardrails. When you hit one, find the slowness. |
+
+**In plain words.** CI systems stop a job that runs too long, like a parking meter running out. If your build slowly gets longer, one day a slow run goes past the limit and gets stopped, even though nothing is broken in the code.
+
+**Step by step.**
+
+1. The build takes 40 minutes with a warm cache
+2. The cache key changes after a tooling update and misses
+3. A cold build takes 70 minutes
+4. The job timeout of 60 minutes cancels it
+5. The team fixes the cache key and tracks build time
+
+**Key terms.** Job timeout: The maximum time a job may run before the platform cancels it Cold build: A build with no cached results to reuse
+
+**What you see.** The job is cancelled after exactly 60 minutes with a timeout message. The step was still printing progress when it was killed.
+
+**Why it happens.** Jobs have a maximum duration. The build grew slower over time, and now a cold cache run crosses the limit. The timeout is a symptom of slowness, not the problem itself.
+
+**How to confirm it.** Compare step durations over recent runs. Check whether the cache was restored for this run. Look for a step that suddenly takes much longer.
+
+**Going deeper (advanced).** Distinguish a hang from slowness. A hang shows no output for a long time, slowness keeps printing progress. For hangs, add step-level timeouts so you fail fast with a stack dump. For slowness, profile the build. Gradle and Bazel can produce build scans that show where time goes.
+
+**Fix now.** Restore caching for the slow step and rerun. Raise the timeout only as a short bridge.
+
+**Fix for good.** Track build duration as a metric, cache dependencies and outputs, build only what changed and split long jobs.
+
+**Trade-offs.** A higher timeout avoids cancellation but lets real hangs waste an hour of runner time.
+
+> **Say it in an interview.** A timeout tells me the build is too slow or hung. I look for what changed in duration, usually a missed cache, and fix that rather than only raising the limit.
+
+<a id="case-sensitive-path"></a>
+### Import works on macOS and fails on Linux: file name case
+
+*Pipeline console.* GitHub Actions, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.624 ##[group]Run npm run build
+  2 09:12:03.747 npm run build
+  3 09:12:04.105 shell: /usr/bin/bash -e {0}
+  4 09:12:04.320 ##[endgroup]
+  5 09:12:04.766 vite v5.4.2 building for production...
+  6 09:12:04.859 [vite]: Rollup failed to resolve import "./components/button" from "src/pages/Checkout.tsx".
+  7 09:12:05.604 error during build:
+  8 09:12:06.095 Error: Could not resolve './components/button' from src/pages/Checkout.tsx
+  9 09:12:06.122 + git ls-files src/pages/components | grep -i button
+ 10 09:12:06.788 src/pages/components/Button.tsx
+ 11 09:12:06.811 runner: ubuntu-24.04 (ext4)
+ 12 09:12:07.393 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The import uses lowercase button but the file is Button.tsx, and Linux paths are case-sensitive. git ls-files shows the capital B while the import is lowercase.
+- ❌ The file was not committed. git ls-files lists Button.tsx, so it is in the repository.
+- ❌ Rollup has a resolver bug. Rollup correctly refused a path that does not exist on Linux.
+- ❌ The components folder is in .gitignore. The file is tracked, so it is not ignored.
+
+**Fix.**
+
+- ✅ Change the import to ./components/Button and add a case-checking lint rule. The path then exists on every file system.
+- ❌ Run CI on a macOS runner. That hides the bug and the Linux container in prod still fails.
+- ❌ Add a symlink named button. It works around one import and leaves a confusing extra file.
+- ❌ Rerun the job. The path is wrong, so it fails every time.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A file renamed with a case change on a Mac. | Development and CI used file systems with different case rules and nothing checked import case. | Make CI and local builds see the file system the same way. |
+
+**In plain words.** On a Mac, the names Button and button point to the same file. On Linux they are two different names. If your code asks for button but the file is called Button, the Mac finds it and Linux does not.
+
+**Step by step.**
+
+1. A developer renames button.tsx to Button.tsx on a Mac
+2. git records the rename but an import still says ./button
+3. The Mac build works because case does not matter
+4. The Linux CI build cannot find ./button
+5. The team fixes the import and adds a lint rule
+
+**Key terms.** Case-sensitive: Treating uppercase and lowercase letters as different git mv: A git command that renames a file and records it
+
+**What you see.** CI fails with Module not found for a file that clearly exists. The developer sees it in the editor and the build passes on their Mac.
+
+**Why it happens.** macOS file systems are case-insensitive by default, so Button.tsx and button.tsx are the same file there. Linux file systems are case-sensitive. An import that uses the wrong case works on a Mac and fails on the Linux runner.
+
+**How to confirm it.** Compare the import path with the actual file name in git. git ls-files shows the stored case.
+
+**Going deeper (advanced).** A case-only rename on a case-insensitive file system may not even be recorded by git unless core.ignorecase is handled carefully, which leaves the repository with the old name. Docker builds on Mac run in a Linux VM, so building inside a container locally reproduces CI behaviour.
+
+**Fix now.** Fix the import or rename the file with git mv so the case matches.
+
+**Fix for good.** Add a lint rule that checks import path case, or run builds in a Linux container locally.
+
+**Trade-offs.** Enforcing case adds a small lint cost and saves confusing CI-only failures.
+
+> **Say it in an interview.** Mac file systems ignore case and Linux does not. When an import fails only in CI, I check the case of the path first.
+
+<a id="crlf-line-endings"></a>
+### Shell script fails with bad interpreter because of CRLF line endings
+
+*Pipeline console.* GitLab CI, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.224 Running with gitlab-runner 17.5.2
+  2 09:12:03.805 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:03.923 section_start:build
+  4 09:12:04.303 $ ./scripts/build.sh
+  5 09:12:04.713 /usr/bin/env: 'bash\r': No such file or directory
+  6 09:12:04.975 $ file scripts/build.sh
+  7 09:12:05.343 scripts/build.sh: Bourne-Again shell script, ASCII text executable, with CRLF line terminators
+  8 09:12:05.767 last commit touching file: "update build script" (edited on Windows)
+  9 09:12:06.069 ERROR: Job failed: exit code 127
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The script has CRLF line endings so the shebang asks for bash with a hidden carriage return. The error shows bash\r and file reports CRLF terminators.
+- ❌ bash is not installed on the runner. The message names bash\r, which is not the same as bash. bash is present.
+- ❌ The script is not executable. That gives Permission denied, not No such file.
+- ❌ The scripts folder is missing. env ran, read the shebang and failed on the interpreter name.
+
+**Fix.**
+
+- ✅ Convert the script to LF and add a .gitattributes rule for shell files. The shebang becomes plain bash and future commits stay LF.
+- ❌ Call it with sh scripts/build.sh. The carriage returns still break every line of the script.
+- ❌ Install bash again on the runner image. bash is installed. The file is wrong.
+- ❌ chmod +x the script. Permissions are not the issue.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A script edited and committed from a Windows editor. | The repository did not define line ending rules, so each editor chose its own. | Make text formatting rules part of the repository, not each person's setup. |
+
+**In plain words.** Windows and Linux end lines of text in slightly different ways. Windows adds an extra invisible character. Linux sees that character as part of the text, so the first line of a script asks for a program name with junk on the end, and nothing by that name exists.
+
+**Step by step.**
+
+1. A developer edits deploy.sh on Windows
+2. The editor saves it with CRLF endings
+3. git commits the file as it is
+4. The Linux runner tries to run the script
+5. env cannot find bash with a carriage return on the end
+
+**Key terms.** CRLF: Carriage return plus line feed, the Windows line ending Shebang: The first line of a script that names its interpreter
+
+**What you see.** A build script fails with /usr/bin/env: 'bash\r': No such file or directory. The script was edited on Windows.
+
+**Why it happens.** Windows editors may save files with CRLF line endings. On Linux the carriage return becomes part of the first line, so the shebang asks for a program called bash with a hidden character at the end.
+
+**How to confirm it.** The error shows \r after the interpreter name. file script.sh reports CRLF line terminators.
+
+**Going deeper (advanced).** A .gitattributes rule such as eol=lf for sh files makes git normalise on commit and checkout. git add --renormalize fixes existing files. Some tools like dos2unix are handy but only fix one copy. Containers built from a Windows checkout copy CRLF files into the image too.
+
+**Fix now.** Convert the file to LF and commit.
+
+**Fix for good.** Add a .gitattributes file that forces LF for shell scripts and other text that runs on Linux. Configure editors with .editorconfig.
+
+**Trade-offs.** Global autocrlf settings differ per developer. Repository attributes are consistent for everyone.
+
+> **Say it in an interview.** A \r in an error is the CRLF giveaway. I pin line endings per file type with .gitattributes.
+
+<a id="native-module-build"></a>
+### Native module fails to build: missing system libraries
+
+*Pipeline console.* GitHub Actions, fails at Install deps.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.320 ##[group]Run npm ci
+  2 09:12:03.367 npm ci
+  3 09:12:03.994 shell: /usr/bin/bash -e {0}
+  4 09:12:04.672 ##[endgroup]
+  5 09:12:04.816 npm ERR! path /app/node_modules/pg-native
+  6 09:12:05.384 npm ERR! command sh -c node-gyp rebuild
+  7 09:12:06.286 npm ERR! prebuild-install warn install No prebuilt binaries found (target=22.11.0 runtime=node arch=x64 libc=glibc platform=linux)
+  8 09:12:07.163 npm ERR! gyp info spawn make
+  9 09:12:07.519 npm ERR! ../src/addon.cc:1:10: fatal error: libpq-fe.h: No such file or directory
+ 10 09:12:07.816 npm ERR!     1 | #include <libpq-fe.h>
+ 11 09:12:08.176 npm ERR! compilation terminated.
+ 12 09:12:08.969 npm ERR! gyp ERR! build error
+ 13 09:12:09.068 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ No prebuilt binary exists so pg-native compiles from source and the libpq development headers are missing. The log shows no prebuilt binaries and libpq-fe.h not found.
+- ❌ The Postgres database is down. Install does not connect to any database.
+- ❌ npm cannot reach the registry. The package downloaded and started compiling.
+- ❌ node-gyp is not installed. gyp ran and invoked make. It failed on a missing header.
+
+**Fix.**
+
+- ✅ Install libpq-dev and build tools in a builder stage, or pin a version with prebuilt binaries for Node 22. The compile succeeds or is skipped.
+- ❌ Use --ignore-scripts. The addon is never built and the app crashes when it loads pg-native.
+- ❌ Switch the base image to Alpine. Alpine has even fewer prebuilt binaries and still needs headers.
+- ❌ Delete node_modules and retry. The headers are still missing on the runner.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A runtime upgrade with no prebuilt binary, so the package compiles from source. | The build image lacked toolchain and headers that the compile fallback needs. | Know which dependencies compile native code and give them a build stage. |
+
+**In plain words.** Some libraries include parts written in C for speed. Usually you download a ready-made version. If none fits your system, the installer tries to build it, which needs a compiler and some system files. If those are missing, the install fails.
+
+**Step by step.**
+
+1. The team upgrades to a new Node major
+2. The pg-native package has no prebuilt binary yet for it
+3. npm falls back to compiling from source
+4. The slim image has no libpq headers
+5. node-gyp fails and the team adds a builder stage
+
+**Key terms.** Native addon: A package with compiled C or C++ code Header file: A C file that declares functions a library provides
+
+**What you see.** Install fails while compiling a native addon with node-gyp or a Python wheel. The error mentions a missing header such as libpq-fe.h.
+
+**Why it happens.** Some packages ship C or C++ code that is compiled during install when no prebuilt binary matches the platform. Compiling needs system headers and a compiler. A slim base image or a new runtime version without prebuilt binaries triggers the compile path.
+
+**How to confirm it.** Look for gyp ERR or Building wheel failed. Find the missing header name and the package that provides it.
+
+**Going deeper (advanced).** Python wheels follow the same pattern with manylinux tags. musl-based images like Alpine often lack prebuilt wheels, so pip compiles everything and builds get slow or fail. Choosing a glibc slim image often fixes both. Cache compiled artifacts to avoid recompiling each run.
+
+**Fix now.** Install the system packages that provide the headers in the build image, or pin to a version with prebuilt binaries for your platform.
+
+**Fix for good.** Use a builder stage with compilers and a slim runtime stage. Prefer packages that ship prebuilt binaries for your target platforms.
+
+**Trade-offs.** Adding compilers to the final image makes it bigger and adds attack surface. Keep them in the build stage only.
+
+> **Say it in an interview.** When a native addon fails to build, I find the missing header, install the dev package in a builder stage and keep the runtime image slim.
+
+<a id="cache-key-never-hits"></a>
+### The CI cache never hits
+
+*Pipeline console.* GitHub Actions, fails at Install deps.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.777 ##[group]Run npm ci
+  2 09:12:04.463 npm ci
+  3 09:12:05.197 shell: /usr/bin/bash -e {0}
+  4 09:12:05.344 ##[endgroup]
+  5 09:12:05.538 ##[group]Run actions/cache@v4
+  6 09:12:05.779 key: npm-Linux-a91c3e7d2f0b-1736846009
+  7 09:12:06.462 Cache not found for input keys: npm-Linux-a91c3e7d2f0b-1736846009
+  8 09:12:06.587 ##[endgroup]
+  9 09:12:07.093 added 1412 packages, and audited 1413 packages in 3m 41s
+ 10 09:12:07.562 ##[error]Step exceeded the 3 minute install budget set by the team (3m 41s). See docs/ci-budgets.md
+ 11 09:12:07.789 previous runs keys: npm-Linux-7e02b1c9a4d3-1736845120, npm-Linux-55c1e0f9d2aa-1736844210
+ 12 09:12:07.973 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The cache key uses the commit SHA and a timestamp, so it is new every run and never hits. All recent keys differ even though the lockfile did not change.
+- ❌ The npm registry is slow today. Installs are slow because nothing is restored, every run.
+- ❌ The cache service is down. The step ran and reported not found for a key that never existed.
+- ❌ The install budget is too strict. The budget caught a real regression, a dead cache.
+
+**Fix.**
+
+- ✅ Key the cache on runner OS plus hashFiles of package-lock.json, with a restore key prefix. Runs with the same lockfile reuse the cache.
+- ❌ Raise the install budget to 10 minutes. The cache stays dead and every run stays slow.
+- ❌ Add the branch name to the key. It is still combined with the SHA, so it never matches.
+- ❌ Cache node_modules with the same key. Same broken key, bigger upload, still no hits.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A cache key built from the commit SHA. | The key included a value that changes every run, so saved entries were never reused. | Check that your cache actually hits. A cache that never hits is just extra upload time. |
+
+**In plain words.** A cache saves files from one run to reuse in the next. It finds them by a label called a key. If the label is different every time, it never finds anything, and you pay the time to save the cache without ever using it.
+
+**Step by step.**
+
+1. A team adds a dependency cache step
+2. The key includes the commit SHA
+3. Every commit has a new SHA, so the key is always new
+4. Each run misses and then uploads a new cache
+5. Someone prints the keys and changes them to the lockfile hash
+
+**Key terms.** Cache key: The label used to save and find a cache entry Restore key: A fallback prefix used when the exact key is not found
+
+**What you see.** Every run says Cache not found and downloads all dependencies again. The cache step was added months ago to speed things up.
+
+**Why it happens.** The cache key includes something that changes every run, such as the commit SHA or a timestamp, or hashes a file that is regenerated each time. A key that always changes never matches a saved entry.
+
+**How to confirm it.** Print the cache key across several runs. If it differs when dependencies did not change, the key has a volatile input.
+
+**Going deeper (advanced).** Some platforms scope caches by branch, so feature branches can only read caches from the default branch. If main never saves a cache, branches never hit either. Caches also have size limits and eviction, so a very large cache may be evicted before the next run.
+
+**Fix now.** Key the cache on the lockfile hash and the OS. Add restore keys for partial matches.
+
+**Fix for good.** Review cache hit rate as a metric. Keep keys based only on inputs that should invalidate the cache.
+
+**Trade-offs.** Restore keys can bring back slightly stale caches. That is fine for dependency caches but not for build outputs.
+
+> **Say it in an interview.** A cache key should change only when the cached content should. I key dependency caches on the lockfile hash and watch hit rate.
+
+<a id="stale-cache-restore"></a>
+### The cache restores stale build outputs
+
+*Pipeline console.* GitLab CI, fails at Smoke tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.288 Running with gitlab-runner 17.5.2
+  2 09:12:03.776 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.386 section_start:smoke_tests
+  4 09:12:04.991 $ npm run smoke -- --env staging
+  5 09:12:05.462 cache: restored dist/ and node_modules/ with key deps-6f2a91 (lockfile hash)
+  6 09:12:06.329 build: 214 modules up to date, 0 rebuilt
+  7 09:12:06.980   ✓ home page loads (412 ms)
+  8 09:12:07.753   ✓ login works (688 ms)
+  9 09:12:08.141  ✗ checkout shows new VAT line
+ 10 09:12:08.494    Expected: "VAT (20%)"
+ 11 09:12:08.604    Received: "Tax"
+ 12 09:12:08.882    at smoke/checkout.spec.ts:33:21
+ 13 09:12:09.439 git log -1 --stat: src/checkout/Summary.tsx | 4 ++--
+ 14 09:12:10.325 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The cache restored an old dist folder keyed only on the lockfile, so the changed checkout module was never rebuilt. 0 modules rebuilt even though Summary.tsx changed.
+- ❌ The smoke test is flaky. It fails with the exact old text every time.
+- ❌ The staging deploy went to the wrong environment. Other pages show the new build. Only the cached module is old.
+- ❌ The developer forgot to push the change. git log shows the Summary.tsx change in this commit.
+
+**Fix.**
+
+- ✅ Stop caching dist and only cache dependencies, or use a content-hashed build cache. The changed module is always rebuilt.
+- ❌ Update the smoke test to expect Tax. That blesses the stale code as correct.
+- ❌ Clear the cache once by hand. It works today and breaks again on the next source-only change.
+- ❌ Add a sleep before smoke tests. Timing is not the cause.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A cached dist folder restored for a commit that changed a source file. | Output caching used a key that missed source inputs, combined with timestamp-based rebuild checks. | A cache can make a build fast and wrong at the same time. |
+
+**In plain words.** Some pipelines save the finished build to skip work next time. If the saved copy is reused after the code changed, the build tool may think it is already up to date and skip work. You ship old code that looks new.
+
+**Step by step.**
+
+1. CI caches the dist folder keyed on the lockfile
+2. A developer changes a source file only
+3. The key matches and the old dist is restored
+4. The compiler sees newer timestamps and skips the module
+5. The release contains the old module
+
+**Key terms.** Build output: Files produced by the build, such as compiled code Incremental build: A build that only redoes work for changed inputs
+
+**What you see.** The build passes in CI but the deployed app still has yesterday's behaviour in one module. A clean build fixes it.
+
+**Why it happens.** The pipeline caches build output folders, not just dependencies, with a key that does not include all source inputs. A restore brings back compiled files that are newer by timestamp than the source, so the tool skips rebuilding them.
+
+**How to confirm it.** Compare the deployed artifact with a clean build. Check which folders are cached and what the key includes.
+
+**Going deeper (advanced).** Timestamp-based incremental builds and restored caches do not mix, because restore sets new timestamps. Content-addressed caches, as in Bazel, Gradle and Nx remote caches, avoid this by keying each task on hashes of its inputs. Verify by building twice and comparing artifact hashes.
+
+**Fix now.** Purge the cache and rebuild from clean.
+
+**Fix for good.** Cache dependencies by lockfile. Cache build outputs only with a tool that keys on content hashes, such as a remote build cache. Never cache output folders with a broad key.
+
+**Trade-offs.** Caching outputs saves a lot of time when done right and ships wrong code when done wrong. Use tools built for it.
+
+> **Say it in an interview.** Caching build outputs is only safe when the key covers every input. Otherwise I cache dependencies and let the build tool handle output caching.
+
+<a id="generated-code-stale"></a>
+### Generated code was not regenerated
+
+*Pipeline console.* GitHub Actions, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.812 ##[group]Run go build ./...
+  2 09:12:04.078 go build ./...
+  3 09:12:04.384 shell: /usr/bin/bash -e {0}
+  4 09:12:05.189 ##[endgroup]
+  5 09:12:05.820 # example.com/orders/internal/handlers
+  6 09:12:06.515 internal/handlers/refund.go:58:19: req.RefundReason undefined (type *api.RefundRequest has no field or method RefundReason)
+  7 09:12:06.917 + grep -n refundReason api/openapi.yaml
+  8 09:12:07.005 412:        refundReason:
+  9 09:12:07.872 + grep -rn RefundReason internal/api/ | wc -l
+ 10 09:12:08.425 0
+ 11 09:12:08.746 ##[error]Process completed with exit code 2.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The OpenAPI schema has refundReason but the generated Go client was not regenerated. The schema has the field and the generated package has zero matches.
+- ❌ Go was upgraded and broke struct fields. Go upgrades do not remove fields from your types.
+- ❌ The handler has a typo. The name matches the schema. It is the generated code that lacks it.
+- ❌ Module download failed. The error is a compile error in local code, not a missing module.
+
+**Fix.**
+
+- ✅ Run the generator, commit the output and add a CI check that fails if regeneration produces a diff. The client has the field and future drift is caught.
+- ❌ Hand edit the generated file to add the field. The next generator run overwrites it.
+- ❌ Remove refundReason from the schema. That deletes the feature the pull request was adding.
+- ❌ Rerun the build. The code is still out of date.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A schema change without regenerating the client. | A manual generation step with no check that its output matched the source. | If a file is derived from another file, CI should prove they match. |
+
+**In plain words.** Some code is written by a program, not a person, from a description file. If you change the description but forget to rerun the program, the code and the description disagree. The build then complains that something described is missing.
+
+**Step by step.**
+
+1. A developer adds a field to the OpenAPI schema
+2. The handler uses the new field from the generated client
+3. The generator is not rerun
+4. CI compiles against the old generated client
+5. The build fails on the missing property
+
+**Key terms.** Code generation: Producing source code from a schema or template Schema: A formal description of data or an API
+
+**What you see.** The build fails with a missing type or field from the API client. The API schema changed in the same pull request.
+
+**Why it happens.** Some code is generated from a schema, such as OpenAPI clients, protobuf or GraphQL types. The developer changed the schema and forgot to run the generator. CI builds the committed generated code, which is now out of date.
+
+**How to confirm it.** The missing symbol exists in the schema but not in the generated folder. Run the generator in CI and check for a diff.
+
+**Going deeper (advanced).** A common CI check runs the generator and then git diff --exit-code on the generated folder. Pin the generator version, because a new generator can produce a different output for the same schema and create noisy diffs. Buf and similar tools also detect breaking schema changes.
+
+**Fix now.** Run the generator, commit the output and push.
+
+**Fix for good.** Either generate in CI on every build, or keep generated code committed and add a CI check that regenerates and fails on any diff.
+
+**Trade-offs.** Generating in CI keeps the repository clean but makes builds depend on the generator. Committing output makes review show the change.
+
+> **Say it in an interview.** Generated code is a build step someone can forget. I regenerate in CI or check for a diff so a forgotten step fails clearly.
+
+<a id="matrix-one-os-fails"></a>
+### The build matrix fails on Windows only
+
+*Pipeline console.* GitHub Actions, fails at Unit tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.336 ##[group]Run npm test
+  2 09:12:03.978 npm test
+  3 09:12:04.438 shell: /usr/bin/bash -e {0}
+  4 09:12:05.128 ##[endgroup]
+  5 09:12:05.273 matrix: os=windows-2022 node=22
+  6 09:12:05.437 FAIL src/fs/resolve.test.ts
+  7 09:12:05.841   ● resolveConfigPath › joins project root and config name
+  8 09:12:06.150     Expected: "C:\\work\\app\\config\\app.json"
+  9 09:12:06.844     Received: "C:\\work\\app/config/app.json"
+ 10 09:12:07.181        12 |   expect(resolveConfigPath(root, "app.json"))
+ 11 09:12:07.419 other cells: ubuntu-24.04 passed, macos-14 passed
+ 12 09:12:08.025 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The code joins paths with a hardcoded forward slash, which breaks on Windows. The received path mixes backslashes with forward slashes.
+- ❌ The Windows runner is broken. Other tests ran and this one failed on a specific path value.
+- ❌ Node 22 changed path behaviour. The same Node version passes on Linux and macOS.
+- ❌ The test is flaky. The output is the same wrong path every time.
+
+**Fix.**
+
+- ✅ Use path.join for the config path. The separator then matches the platform.
+- ❌ Remove windows from the matrix. Windows users get the bug.
+- ❌ Make the test replace backslashes before comparing. The test passes and the app still builds wrong paths on Windows.
+- ❌ Mark the test as skipped on Windows. Same as dropping coverage for that platform.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| New code that builds paths with string concatenation. | Platform assumptions in code that is meant to be portable. | The matrix exists to catch platform bugs. Believe it. |
+
+**In plain words.** A build matrix runs the same tests on several systems. Windows writes folder paths with backslashes, Linux and macOS with forward slashes. Code that assumes one style passes on two systems and fails on the third.
+
+**Step by step.**
+
+1. The project supports Linux, macOS and Windows
+2. A new helper joins paths with a forward slash
+3. Tests compare the result with an expected string
+4. Windows produces a different separator
+5. Only the Windows cell fails
+
+**Key terms.** Build matrix: Running one job across combinations of OS and versions Path separator: The character between folder names in a path
+
+**What you see.** Linux and macOS jobs pass. The Windows job fails in a test that builds a file path.
+
+**Why it happens.** Code that joins paths with a hardcoded forward slash or compares paths as strings works on Unix systems and breaks on Windows, which uses backslashes and drive letters.
+
+**How to confirm it.** Look at which matrix cell fails and read its error. Path separators, line endings and case are the usual suspects.
+
+**Going deeper (advanced).** Set fail-fast to false so one failing cell does not cancel the others, which helps you see whether a failure is platform-specific. Normalise paths in tests with the path library. Git on Windows may also convert line endings, which breaks snapshot tests unless .gitattributes pins them.
+
+**Fix now.** Use the language's path library instead of string concatenation.
+
+**Fix for good.** Keep the Windows cell in the matrix if you support Windows. Add lint rules against hardcoded separators.
+
+**Trade-offs.** Dropping Windows from the matrix makes CI green and ships the bug to Windows users.
+
+> **Say it in an interview.** A single failing matrix cell points at a platform difference. I fix the portable code, not the matrix.
+
+<a id="submodule-not-checked-out"></a>
+### Git submodule is empty in CI
+
+*Pipeline console.* GitHub Actions, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.551 ##[group]Run make proto
+  2 09:12:03.733 make proto
+  3 09:12:03.775 shell: /usr/bin/bash -e {0}
+  4 09:12:04.374 ##[endgroup]
+  5 09:12:04.748 ##[group]Run actions/checkout@v4
+  6 09:12:04.825 with: fetch-depth: 1, submodules: false
+  7 09:12:05.054 ##[endgroup]
+  8 09:12:05.782 protoc -I third_party/protos --go_out=gen third_party/protos/orders/v1/*.proto
+  9 09:12:06.044 Could not make proto path relative: third_party/protos/orders/v1/*.proto: No such file or directory
+ 10 09:12:06.182 make: *** [Makefile:14: proto] Error 1
+ 11 09:12:06.242 + cat .gitmodules
+ 12 09:12:06.940 [submodule "third_party/protos"]
+ 13 09:12:07.551 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ third_party/protos is a submodule that the checkout step did not fetch. Checkout ran with submodules false and .gitmodules lists the folder.
+- ❌ protoc is not installed. protoc ran and complained about missing files.
+- ❌ The proto files were deleted upstream. The folder is empty because it was never fetched.
+- ❌ The Makefile has a typo. The path matches .gitmodules exactly.
+
+**Fix.**
+
+- ✅ Set submodules: recursive on the checkout step with a token that can read the submodule. The files are present before make runs.
+- ❌ Copy the proto files into the main repository by hand. They drift from the source of truth.
+- ❌ Install a newer protoc. The files are still missing.
+- ❌ Rerun the job. Checkout settings are the same, so the folder is still empty.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A new pipeline using the default checkout settings. | The repository relied on submodules but the pipeline did not fetch them. | A clean clone in CI shows every hidden setup step your laptop already did. |
+
+**In plain words.** A submodule is a repository inside another repository. Cloning the outer one does not fetch the inner one unless you ask. Your laptop fetched it once long ago. CI starts fresh each time and gets an empty folder.
+
+**Step by step.**
+
+1. The project includes a protocol definitions repo as a submodule
+2. Developers cloned with recurse-submodules
+3. The new workflow uses checkout with default settings
+4. The submodule folder is empty
+5. The build cannot find the definition files
+
+**Key terms.** Submodule: A git repository embedded in another at a fixed commit Recursive clone: A clone that also fetches all submodules
+
+**What you see.** The build fails because a vendored folder is empty. Locally the folder is full.
+
+**Why it happens.** The folder is a git submodule. Developers cloned with recursive submodules long ago. The CI checkout step does not fetch submodules by default, so the folder exists but has no files.
+
+**How to confirm it.** The missing path is listed in .gitmodules. The checkout log shows no submodule fetch.
+
+**Going deeper (advanced).** Private submodules need a token with access to the other repository, and the default workflow token is often scoped only to the current repository. Submodule URLs over ssh fail in CI without keys, so use https with a token or relative URLs.
+
+**Fix now.** Enable submodule checkout in the CI checkout step and give it credentials if the submodule is private.
+
+**Fix for good.** Consider replacing the submodule with a package dependency. If it stays, document it and check it in CI.
+
+**Trade-offs.** Submodules pin exact commits but add steps for everyone. Packages are easier to consume and version.
+
+> **Say it in an interview.** An empty folder that is fine locally is often a submodule CI did not fetch. I enable submodule checkout and consider moving it to a package.
+
+<a id="shallow-clone-versioning"></a>
+### Shallow clone breaks git describe and versioning
+
+*Pipeline console.* GitHub Actions, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.919 ##[group]Run VERSION=$(git describe --tags --always --dirty --match 'v*' --abbrev=0) && make release VERSION=$VERSION
+  2 09:12:04.258 VERSION=$(git describe --tags --always --dirty --match 'v*' --abbrev=0) && make release VERSION=$VERSION
+  3 09:12:05.166 shell: /usr/bin/bash -e {0}
+  4 09:12:05.355 ##[endgroup]
+  5 09:12:05.608 ##[group]Run actions/checkout@v4
+  6 09:12:06.057 with: fetch-depth: 1
+  7 09:12:06.538 ##[endgroup]
+  8 09:12:07.250 fatal: No names found, cannot describe anything.
+  9 09:12:07.605 + git rev-parse --is-shallow-repository
+ 10 09:12:07.816 true
+ 11 09:12:08.639 + git tag | wc -l
+ 12 09:12:09.268 0
+ 13 09:12:09.797 ##[error]Process completed with exit code 128.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The checkout is shallow so there are no tags for git describe to find. The repository is shallow and has zero tags.
+- ❌ The repository has never been tagged. Tags exist in the repository. The clone did not fetch them.
+- ❌ git is too old on the runner. git ran and correctly reported no names.
+- ❌ The match pattern v* is wrong. There are no tags at all in the clone, so no pattern could match.
+
+**Fix.**
+
+- ✅ Use fetch-depth 0 or fetch tags in the job that computes the version. git describe sees the tags and returns the right version.
+- ❌ Hardcode VERSION=1.0.0. Every build gets the same wrong version.
+- ❌ Remove the --tags flag. Lightweight tags still do not exist in the clone.
+- ❌ Rerun the job. The clone is shallow every time.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Switching checkout to fetch-depth 1 to speed up CI. | A speed optimisation removed the git history that versioning depended on. | Know what each job reads from git before trimming the clone. |
+
+**In plain words.** A shallow clone downloads only the newest snapshot of the code, not the full history. That is faster. But some tools work out the version number by looking at past tags. With no history, they find nothing.
+
+**Step by step.**
+
+1. A team speeds up CI with shallow clones
+2. The release job runs git describe
+3. No tags exist in a depth-1 clone
+4. The version comes out empty or the step fails
+5. The team fetches tags in the release job only
+
+**Key terms.** Shallow clone: A clone with limited history, often just one commit git describe: A command that names a commit relative to the nearest tag
+
+**What you see.** The build fails or produces version 0.0.0-unknown. The versioning tool says no names found, cannot describe anything.
+
+**Why it happens.** CI checks out only the latest commit for speed. Tools that compute versions from tags, like git describe or semantic release tools, need history and tags. With depth 1 there are no tags to find.
+
+**How to confirm it.** The checkout uses fetch-depth 1. git describe fails in the job and works in a full clone.
+
+**Going deeper (advanced).** actions/checkout with fetch-depth 0 fetches all history and tags. git fetch --tags --unshallow converts an existing shallow clone. Some tools such as setuptools-scm or GitVersion silently fall back to a default version, which can publish wrong version numbers, so make them fail loudly.
+
+**Fix now.** Fetch full history and tags for the job that computes the version.
+
+**Fix for good.** Compute the version once in a dedicated job with full history and pass it to other jobs. Keep shallow clones for jobs that do not need history.
+
+**Trade-offs.** Full clones of big repositories are slower. Fetch tags only, or use a deeper but bounded depth.
+
+> **Say it in an interview.** Shallow clones are fast but have no tags. Versioning from git needs history, so I fetch it only where needed.
+
+<a id="lfs-not-pulled"></a>
+### Git LFS files are pointers in CI
+
+*Pipeline console.* GitLab CI, fails at Unit tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.059 Running with gitlab-runner 17.5.2
+  2 09:12:03.371 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.245 section_start:unit_tests
+  4 09:12:04.801 $ pytest tests/imaging
+  5 09:12:05.485 GIT_LFS_SKIP_SMUDGE=1
+  6 09:12:06.138 tests/imaging/test_thumbnails.py::test_resize_jpeg FAILED
+  7 09:12:06.430 E   PIL.UnidentifiedImageError: cannot identify image file 'tests/fixtures/cat.jpg'
+  8 09:12:07.162 $ head -c 200 tests/fixtures/cat.jpg
+  9 09:12:07.712 version https://git-lfs.github.com/spec/v1
+ 10 09:12:08.243 oid sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393
+ 11 09:12:08.780 size 284112
+ 12 09:12:09.308 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The fixture is a Git LFS pointer because the job skips LFS content. The file starts with the LFS spec header and GIT_LFS_SKIP_SMUDGE is set.
+- ❌ The JPEG file is corrupted in the repository. The real object is 284 KB. The job only has its pointer.
+- ❌ Pillow is missing JPEG support. Pillow would say decoder jpeg not available, not that it cannot identify the file.
+- ❌ The test path is wrong. The file exists at that path. It is just a pointer.
+
+**Fix.**
+
+- ✅ Remove GIT_LFS_SKIP_SMUDGE for this job or run git lfs pull before tests. The real image is present.
+- ❌ Commit the images directly to git. It bloats history and defeats LFS for everyone.
+- ❌ Reinstall Pillow with extras. The input file is still a pointer.
+- ❌ Mark the imaging tests as expected failures. The feature goes untested.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A job that reads LFS-tracked assets with default checkout. | The pipeline did not fetch LFS content that the build needed. | Pointers are not content. Check what your checkout actually downloads. |
+
+**In plain words.** Git LFS keeps big files outside the main repository and leaves a small note in their place. Your laptop downloads the real file automatically. CI only gets the note unless you turn LFS on, so a program trying to open an image finds a small text file instead.
+
+**Step by step.**
+
+1. Test fixtures are stored in Git LFS
+2. The CI checkout has LFS turned off
+3. The fixture files are 130 byte pointers
+4. The image decoder fails on the first test
+5. The team enables LFS for the test job
+
+**Key terms.** Git LFS: Large File Storage, a git extension for big files Pointer file: A small text file that stands in for an LFS object
+
+**What you see.** A test or build fails reading an image or model file. The file contains three lines of text starting with version https://git-lfs.github.com/spec/v1.
+
+**Why it happens.** Files stored in Git LFS are replaced by small pointer files in the repository. The checkout step does not download LFS content unless asked, so the build reads the pointer instead of the real file.
+
+**How to confirm it.** The file is tiny and starts with the LFS pointer header. .gitattributes marks the path with filter=lfs.
+
+**Going deeper (advanced).** LFS has storage and bandwidth quotas on hosted platforms, and CI can burn through bandwidth quickly. Cache the .git/lfs folder keyed on the LFS object list. Some tools such as git lfs fsck and pre-push hooks catch files that should be in LFS but were committed directly.
+
+**Fix now.** Enable LFS in the checkout step.
+
+**Fix for good.** Fetch LFS only in jobs that need the files, cache LFS objects, and watch LFS bandwidth quotas.
+
+**Trade-offs.** Fetching LFS in every job costs time and bandwidth. Limit it to the jobs that read those files.
+
+> **Say it in an interview.** A three-line text file where a binary should be is an LFS pointer. I enable LFS in the checkout of the jobs that need it.
+
+<a id="warm-cache-only-build"></a>
+### The build only works with a warm cache
+
+*Pipeline console.* GitHub Actions, fails at Install deps.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.198 ##[group]Run cargo build --locked
+  2 09:12:03.410 cargo build --locked
+  3 09:12:03.589 shell: /usr/bin/bash -e {0}
+  4 09:12:04.491 ##[endgroup]
+  5 09:12:05.241 Cache not found for input keys: cargo-Linux-1f9e... (cache evicted after 7 days unused)
+  6 09:12:05.338     Updating crates.io index
+  7 09:12:06.184 error: failed to select a version for the requirement `quickparse = "=0.4.2"`
+  8 09:12:06.991 candidate versions found which didn't match: 0.4.3, 0.4.1, 0.3.9
+  9 09:12:07.708 location searched: crates.io index
+ 10 09:12:07.933 required by package `ingest v1.2.0 (/home/runner/work/ingest)`
+ 11 09:12:08.463 note: version 0.4.2 is yanked
+ 12 09:12:08.766 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ quickparse 0.4.2 was yanked and the build only worked because the cache still held it. Cache not found, then the exact pinned version is reported as yanked.
+- ❌ crates.io is down. The index updated and listed other versions.
+- ❌ The --locked flag is wrong. --locked correctly refused to change the lockfile.
+- ❌ Rust is too old. The resolver found versions and rejected only the yanked one.
+
+**Fix.**
+
+- ✅ Upgrade to quickparse 0.4.3 in Cargo.lock and add a nightly cold build. The dependency resolves and future yanks are caught early.
+- ❌ Restore an old cache archive. It works until the next eviction.
+- ❌ Drop --locked so Cargo picks a version. It may pick an untested version silently.
+- ❌ Retry the job. The version is still yanked.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Cache eviction after a dependency was yanked upstream. | The cache hid a broken dependency declaration for months. | If it only builds with the cache, it does not build. |
+
+**In plain words.** A cache keeps copies of downloads. If the original disappears from the internet, the cache still has a copy, so builds keep working. When the cache is cleared, the copy is gone too, and the build fails because it cannot download the missing piece.
+
+**Step by step.**
+
+1. A library version is yanked from the registry
+2. CI keeps passing because it restores the package from cache
+3. The cache expires after a period of inactivity
+4. The next run tries to download the yanked version
+5. The install fails and the team upgrades the dependency
+
+**Key terms.** Cold build: A build with no cache Yank: Withdrawing a published version from a registry
+
+**What you see.** After the cache is cleared or expires, the build fails at a dependency that no longer exists upstream. With the old cache it passed for months.
+
+**Why it happens.** The cache held a copy of a package version that was later removed or yanked upstream. The build silently depended on the cache to have it. A cold run exposed that the declared dependency can no longer be downloaded.
+
+**How to confirm it.** Run the build with caches disabled. The failure names a version that the registry no longer serves.
+
+**Going deeper (advanced).** The same applies to Docker base images pulled by tag that were deleted, and to Gradle or Maven snapshots. A nightly job with caches disabled turns this hidden risk into a visible failure on your schedule rather than during an urgent fix.
+
+**Fix now.** Move to a version that exists, or restore the artifact into an internal mirror if you must keep it.
+
+**Fix for good.** Run a scheduled cold build with no cache. Mirror dependencies internally so upstream removals do not break builds.
+
+**Trade-offs.** Cold builds cost runner time. One a night is cheap insurance.
+
+> **Say it in an interview.** Caches should only make builds faster, never make them possible. I run a scheduled cold build to prove that.
 
 <a id="poisoned-build-cache"></a>
 ### A poisoned build cache ships a broken binary
 
-*Runnable.* Failure: A bad entry in the build cache is reused for new builds. Fix: Key the cache on exact inputs and verify outputs.
+*Delivery metrics.* Failure: A bad entry in the build cache is reused for new builds. Fix: Key the cache on exact inputs and verify outputs.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -529,7 +1990,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="works-locally-fails-ci"></a>
 ### Works on my machine, fails in CI (nondeterministic builds)
 
-*Runnable.* Failure: Builds depend on whatever happens to be on the runner. Fix: Hermetic, reproducible builds with a pinned toolchain.
+*Delivery metrics.* Failure: Builds depend on whatever happens to be on the runner. Fix: Hermetic, reproducible builds with a pinned toolchain.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -564,86 +2025,10 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** If a build depends on the machine, you are not testing what you ship. I pin the toolchain, build in clean containers and check reproducibility by comparing hashes.
 
-<a id="runner-exhaustion"></a>
-### Runner exhaustion: jobs wait for hours
-
-*Runnable.* Failure: Most CI runners are gone while a release push doubles commits. Fix: Autoscale runners on queue length.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A release push doubles the commit rate while some runners are offline. | A fixed runner pool with no autoscaling and no alert on queue wait. | Size CI for peaks and measure wait time, not just job time. |
-
-**In plain words.** CI runners are the machines that run your builds. If you have four and each build takes fifteen minutes, you can do sixteen builds an hour. If people push more than that, builds wait in line. If two runners break, the line grows twice as fast.
-
-**Step by step.**
-
-1. The team has a fixed pool of four runners.
-2. Three runners go offline after a host failure.
-3. It is release week and commits double.
-4. Jobs wait in the queue for longer and longer.
-5. Lead time climbs from minutes to hours.
-6. The team adds autoscaling on queue length and the queue drains.
-
-**Key terms.** Runner: A machine that picks up and runs CI jobs. Autoscaling: Adding or removing machines automatically based on load. Concurrency group: A rule that cancels older runs when a newer one starts.
-
-**What you see.** Jobs sit in 'waiting for a runner' for an hour. Commits pile up before a release. Developers ask in chat whether CI is down.
-
-**Why it happens.** A fixed pool of runners can finish a fixed number of jobs per hour. If commits arrive faster, or some runners die, the queue grows without limit. Lead time becomes almost all queue time. The busiest moments, like a release day, are exactly when capacity is shortest.
-
-**How to confirm it.** Queue length and job wait time in the CI dashboard. Count of online runners versus the expected count. Wait time that grows through the day.
-
-**Going deeper (advanced).** Little's law says average jobs in the system equals arrival rate times time in the system. When utilisation approaches one, wait time explodes, so keep runner utilisation well below full at peak. Autoscalers for Kubernetes based runners or cloud instances can scale on pending jobs. Spot instances are cheap for CI but can disappear mid-job, so make jobs retry safely.
-
-**Fix now.** Bring runners back or add temporary ones. Cancel redundant jobs on superseded commits.
-
-**Fix for good.** Autoscale runners on queue length with a sane maximum. Cancel in-progress runs when a newer commit lands on the same branch. Alert on queue wait time. Keep a minimum warm pool for fast starts.
-
-**Trade-offs.** Autoscaling costs money and can hit cloud quotas. Warm pools cost money when idle. Set a budget and a maximum.
-
-> **Say it in an interview.** CI is a queueing system. If arrival rate beats service rate, wait time grows without bound. I autoscale runners on queue length, cancel superseded jobs and alert on wait time.
-
-<a id="ci-queue-spike"></a>
-### The team doubles and CI does not
-
-*Runnable.* Failure: Commit volume grows five times on the same runner pool. Fix: Autoscale runners with a budget.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| Team growth increases commit volume. | CI capacity was a fixed guess and nobody tracked wait time as the team grew. | Delivery systems need capacity planning too. |
-
-**In plain words.** More people means more changes. More changes means more builds. If the number of build machines stays the same, each build waits longer. It happens slowly, so nobody notices until it is painful.
-
-**Step by step.**
-
-1. The engineering team grows over two quarters.
-2. Commit volume grows with it.
-3. The runner pool stays the same size.
-4. Queue time rises a little each week.
-5. Developers lose an hour a day waiting.
-6. The platform team adds autoscaling and a wait time alert.
-
-**Key terms.** Utilisation: The share of time a resource is busy. Wait time: Time a job spends queued before it starts. Capacity planning: Sizing resources ahead of expected demand.
-
-**What you see.** After a hiring wave, CI waits grow every month. Nothing is broken, but everything is slower. Developers start running tests locally and skipping CI.
-
-**Why it happens.** Runner capacity was sized for the old team. Commit volume grows with headcount. Once arrivals exceed capacity, the queue grows all day and resets only at night. No single event caused it, so nobody owns it.
-
-**How to confirm it.** Wait time trend per month alongside headcount and commit count. Utilisation of the runner pool near 100 percent during working hours.
-
-**Going deeper (advanced).** Developer wait time is expensive and mostly invisible in cloud bills. A simple model is engineers times waits per day times minutes per wait. Compare that with runner cost to justify capacity. Fair share scheduling stops one team's large batch jobs from starving everyone else. Separate pools for release pipelines keep deploys moving when pull request traffic is high.
-
-**Fix now.** Add runners now. Cancel superseded runs.
-
-**Fix for good.** Autoscale runners. Plan CI capacity with headcount. Track cost per pipeline so the budget grows with value.
-
-**Trade-offs.** More capacity costs money. Faster pipelines also reduce how much capacity you need, so speed work pays twice.
-
-> **Say it in an interview.** CI capacity is a capacity planning problem like any other. I autoscale, track wait time and plan runner budget with headcount.
-
 <a id="dependency-drift"></a>
 ### Dependency drift: a new minor version changes behaviour
 
-*Runnable.* Failure: A floating version range picks up a new minor release. Fix: Commit a lockfile and install exact versions.
+*Delivery metrics.* Failure: A floating version range picks up a new minor release. Fix: Commit a lockfile and install exact versions.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -682,7 +2067,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="yanked-package"></a>
 ### A yanked package breaks every build
 
-*Runnable.* Failure: A version you depend on is removed from the public registry. Fix: Serve packages from an internal mirror.
+*Delivery metrics.* Failure: A version you depend on is removed from the public registry. Fix: Serve packages from an internal mirror.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -755,6 +2140,2617 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A lockfile only helps if CI refuses to deviate from it. I use strict install commands and fail if the lockfile changes during the build.
 
+---
+
+## Test failures
+
+<a id="flaky-sleep-test"></a>
+### Flaky test: a fixed sleep waits for a background job
+
+*Pipeline console.* GitHub Actions, fails at Integration tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.810 ##[group]Run npm run test:integration
+  2 09:12:04.708 npm run test:integration
+  3 09:12:05.550 shell: /usr/bin/bash -e {0}
+  4 09:12:05.893 ##[endgroup]
+  5 09:12:06.219 PASS tests/api/orders.int.test.ts
+  6 09:12:06.632 FAIL tests/jobs/export.int.test.ts
+  7 09:12:07.366   ● export job › writes the CSV to storage
+  8 09:12:07.757     expect(received).toBe(expected)
+  9 09:12:08.441     Expected: "done"
+ 10 09:12:08.463     Received: "running"
+ 11 09:12:09.007        24 |   await queue.add("export", { orderId })
+ 12 09:12:09.911        25 |   await sleep(2000)
+ 13 09:12:10.507      > 26 |   expect((await jobs.get(orderId)).status).toBe("done")
+ 14 09:12:10.698 history: this test failed 11 of the last 50 runs on the same commits that later passed
+ 15 09:12:10.776 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The test sleeps a fixed 2 seconds and the job sometimes takes longer on CI. The job is still running when the assertion runs, and history shows intermittent failures.
+- ❌ The export feature is broken. The same commits pass on rerun, so the feature works.
+- ❌ The storage service is down. Storage was never reached, the job was still running.
+- ❌ The queue library has a bug. The job completes eventually. The test just checks too early.
+
+**Fix.**
+
+- ✅ Wait until the job status is done with a deadline instead of sleeping. The test passes as soon as the job finishes and fails only on a real problem.
+- ❌ Increase the sleep to 10 seconds. Slower suite and still a guess under heavier load.
+- ❌ Retry the test 3 times automatically. The flake is hidden and real failures get retried away too.
+- ❌ Delete the test. Export loses its only coverage.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A busier runner fleet made the background job slower. | The test assumed a fixed duration instead of waiting for an observable condition. | Wait for what you need, not for a number of milliseconds. |
+
+**In plain words.** A flaky test passes and fails on the same code. Here the test waits two seconds and hopes the work is done. Usually it is. On a slow machine it is not, and the test fails even though nothing is broken.
+
+**Step by step.**
+
+1. The test enqueues a job and sleeps for 2 seconds
+2. On laptops the job takes about 1 second
+3. On busy CI runners it sometimes takes 3 seconds
+4. The assertion runs before the job finishes
+5. The team replaces the sleep with a wait-until helper
+
+**Key terms.** Flaky test: A test that passes and fails without code changes Polling wait: Checking a condition repeatedly until it is true or a deadline passes
+
+**What you see.** One test fails about one run in five with a timeout. Rerunning makes it pass. It fails more on busy runners.
+
+**Why it happens.** The test starts an async job, sleeps for a fixed time and then checks the result. On a fast laptop the job finishes in time. On a loaded runner it does not, so the assertion runs too early.
+
+**How to confirm it.** The failure is a timing assertion. The test code has a sleep. Failure rate rises when runners are busy or tests run in parallel.
+
+**Going deeper (advanced).** Testing libraries have helpers such as waitFor, Awaitility or eventually that poll with a timeout. Fake clocks remove real time from unit tests completely. Track flake rate per test from CI results so the worst offenders get fixed first instead of being rerun forever.
+
+**Fix now.** Quarantine the test so it stops blocking merges and open a ticket with an owner.
+
+**Fix for good.** Replace the sleep with waiting for the condition, with a generous upper bound. Track flaky tests from history.
+
+**Trade-offs.** A longer sleep makes the suite slower and is still a guess.
+
+> **Say it in an interview.** Fixed sleeps make timing-dependent tests flaky. I wait for the condition with a deadline and track flakiness from CI history.
+
+<a id="order-dependent-tests"></a>
+### Tests pass alone and fail together: shared state
+
+*Pipeline console.* GitLab CI, fails at Unit tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.319 Running with gitlab-runner 17.5.2
+  2 09:12:03.429 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.016 section_start:unit_tests
+  4 09:12:04.664 $ pytest -q
+  5 09:12:05.341 ........................F.........
+  6 09:12:05.630 FAILED tests/test_pricing.py::test_default_currency_is_usd - AssertionError: assert 'EUR' == 'USD'
+  7 09:12:06.324 $ pytest tests/test_pricing.py::test_default_currency_is_usd
+  8 09:12:06.534 1 passed in 0.04s
+  9 09:12:07.331 $ pytest tests/test_locale.py tests/test_pricing.py
+ 10 09:12:07.941 1 failed, 7 passed
+ 11 09:12:08.346 tests/test_locale.py::test_eu_store sets settings.CURRENCY = "EUR" with no teardown
+ 12 09:12:08.941 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ test_eu_store changes the global currency setting and does not reset it. The pricing test passes alone and fails only after the locale tests.
+- ❌ The pricing code has a bug. It passes alone with the same code.
+- ❌ pytest is flaky. The failure is deterministic with that order.
+- ❌ The CI database is dirty. The state is an in-memory setting, not a database row.
+
+**Fix.**
+
+- ✅ Use a fixture that restores settings after test_eu_store and run tests in random order. Each test starts from defaults and hidden coupling surfaces early.
+- ❌ Rename the files so pricing runs first. The coupling is still there and returns when order changes.
+- ❌ Run each test file in a separate CI job. Slower and still breaks within one file.
+- ❌ Change the assertion to accept EUR. The test no longer checks the default.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A new test that ran before an existing one and left state behind. | Tests shared mutable state without cleanup. | Every test should leave the world as it found it. |
+
+**In plain words.** Tests should be independent, like separate experiments. If one test changes something shared and leaves it changed, the next test starts in a strange state and fails. Run alone, it starts clean and passes.
+
+**Step by step.**
+
+1. A test sets a feature flag in a shared config object
+2. It never resets the flag
+3. A later test assumes the default value
+4. The later test fails only in the full suite
+5. The team adds a reset in afterEach
+
+**Key terms.** Test isolation: Each test runs without being affected by others Teardown: Code that runs after a test to clean up
+
+**What you see.** A test fails in the full suite but passes when run by itself. The failure moved after an unrelated test was added.
+
+**Why it happens.** One test changes shared state, such as a module-level cache, a singleton or a database row, and does not clean up. Whichever test runs after it sees the leftover state.
+
+**How to confirm it.** Run the failing test alone, then with the test before it. Randomise test order to reproduce. Look for globals and missing teardown.
+
+**Going deeper (advanced).** Jest isolates modules per test file but not per test, so state leaks within a file. pytest-randomly and Jest --randomize shuffle order. Bisecting the suite, running halves before the failing test, finds the polluter quickly.
+
+**Fix now.** Reset the shared state in setup or teardown for the offending test.
+
+**Fix for good.** Avoid module-level mutable state in code under test. Run tests in random order in CI to expose hidden coupling.
+
+**Trade-offs.** Strict isolation can make tests slower, for example a fresh database per test. Transactions that roll back are a cheap middle ground.
+
+> **Say it in an interview.** Pass alone, fail together means shared state. I find the polluting test, add proper teardown and randomise order in CI.
+
+<a id="timezone-dst-test"></a>
+### A date test fails in CI because the runner is in UTC
+
+*Pipeline console.* GitHub Actions, fails at Unit tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.594 ##[group]Run npm test
+  2 09:12:04.216 npm test
+  3 09:12:04.906 shell: /usr/bin/bash -e {0}
+  4 09:12:05.116 ##[endgroup]
+  5 09:12:05.394 TZ=Etc/UTC (runner default)
+  6 09:12:06.069 FAIL src/reports/daily.test.ts
+  7 09:12:06.689   ● daily totals › groups late orders into the same day
+  8 09:12:06.876     Expected: {"2026-03-08": 3}
+  9 09:12:07.693     Received: {"2026-03-08": 1, "2026-03-09": 2}
+ 10 09:12:08.124        const orders = [at("2026-03-08T21:30:00-05:00"), ...]
+ 11 09:12:08.402 local developer runs: TZ=America/New_York
+ 12 09:12:09.216 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The code groups by the machine's local day and CI runs in UTC while the expectation assumed New York time. Orders after 19:00 New York time fall on the next UTC day.
+- ❌ The fixture timestamps are malformed. They parse correctly with an offset.
+- ❌ The grouping function lost orders. The total count is the same, split across two days.
+- ❌ Jest fake timers are broken. Fake timers are not in use here.
+
+**Fix.**
+
+- ✅ Pass the store's time zone explicitly when computing the day and freeze the clock in tests. Same answer on every machine.
+- ❌ Set TZ=America/New_York in the CI workflow. CI goes green and stores in other zones still get wrong reports.
+- ❌ Change the expected output to the UTC split. The test would then bless the bug.
+- ❌ Skip the test on CI. The bug ships to users in other zones.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Running the suite on runners set to UTC. | Code depended on the machine's local time zone. | Time zone is an input. Pass it explicitly. |
+
+**In plain words.** Your laptop knows what time zone you are in. A CI machine usually uses UTC. Code that quietly uses the machine's zone gives different answers on each. A test written with your local answer fails on the CI machine.
+
+**Step by step.**
+
+1. A report groups orders by local day
+2. Developers in a UTC minus 5 zone write the expected output
+3. CI runners run in UTC
+4. Orders near midnight land on a different day
+5. The test fails and the team passes the zone explicitly
+
+**Key terms.** UTC: Coordinated Universal Time, the common reference time DST: Daylight saving time, when clocks shift by an hour
+
+**What you see.** A test about end-of-day reports fails in CI and passes for developers. It also failed on the day clocks changed.
+
+**Why it happens.** The code uses the machine's local time zone. Developer laptops are set to their own zone, CI runners use UTC. The expected value in the test was written in local time. DST days add another hour of difference.
+
+**How to confirm it.** Print the TZ in CI. Run the test locally with TZ=UTC. Look for new Date() without a zone and for local-time formatting.
+
+**Going deeper (advanced).** Run the suite with TZ set to a zone with DST and one far from UTC, such as America/Los_Angeles and Asia/Kolkata, to catch these bugs. Freeze the clock with a fake timer so tests do not depend on today. Locale affects number and date formatting too.
+
+**Fix now.** Set the time zone explicitly in the code path or in the test.
+
+**Fix for good.** Store and compute times in UTC, convert only for display with an explicit zone. Run tests under several zones and with a fixed clock.
+
+**Trade-offs.** Forcing TZ in CI hides real bugs that users in other zones will see.
+
+> **Say it in an interview.** Date tests that fail only in CI are almost always time zone. I make the zone explicit in code and freeze the clock in tests.
+
+<a id="test-hits-real-api"></a>
+### A unit test calls a real external API
+
+*Pipeline console.* Jenkins, fails at Unit tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.546 [Pipeline] stage
+  2 09:12:04.018 [Pipeline] { (Unit tests)
+  3 09:12:04.757 [Pipeline] sh
+  4 09:12:04.905 + pytest tests/unit
+  5 09:12:05.149 tests/unit/test_refunds.py::test_partial_refund FAILED
+  6 09:12:05.551 E   payments.errors.RateLimited: 429 Too Many Requests from https://sandbox.payments.example.net/v1/refunds
+  7 09:12:06.083 E   Retry-After: 30
+  8 09:12:06.792 tests/unit/test_refunds.py:14: client = PaymentsClient(api_key=os.environ["PAYMENTS_SANDBOX_KEY"])
+  9 09:12:06.885 7 other pipelines ran unit tests in the same minute
+ 10 09:12:07.799 [Pipeline] }
+ 11 09:12:08.273 ERROR: script returned exit code 1
+ 12 09:12:08.620 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ A unit test calls the real payment sandbox and hits its rate limit. The error is a 429 from an external host in a unit test.
+- ❌ The refund logic is wrong. The test never reached an assertion.
+- ❌ The sandbox key expired. An expired key gives 401, not 429.
+- ❌ The runner has no internet. The request got an answer from the vendor.
+
+**Fix.**
+
+- ✅ Stub PaymentsClient in unit tests and move vendor checks to a separate contract job. Unit tests no longer depend on the vendor.
+- ❌ Add a 30 second retry. Slower runs and still fails at busy times.
+- ❌ Ask the vendor for a higher limit. The test still depends on their uptime.
+- ❌ Run unit tests one pipeline at a time. Queues every team behind a vendor limit.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Vendor sandbox rate limits during a busy day. | A unit test depended on an external service. | If a test needs the network, it is not a unit test. |
+
+**In plain words.** Unit tests should test your code alone and run in a sealed box. If one of them talks to an outside company's service, it fails whenever that service is slow, down or says too many requests, even when your code is fine.
+
+**Step by step.**
+
+1. A refund helper is tested without a stub
+2. The test calls the payment sandbox directly
+3. Many pipelines run in parallel
+4. The sandbox returns 429 Too Many Requests
+5. The unit job fails for a reason unrelated to the code
+
+**Key terms.** Stub: A fake that returns fixed answers instead of calling a real service Rate limit: A cap on requests per time window
+
+**What you see.** Unit tests fail with a connection error or a 429 from a payment sandbox. It happens more when many pipelines run at once.
+
+**Why it happens.** A unit test exercises code that calls a third-party API with no stub. It worked when the sandbox was reachable and not rate limited. Now it depends on the network, the vendor's uptime and its rate limits.
+
+**How to confirm it.** Errors mention an external host. Block outbound network in the test job and see which tests fail.
+
+**Going deeper (advanced).** Tools like nock, responses or WireMock record or fake HTTP. pytest-socket and similar tools fail any test that opens a socket. Consumer-driven contract tests with Pact let the vendor side verify your expectations without you calling them on every build.
+
+**Fix now.** Stub the client in the unit test.
+
+**Fix for good.** Block network access in unit test jobs. Keep a few contract or integration tests against the sandbox in a separate, non-blocking job with retries and a budget.
+
+**Trade-offs.** Stubs can drift from the real API. Contract tests catch that drift without making every unit run depend on the vendor.
+
+> **Say it in an interview.** Unit tests should not need the internet. I stub external clients, block network in unit jobs and keep vendor checks in a separate contract job.
+
+<a id="parallel-test-race"></a>
+### Tests race each other when run in parallel
+
+*Pipeline console.* GitHub Actions, fails at Integration tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.867 ##[group]Run pytest -n 4 tests/integration
+  2 09:12:04.508 pytest -n 4 tests/integration
+  3 09:12:05.301 shell: /usr/bin/bash -e {0}
+  4 09:12:05.639 ##[endgroup]
+  5 09:12:05.739 [gw2] PASSED tests/integration/test_signup.py::test_creates_user
+  6 09:12:06.108 [gw0] FAILED tests/integration/test_admin.py::test_create_admin
+  7 09:12:06.622 E   psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "users_pkey"
+  8 09:12:06.680 E   DETAIL:  Key (id)=(1) already exists.
+  9 09:12:06.953 both tests insert User(id=1) into DATABASE_URL=postgres://ci@db/test (shared by all workers)
+ 10 09:12:07.088 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ Parallel workers share one database and two tests insert the same fixed id. Duplicate key on id 1 with a single shared DATABASE_URL.
+- ❌ The users table migration is missing. The table exists and enforced its primary key.
+- ❌ Postgres is overloaded. Overload gives timeouts, not unique violations.
+- ❌ The signup code creates duplicate users. The collision is between two different tests.
+
+**Fix.**
+
+- ✅ Give each xdist worker its own schema and use generated ids. Tests can no longer collide.
+- ❌ Turn parallelism off for good. The suite returns to double the time.
+- ❌ Retry failed tests once. Collisions are hidden and data bugs slip by.
+- ❌ Truncate all tables before each test. Other workers lose their rows mid-test.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Enabling parallel workers on a suite built for serial runs. | Tests shared a database and used fixed identifiers. | Parallelism exposes every shared thing your tests touch. |
+
+**In plain words.** Running tests side by side saves time. But if two tests write to the same table with the same IDs at the same moment, they collide. Each test is fine alone. Together they trip over each other.
+
+**Step by step.**
+
+1. The team enables 4 parallel workers
+2. All workers point at one test database
+3. Two tests insert user id 1 at once
+4. One gets a duplicate key error
+5. The team gives each worker its own schema
+
+**Key terms.** Race condition: A bug where the result depends on timing between concurrent actions Unique constraint: A database rule that forbids duplicate values
+
+**What you see.** Turning on parallel test workers cut time in half and added random failures about duplicate keys and missing rows.
+
+**Why it happens.** All workers use the same test database and the same fixed IDs. Two tests insert or delete the same rows at the same time.
+
+**How to confirm it.** Failures appear only with parallelism. Errors are unique constraint violations or rows deleted under another test.
+
+**Going deeper (advanced).** pytest-xdist exposes a worker id that you can use to name a schema per worker. Jest has JEST_WORKER_ID for the same purpose. Template databases in Postgres make creating a fresh database per worker fast.
+
+**Fix now.** Run the affected tests serially while you fix isolation.
+
+**Fix for good.** Give each worker its own database or schema, use unique generated IDs and wrap tests in transactions that roll back.
+
+**Trade-offs.** Per-worker databases need setup time. They are what makes parallel tests trustworthy.
+
+> **Say it in an interview.** Parallel tests need isolated state. I give each worker its own schema and generate unique data.
+
+<a id="port-in-use"></a>
+### Test server cannot start: address already in use
+
+*Pipeline console.* Jenkins, fails at Integration tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.540 [Pipeline] stage
+  2 09:12:03.890 [Pipeline] { (Integration tests)
+  3 09:12:04.319 [Pipeline] sh
+  4 09:12:04.350 + npm run test:integration
+  5 09:12:04.901 > server listening attempt on 0.0.0.0:3000
+  6 09:12:05.814 Error: listen EADDRINUSE: address already in use 0.0.0.0:3000
+  7 09:12:06.124     at Server.setupListenHandle [as _listen2] (node:net:1904:16)
+  8 09:12:06.387 + ss -ltnp | grep 3000
+  9 09:12:06.737 LISTEN 0 511 0.0.0.0:3000 users:(("node",pid=48812)) started 2 days ago by job orders-ci #4411
+ 10 09:12:07.260 [Pipeline] }
+ 11 09:12:07.577 ERROR: script returned exit code 1
+ 12 09:12:08.170 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ A leftover server from an old job still holds port 3000 on this agent. ss shows a node process from job 4411 two days ago.
+- ❌ The app has a bug binding the port. Any process would fail to bind a taken port.
+- ❌ The firewall blocks port 3000. A firewall does not cause EADDRINUSE.
+- ❌ Node is out of memory. The error is about the address, not memory.
+
+**Fix.**
+
+- ✅ Kill the stray process, bind tests to port 0 and run on ephemeral agents. No fixed port to collide on.
+- ❌ Change the port to 3001. The next leftover process takes 3001.
+- ❌ Retry the job on the same agent. The port is still taken.
+- ❌ Reboot the agent every day. Collisions still happen between reboots.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A job that did not stop its test server. | Tests used a fixed port on runners that are reused or shared. | Never assume a port is free on a shared machine. |
+
+**In plain words.** A server listens on a numbered port, like a door number. Only one program can use a door at a time. If an old test server from an earlier job is still using door 3000, the new one cannot open it.
+
+**Step by step.**
+
+1. An earlier job crashes and leaves a node server running
+2. The runner is reused for the next job
+3. The new test tries to listen on 3000
+4. The OS refuses with EADDRINUSE
+5. The team switches to random ports and ephemeral runners
+
+**Key terms.** Port: A number that identifies a network service on a host EADDRINUSE: The error when a port is already taken
+
+**What you see.** Integration tests fail with EADDRINUSE on port 3000 on self-hosted runners. On hosted runners they pass.
+
+**Why it happens.** A previous job on the same runner left a server process running, or two jobs run on one host and both bind a fixed port.
+
+**How to confirm it.** The error names the port. lsof or ss on the runner shows which process holds it.
+
+**Going deeper (advanced).** Port 0 asks the operating system for any free port, and server.address().port tells you which one you got. Process supervisors in CI should kill the job's process group on exit. Containers give each job its own network namespace.
+
+**Fix now.** Kill the stray process and clean the runner.
+
+**Fix for good.** Bind to port 0 to get a free port, run tests in containers and use ephemeral runners.
+
+**Trade-offs.** Dynamic ports need the test to read back the chosen port. It is a small change.
+
+> **Say it in an interview.** Fixed ports collide on shared hosts. I use port 0 and ephemeral or containerised runners.
+
+<a id="test-db-not-migrated"></a>
+### Integration tests fail: relation does not exist
+
+*Pipeline console.* GitLab CI, fails at Integration tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.414 Running with gitlab-runner 17.5.2
+  2 09:12:03.583 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:03.968 section_start:integration_tests
+  4 09:12:04.020 $ bundle exec rspec spec/integration
+  5 09:12:04.914 restoring db snapshot test-2025-12-01.sql (schema_migrations max = 20251128)
+  6 09:12:05.647 skipping db:migrate (CI_FAST_SETUP=1)
+  7 09:12:06.024 ActiveRecord::StatementInvalid:
+  8 09:12:06.059   PG::UndefinedTable: ERROR:  relation "refunds" does not exist
+  9 09:12:06.975 # ./spec/integration/refunds_spec.rb:12
+ 10 09:12:07.186 db/migrate/20260110120000_create_refunds.rb present in repo
+ 11 09:12:07.294 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The job restores an old snapshot and skips migrations, so the new refunds table was never created. The snapshot is from December and db:migrate is skipped.
+- ❌ The migration file has a syntax error. It never ran, so it could not fail.
+- ❌ Postgres is down. Postgres answered with a precise missing table error.
+- ❌ The spec uses the wrong table name. The name matches the new migration.
+
+**Fix.**
+
+- ✅ Always run db:migrate after restoring the snapshot. The schema is current for every job.
+- ❌ Remove the refunds tests. The new feature goes untested.
+- ❌ Update the snapshot by hand. It goes stale again on the next migration.
+- ❌ Rerun the pipeline. The setup is the same every time.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A new migration with a CI job that did not apply it. | The test database was built by a separate, stale step. | Build test schemas the same way you build prod schemas. |
+
+**In plain words.** The database needs its tables created before tests can use them. Migrations are the scripts that create them. If CI forgets to run the new script, the table is missing and every test that needs it fails.
+
+**Step by step.**
+
+1. A pull request adds a refunds table migration
+2. The CI job restores a database snapshot from last month
+3. Migrations are not run after the restore
+4. Tests query refunds and fail
+5. The team runs migrations in setup
+
+**Key terms.** Migration: A versioned script that changes the database schema Schema version: The latest migration applied to a database
+
+**What you see.** Integration tests fail with relation does not exist for a table added in this pull request.
+
+**Why it happens.** The CI job starts a fresh database and runs tests, but the migration step runs a fixed list of old scripts or was skipped. The new table was never created.
+
+**How to confirm it.** The error names the new table. Check whether migrations ran in the job log and which version the database is at.
+
+**Going deeper (advanced).** Snapshot restores can speed up setup, but always follow them with a migration run so new scripts apply. A test that compares the migrated schema with the ORM models catches missing migrations too. Some teams also fail the job if the schema version in the database is older than the newest migration file in the repository.
+
+**Fix now.** Run the migration tool against the test database before tests.
+
+**Fix for good.** Make the test setup run all migrations from scratch on every job. Fail if the schema version does not match the latest migration.
+
+**Trade-offs.** Running migrations each time takes seconds. Using a stale snapshot is faster and lies.
+
+> **Say it in an interview.** Tests must run against the schema the code expects. I run migrations in test setup and check the version.
+
+<a id="snapshot-blind-update"></a>
+### Snapshot tests updated blindly hide a regression
+
+*Pipeline console.* GitHub Actions, fails at Smoke tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.889 ##[group]Run npx playwright test smoke/
+  2 09:12:03.938 npx playwright test smoke/
+  3 09:12:04.689 shell: /usr/bin/bash -e {0}
+  4 09:12:05.526 ##[endgroup]
+  5 09:12:06.034 Running 6 tests using 2 workers
+  6 09:12:06.453   ✓ home loads (1.2s)
+  7 09:12:07.226 ✘ product page shows the price (3.4s)
+  8 09:12:08.067   Error: expect(locator).toBeVisible() failed
+  9 09:12:08.726   Locator: getByTestId('price')
+ 10 09:12:08.774 PR #2290: "refactor button" updated 40 files under __snapshots__/ with jest -u
+ 11 09:12:09.059 snapshot ProductCard.test.tsx.snap: removed <span data-testid="price">
+ 12 09:12:09.239 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The refactor removed the price element and the snapshot update blessed it without review. The snapshot diff shows the price span removed in a bulk update.
+- ❌ Playwright is flaky. The price element is genuinely gone from the snapshot and the page.
+- ❌ Staging data has no prices. The element itself is missing, not its value.
+- ❌ The smoke test selector is wrong. The test id existed before the refactor.
+
+**Fix.**
+
+- ✅ Restore the price element, review each snapshot change and run Jest with --ci. The regression is fixed and blind updates are harder.
+- ❌ Update the smoke test to not check the price. The missing price ships to customers.
+- ❌ Run jest -u again. It saves the broken output a second time.
+- ❌ Retry the smoke job. The element is missing every time.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A refactor that changed many snapshots at once. | Snapshot updates were accepted without review. | A test you update without reading is no longer a test. |
+
+**In plain words.** A snapshot test saves what a component looked like and complains when it changes. If you change many things at once, it is tempting to accept all new pictures without looking. Then a real mistake gets saved as the new correct answer.
+
+**Step by step.**
+
+1. A refactor touches a shared Button component
+2. 40 snapshot files change
+3. The author runs the update flag and commits
+4. One snapshot now shows a missing price
+5. The e2e smoke test in staging catches it
+
+**Key terms.** Snapshot test: A test that compares output with a stored copy Update flag: A command option that overwrites stored snapshots
+
+**What you see.** A UI bug shipped even though snapshot tests exist. The pull request that caused it updated 40 snapshots with one command.
+
+**Why it happens.** Snapshot tests compare output with a saved copy. When many snapshots change, people run the update flag and commit without reading the diff. The test then confirms the new, broken output.
+
+**How to confirm it.** Look for pull requests with large snapshot updates and no explanation. In CI, the snapshot check passes but a visual or behaviour check fails.
+
+**Going deeper (advanced).** Jest runs with --ci to refuse writing new snapshots in CI, so missing snapshots fail instead of being silently created. Inline snapshots keep the expected output next to the test, which makes review easier. Visual regression tools show image diffs that are easier to judge than serialized trees.
+
+**Fix now.** Revert the snapshot update and review each changed snapshot.
+
+**Fix for good.** Keep snapshots small and focused, require review of snapshot diffs and fail CI if snapshots are written during CI runs.
+
+**Trade-offs.** Small snapshots take more effort to write. Huge snapshots get rubber stamped.
+
+> **Say it in an interview.** A snapshot test is only as good as the review of its diffs. I keep them small and make CI fail on obsolete or written snapshots.
+
+<a id="coverage-gate-drop"></a>
+### Coverage gate fails after a large file is added
+
+*Pipeline console.* GitLab CI, fails at Unit tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.749 Running with gitlab-runner 17.5.2
+  2 09:12:04.164 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.303 section_start:unit_tests
+  4 09:12:04.812 $ npm test -- --coverage
+  5 09:12:05.626 File                 | % Stmts | % Branch | % Lines
+  6 09:12:06.319 src/import/csv.ts    |   31.4  |   12.5   |   30.9
+  7 09:12:06.389 src/orders/*.ts      |   92.1  |   85.0   |   91.7
+  8 09:12:07.245 All files            |   78.2  |   69.4   |   78.0
+  9 09:12:07.902 Jest: "global" coverage threshold for lines (80%) not met: 78.0%
+ 10 09:12:08.516 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The new csv import module has about 31 percent coverage and drags the total below 80. The per-file table shows csv.ts far below everything else.
+- ❌ Some tests failed. The failure is the coverage threshold, not a test.
+- ❌ The coverage tool is misconfigured. Other files report normal numbers.
+- ❌ Old code lost tests. orders files are still above 90 percent.
+
+**Fix.**
+
+- ✅ Add tests for csv.ts error and edge paths and gate on diff coverage. New code is tested and the gate measures the change.
+- ❌ Lower the threshold to 75 percent. The bar drops for everyone.
+- ❌ Exclude src/import from coverage. The untested code becomes invisible.
+- ❌ Add a test that imports csv.ts without assertions. Coverage rises and nothing is checked.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A large module merged with thin tests. | New code was not tested enough and the gate only saw the total. | Measure coverage where the change is. |
+
+**In plain words.** Coverage measures how much code runs during tests. Many teams require a minimum. When you add a big file with few tests, the overall number drops below the line and the pipeline stops you.
+
+**Step by step.**
+
+1. A team adds an 800 line import module
+2. Its tests only cover the happy path
+3. Total coverage drops from 81 to 78 percent
+4. The gate fails the pipeline
+5. The team adds tests for error paths
+
+**Key terms.** Code coverage: The share of code lines run by tests Diff coverage: Coverage of only the lines changed in a pull request
+
+**What you see.** The pipeline fails with coverage 78.2 percent below the 80 percent threshold. The pull request adds a new module and its tests.
+
+**Why it happens.** A global coverage threshold compares the total. A large new file with few tests pulls the total down. The gate blocks the change even though older code did not change.
+
+**How to confirm it.** Look at the coverage report per file. The new file has low coverage.
+
+**Going deeper (advanced).** Coverage says what ran, not what was checked. A test with no assertions still adds coverage. Mutation testing measures whether tests would catch changes. Combine a modest global floor with a stricter diff coverage target.
+
+**Fix now.** Add tests for the important paths of the new module.
+
+**Fix for good.** Gate on coverage of changed lines in the pull request rather than only on a global number. Do not chase 100 percent.
+
+**Trade-offs.** Lowering the threshold makes the gate useless. Excluding the file hides untested code.
+
+> **Say it in an interview.** A coverage gate should push tests for new code. I prefer diff coverage over a global number that punishes or rewards the wrong things.
+
+<a id="mocks-hide-contract-break"></a>
+### Mocks pass while the real API changed
+
+*Pipeline console.* GitHub Actions, fails at Smoke tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.264 ##[group]Run npm run smoke -- --env staging
+  2 09:12:04.065 npm run smoke -- --env staging
+  3 09:12:04.561 shell: /usr/bin/bash -e {0}
+  4 09:12:05.390 ##[endgroup]
+  5 09:12:05.462 ✗ order confirmation shows customer name
+  6 09:12:06.311   TypeError: Cannot read properties of undefined (reading 'split')
+  7 09:12:06.851     at formatName (src/clients/customer.ts:31:24)
+  8 09:12:07.353 GET https://customer.staging.internal/v2/customers/812 -> {"id":812,"displayName":"Ada L"}
+  9 09:12:08.152 unit tests: 214 passed (customer client mocked with fixtures/customer.json containing "fullName")
+ 10 09:12:08.358 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The customer API renamed fullName to displayName and the unit test mock still uses the old field. The real response has displayName while fixtures use fullName.
+- ❌ Staging data is missing names. The response contains a name under a different key.
+- ❌ formatName has a new bug. The code is unchanged and expects fullName.
+- ❌ The staging deploy failed. The service ran and called the API.
+
+**Fix.**
+
+- ✅ Update the client to displayName and add a consumer contract that the customer team verifies. Today's break is fixed and the next one fails in their pipeline.
+- ❌ Update the mock fixture only. Unit tests break correctly but no process stops it next time.
+- ❌ Skip the smoke test. The bug goes to prod.
+- ❌ Ask the customer team to rename it back. It may help today but nothing prevents the next change.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| The provider renamed a field in a minor release. | Nothing tested the consumer's expectations against the real provider. | A mock is a promise nobody else signed. |
+
+**In plain words.** When your code calls another service, tests often use a fake version that answers the way you expect. If the real service changes its answers, your fake does not, so tests keep passing while the real thing breaks.
+
+**Step by step.**
+
+1. The orders service mocks the customer API
+2. The customer team renames fullName to displayName
+3. Their release ships to staging
+4. Orders unit tests still pass with the old mock
+5. Smoke tests in staging fail on the missing field
+
+**Key terms.** Mock: A fake dependency used in tests Contract test: A test that checks two services agree on the shape of requests and responses
+
+**What you see.** All tests are green but the service fails in staging calling another team's API. The response field was renamed.
+
+**Why it happens.** Unit tests mock the other service with a hand-written response. The provider renamed a field. Mocks still return the old shape, so nothing in your pipeline notices.
+
+**How to confirm it.** Staging errors show a missing field. Compare the provider's current schema with your mock data.
+
+**Going deeper (advanced).** Pact stores consumer expectations as pacts that the provider verifies in its own pipeline, and can-i-deploy checks compatibility before release. Schema registries and OpenAPI diff tools catch breaking changes at the provider. Version APIs and deprecate fields before removing them.
+
+**Fix now.** Update the client to the new field and coordinate with the provider about the change.
+
+**Fix for good.** Use consumer-driven contract tests so the provider's pipeline fails when it breaks a consumer's expectations.
+
+**Trade-offs.** Contract testing needs both teams to adopt it. It replaces late staging surprises with early, specific failures.
+
+> **Say it in an interview.** Mocks encode your assumptions, so they never notice when the provider changes. Contract tests make the provider check those assumptions on every build.
+
+<a id="wait-for-dependency"></a>
+### Integration tests start before the database is ready
+
+*Pipeline console.* GitHub Actions, fails at Integration tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.640 ##[group]Run go test ./integration/...
+  2 09:12:04.554 go test ./integration/...
+  3 09:12:05.252 shell: /usr/bin/bash -e {0}
+  4 09:12:05.413 ##[endgroup]
+  5 09:12:06.066 services: postgres:16 (no health check configured)
+  6 09:12:06.322 --- FAIL: TestCreateOrder (0.01s)
+  7 09:12:06.558     db_test.go:22: dial tcp 127.0.0.1:5432: connect: connection refused
+  8 09:12:07.129 --- FAIL: TestListOrders (0.01s)
+  9 09:12:07.244 --- PASS: TestRefundOrder (0.08s)
+ 10 09:12:07.371 postgres log: 09:12:11.902 database system is ready to accept connections (3.1s after tests started)
+ 11 09:12:07.817 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ Tests started before Postgres finished starting because there is no health check. Early tests are refused and Postgres reports ready seconds later.
+- ❌ Postgres crashed. Later tests pass against the same database.
+- ❌ The test uses the wrong port. Later tests connect on the same port.
+- ❌ The orders code leaks connections. The failures are at startup, not exhaustion.
+
+**Fix.**
+
+- ✅ Add a pg_isready health check to the service so the job waits. Tests start only when the database accepts connections.
+- ❌ Add sleep 30 before tests. Wastes time on fast runners and may still be short.
+- ❌ Retry each test on connection errors. Hides real connection bugs.
+- ❌ Run tests twice. Doubles time and does not fix the order.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A cold runner pulling and initialising the database image. | The pipeline treated container started as dependency ready. | Wait on readiness, not on start. |
+
+**In plain words.** Starting a database takes a few seconds after its container starts. If tests begin immediately, they knock on a door that is not open yet. Waiting until the database says it is ready avoids this.
+
+**Step by step.**
+
+1. The job starts a Postgres service container
+2. Tests begin as soon as the container is running
+3. Postgres is still running init scripts
+4. The first connections are refused
+5. The team adds a health check with pg_isready
+
+**Key terms.** Health check: A command that tells whether a service is ready Service container: A container started next to the job for tests to use
+
+**What you see.** The first integration tests fail with connection refused and later ones pass. It happens on cold runners.
+
+**Why it happens.** The pipeline starts a database container and immediately runs tests. The container is running but the database inside is still initialising, so early connections are refused.
+
+**How to confirm it.** Connection refused errors at the start only. Container logs show the database ready message after the first failures.
+
+**Going deeper (advanced).** GitHub Actions service containers support health check options so the job waits. Docker compose depends_on with condition service_healthy does the same. Testcontainers has wait strategies for log lines or ports.
+
+**Fix now.** Add a health check or wait-for step that blocks until the database accepts connections.
+
+**Fix for good.** Use service containers with health checks, or testcontainers wait strategies, so tests start only when dependencies are ready.
+
+**Trade-offs.** A fixed sleep is simpler but either wastes time or is too short.
+
+> **Say it in an interview.** Running is not ready. I wait on a real readiness check for test dependencies.
+
+<a id="brittle-e2e-selectors"></a>
+### End-to-end tests break on every UI tweak
+
+*Pipeline console.* GitLab CI, fails at Smoke tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.375 Running with gitlab-runner 17.5.2
+  2 09:12:03.401 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:03.866 section_start:smoke_tests
+  4 09:12:04.395 $ npx playwright test
+  5 09:12:04.741 ✘ checkout › can place an order (30.1s)
+  6 09:12:05.652   TimeoutError: locator.click: Timeout 30000ms exceeded.
+  7 09:12:06.471   waiting for locator('text=Place order')
+  8 09:12:06.615 screenshot: checkout-page.png shows a button labelled "Buy now"
+  9 09:12:06.788 commit: "copy: rename Place order to Buy now" (src/i18n/en.json)
+ 10 09:12:07.654 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The test selects the button by its old text and the label changed. The screenshot shows the button with the new label.
+- ❌ The checkout page is broken. The button is visible and enabled in the screenshot.
+- ❌ The timeout is too short. The element with that text will never appear.
+- ❌ Playwright browsers are outdated. The page rendered fine.
+
+**Fix.**
+
+- ✅ Select the button by role and test id instead of text. Copy changes no longer break tests.
+- ❌ Change the selector to text=Buy now. It breaks again on the next copy change.
+- ❌ Raise the timeout to 60 seconds. Waits longer for text that will not appear.
+- ❌ Delete the checkout test. The key journey loses coverage.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A copy change from Place order to Buy now. | Selectors were coupled to presentation details. | Tie tests to intent, not to looks. |
+
+**In plain words.** End-to-end tests click through the app like a user. They need a way to find buttons. If they find a button by its exact words or colour class, any small design change breaks them even though the app still works.
+
+**Step by step.**
+
+1. Tests find the checkout button by its text Place order
+2. Marketing changes the label to Buy now
+3. The app works and users are happy
+4. Ten tests fail with element not found
+5. The team switches to role and test id selectors
+
+**Key terms.** Selector: The rule a test uses to find an element Test id: An attribute added only so tests can find an element
+
+**What you see.** A copy change to a button label breaks ten Playwright tests. The feature works fine.
+
+**Why it happens.** The tests find elements by text, CSS classes or deep DOM paths. Harmless UI changes move or rename those, so tests fail without a real regression.
+
+**How to confirm it.** The failure is element not found, and a screenshot shows the element is present with different text or classes.
+
+**Going deeper (advanced).** Playwright and Testing Library recommend getByRole with an accessible name, which also nudges the UI toward accessibility. Trace viewers and screenshots on failure make diagnosis fast. Avoid nth-child and long CSS chains completely.
+
+**Fix now.** Update the selectors to stable roles or test ids.
+
+**Fix for good.** Select by accessible role and name or by dedicated test ids. Keep end-to-end tests few and focused on key journeys.
+
+**Trade-offs.** Test ids add attributes to markup. They make intent explicit and stop churn.
+
+> **Say it in an interview.** E2E tests should break when behaviour breaks, not when styling changes. I use roles and test ids and keep the suite small.
+
+<a id="ci-only-secret-test"></a>
+### Test passes locally and fails in CI: missing secret on fork PRs
+
+*Pipeline console.* GitHub Actions, fails at Integration tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.618 ##[group]Run npm run test:integration
+  2 09:12:04.076 npm run test:integration
+  3 09:12:04.246 shell: /usr/bin/bash -e {0}
+  4 09:12:04.828 ##[endgroup]
+  5 09:12:04.891 event: pull_request (from fork contributor/web-app)
+  6 09:12:05.250 Warning: secrets are not passed to workflows triggered by pull requests from forks
+  7 09:12:05.503 ● geocoder › resolves an address
+  8 09:12:06.100   Error: MAPS_API_KEY is empty
+  9 09:12:06.427 same test passed on push to main 1 hour ago
+ 10 09:12:06.700 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ Fork pull requests do not receive secrets, so MAPS_API_KEY is empty. The event is a fork pull request and the warning says secrets are not passed.
+- ❌ The maps key was revoked. The same test passed on main an hour ago.
+- ❌ The contributor broke the geocoder. The test fails before any geocoding happens.
+- ❌ The CI runner has no internet. The error is an empty key, not a network error.
+
+**Fix.**
+
+- ✅ Stub the maps client in pull request tests and run the real call in a trusted post-merge job. Fork pull requests pass and secrets stay safe.
+- ❌ Switch the workflow to pull_request_target and check out the fork. Untrusted code then runs with your secrets.
+- ❌ Hardcode a key in the test. The key leaks to the public.
+- ❌ Ask contributors to add their own key. They cannot set secrets in your repository.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| An outside contributor's pull request. | Pull request tests depended on secrets that forks never receive. | Untrusted code must never see secrets. Design tests around that. |
+
+**In plain words.** Open source projects get changes from strangers. CI does not hand passwords to a stranger's code, or they could steal them. If a test needs a password, it fails for strangers' changes.
+
+**Step by step.**
+
+1. A test calls a maps API with a key from CI secrets
+2. A contributor opens a pull request from a fork
+3. CI runs without secrets for safety
+4. The key is empty and the test fails
+5. Maintainers move that test to a trusted job
+
+**Key terms.** Fork: A copy of a repository under another account Trusted workflow: A workflow that only runs code already approved by maintainers
+
+**What you see.** Tests pass on branches in the main repository and fail on pull requests from forks with an empty API key error.
+
+**Why it happens.** CI platforms do not give secrets to workflows triggered by pull requests from forks, to stop secret theft. Tests that need a secret fail there.
+
+**How to confirm it.** Failures only on fork pull requests. The variable is empty in those runs.
+
+**Going deeper (advanced).** On GitHub, pull_request from forks gets no secrets and a read-only token. pull_request_target runs with secrets in the base repository context, which is dangerous if it checks out and runs the fork's code. Use labels or environments with required reviewers to gate trusted runs.
+
+**Fix now.** Skip or stub secret-dependent tests on fork pull requests with a clear message.
+
+**Fix for good.** Design unit tests to need no secrets. Run secret-dependent integration tests after merge or with a maintainer-approved trusted workflow.
+
+**Trade-offs.** Giving secrets to forks would make tests pass and let anyone steal them.
+
+> **Say it in an interview.** Forks never get secrets, by design. Tests that need them belong in a trusted post-merge or approved job.
+
+<a id="random-seed-test"></a>
+### A test fails only with some random seeds
+
+*Pipeline console.* GitHub Actions, fails at Unit tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.755 ##[group]Run pytest tests/test_slugs.py
+  2 09:12:04.282 pytest tests/test_slugs.py
+  3 09:12:04.630 shell: /usr/bin/bash -e {0}
+  4 09:12:05.300 ##[endgroup]
+  5 09:12:05.433 FAILED tests/test_slugs.py::test_slug_is_never_empty
+  6 09:12:05.612 AssertionError: assert '' != ''
+  7 09:12:06.282  where '' = slugify('🎉🎉')
+  8 09:12:06.552 Falsifying example: test_slug_is_never_empty(name='🎉🎉')
+  9 09:12:06.930 You can reproduce this example by temporarily adding @reproduce_failure('6.112.0', b'AXicY2BgYAAAAAQAAQ==')
+ 10 09:12:07.267 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ Random input found a real bug: slugify returns an empty string for emoji-only names. The falsifying example is emoji only and the slug is empty.
+- ❌ The test is flaky and should be retried. The failing input is recorded and fails every time.
+- ❌ Hypothesis is broken. It produced a valid input and a reproduction blob.
+- ❌ The runner locale is wrong. The bug is in handling non-letter characters.
+
+**Fix.**
+
+- ✅ Make slugify fall back to a safe value for names with no letters and keep the generated test. The real bug is fixed and the test keeps hunting.
+- ❌ Pin a seed so the emoji case never comes up. The bug stays for real users with emoji names.
+- ❌ Filter emoji out of generated names. The test stops exploring the case that found the bug.
+- ❌ Mark the test as flaky. A real bug gets labelled as noise.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A random input that hit an untested edge case. | The test used randomness without logging a seed to reproduce it. | Random is fine. Unrepeatable is not. |
+
+**In plain words.** Some tests try random inputs to find surprises. That is useful. But if the test does not record which random numbers it used, when it fails nobody can rerun the same case to see the bug.
+
+**Step by step.**
+
+1. A slug generator test uses random names
+2. One run gets a name made only of emoji
+3. The slug becomes empty and the test fails
+4. Nobody can reproduce it because the seed was not logged
+5. The team logs seeds and fixes the empty slug case
+
+**Key terms.** Seed: The starting value that makes a random sequence repeatable Property-based test: A test that checks a rule over many generated inputs
+
+**What you see.** A property or data-generation test fails once in a while with different inputs each time. Nobody can reproduce it locally.
+
+**Why it happens.** The test uses random data without a fixed or recorded seed. Most inputs pass. Rare inputs, such as an empty string or a leap day, hit a real bug. Without the seed nobody can replay it.
+
+**How to confirm it.** Look for random generators in tests. Check whether the framework prints the seed. Run many iterations locally.
+
+**Going deeper (advanced).** Hypothesis and fast-check record failing examples and shrink them to the smallest failing input. Jest and pytest plugins can set a global seed per run and print it. Treat a seed failure as a real bug report, not as flakiness.
+
+**Fix now.** Print and record the seed, reproduce with it and fix the edge case it found.
+
+**Fix for good.** Always log the seed and allow passing it in. Keep randomized tests, they find real bugs, but make them reproducible.
+
+**Trade-offs.** Fixing the seed forever makes tests stable and stops them from finding new cases. Log seeds instead.
+
+> **Say it in an interview.** Random tests are great at finding edge cases if the seed is logged. I make every failure replayable.
+
+<a id="float-compare-test"></a>
+### Floating point comparison fails on another CPU
+
+*Pipeline console.* GitLab CI, fails at Unit tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.861 Running with gitlab-runner 17.5.2
+  2 09:12:04.450 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.629 section_start:unit_tests
+  4 09:12:05.348 $ npm test
+  5 09:12:06.103 runner: arm64 (new in matrix)
+  6 09:12:06.773 ● discounts › applies 10 percent to 3.00
+  7 09:12:07.238   expect(received).toBe(expected) // Object.is equality
+  8 09:12:07.520   Expected: 0.3
+  9 09:12:07.761   Received: 0.30000000000000004
+ 10 09:12:07.995 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The test compares floats exactly and money is stored as floats. The values differ only in the last digit.
+- ❌ The discount rule is wrong. The result is correct within float precision.
+- ❌ The ARM runner is faulty. Float differences across platforms are expected behaviour.
+- ❌ Jest changed toBe. toBe uses exact equality as always.
+
+**Fix.**
+
+- ✅ Store money as integer cents and compare exactly, or use toBeCloseTo for real numbers. The comparison matches the meaning of the value.
+- ❌ Drop ARM from the matrix. The bug stays for ARM users.
+- ❌ Round to 2 digits in the test only. The code still accumulates float errors.
+- ❌ Use toEqual instead of toBe. It is still exact equality.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Adding ARM runners to the matrix. | Money represented as binary floating point and compared exactly. | Pick number types that match the meaning of the number. |
+
+**In plain words.** Computers store most decimal fractions approximately. 0.1 plus 0.2 is not exactly 0.3 inside the machine. Tiny differences depend on the CPU. A test that demands an exact match fails on some machines.
+
+**Step by step.**
+
+1. Prices are stored as floats
+2. A test checks a discount equals exactly 0.3
+3. ARM runners join the matrix
+4. A slightly different result appears in the last digit
+5. The team switches money to integer cents
+
+**Key terms.** Floating point: A way to store approximate real numbers Decimal type: A number type that stores base 10 fractions exactly
+
+**What you see.** A pricing test fails on ARM runners with 0.30000000000000004 not equal to 0.3. It passes on x86 laptops.
+
+**Why it happens.** Floating point math is approximate. Small differences in operation order or CPU instructions change the last digits. Exact equality on floats is fragile, and money should not be floats at all.
+
+**How to confirm it.** The values differ only in the last digits. The code adds or multiplies floats for money.
+
+**Going deeper (advanced).** Fused multiply-add instructions and compiler optimisation can change float results across platforms. pytest.approx and toBeCloseTo compare with tolerances. For money, store minor units as integers or use Decimal with explicit rounding rules.
+
+**Fix now.** Compare with a tolerance in the test.
+
+**Fix for good.** Use integer cents or a decimal type for money. Use approximate comparisons for real numbers.
+
+**Trade-offs.** Changing money handling touches more code. It removes a class of rounding bugs for good.
+
+> **Say it in an interview.** Never use exact equality on floats, and never use floats for money. Decimal or integer cents, and approx in tests.
+
+<a id="env-var-pollution"></a>
+### A test sets an environment variable and breaks later tests
+
+*Pipeline console.* GitHub Actions, fails at Unit tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.525 ##[group]Run npm test
+  2 09:12:03.629 npm test
+  3 09:12:03.743 shell: /usr/bin/bash -e {0}
+  4 09:12:04.608 ##[endgroup]
+  5 09:12:05.386 ● api client › uses the staging URL in tests
+  6 09:12:05.955   Expected: "http://localhost:4010"
+  7 09:12:06.634   Received: "https://api.example.com"
+  8 09:12:07.264 src/config.prod.test.ts:8: process.env.API_URL = "https://api.example.com"  (no afterEach restore)
+  9 09:12:07.728 passes alone: npx jest src/api/client.test.ts
+ 10 09:12:08.294 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ config.prod.test.ts sets API_URL and never restores it. The leaked value shows up in a later test and the test passes alone.
+- ❌ The staging mock server is down. The client never tried localhost.
+- ❌ The client defaults to prod. It reads API_URL, which was changed by another test.
+- ❌ Jest caches modules incorrectly. The value comes from process.env.
+
+**Fix.**
+
+- ✅ Restore process.env after each test and inject config into the client. No test sees another test's settings.
+- ❌ Run config.prod.test.ts last. Order coupling remains.
+- ❌ Hardcode localhost in the client. Breaks the real config.
+- ❌ Set API_URL again at the top of every test. Fragile and easy to forget.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A test that changed NODE_ENV and API_URL. | Tests mutated process-wide environment without cleanup. | Global state in tests always leaks eventually. |
+
+**In plain words.** Environment variables are settings shared by the whole running program. If one test changes them to pretend it is in production and forgets to change them back, every later test thinks it is in production too.
+
+**Step by step.**
+
+1. A test sets API_URL to the prod value
+2. It has no cleanup step
+3. Later tests read config from the environment
+4. They try to call prod URLs and fail
+5. The team adds an automatic restore helper
+
+**Key terms.** Environment variable: A process-wide named setting Dependency injection: Passing dependencies in instead of reading globals
+
+**What you see.** Tests that read configuration fail with production URLs in CI. Run alone they pass.
+
+**Why it happens.** One test sets process environment variables to simulate prod and never restores them. Later tests in the same process read prod values.
+
+**How to confirm it.** Print environment at the failing test. Search tests for direct writes to the environment.
+
+**Going deeper (advanced).** pytest monkeypatch.setenv restores automatically. Jest can snapshot process.env in beforeEach and restore it after. Config loaded once at import time is a common trap, because later changes to the environment do not apply.
+
+**Fix now.** Restore the environment after the offending test.
+
+**Fix for good.** Use helpers that set and restore environment automatically. Inject config into code instead of reading globals.
+
+**Trade-offs.** Dependency injection takes a refactor. It makes tests independent of process state.
+
+> **Say it in an interview.** Environment variables are global state. I inject config and use set-and-restore helpers in tests.
+
+<a id="fixture-mutation"></a>
+### A test mutates a shared fixture object
+
+*Pipeline console.* Jenkins, fails at Unit tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.028 [Pipeline] stage
+  2 09:12:03.367 [Pipeline] { (Unit tests)
+  3 09:12:03.430 [Pipeline] sh
+  4 09:12:04.233 + npm test
+  5 09:12:04.894 ● cart totals › empty cart has zero total
+  6 09:12:05.238   Expected: 0
+  7 09:12:05.634   Received: 19.99
+  8 09:12:06.546 test/fixtures/cart.ts: export const cart = { items: [] }
+  9 09:12:07.181 test/cart.add.test.ts:9: cart.items.push(book)
+ 10 09:12:07.332 [Pipeline] }
+ 11 09:12:07.656 ERROR: script returned exit code 1
+ 12 09:12:08.274 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ A test pushes into the shared cart fixture and later tests see the item. The received total equals the book added elsewhere.
+- ❌ The totals function is wrong. An empty cart would total zero, the cart was not empty.
+- ❌ Jest runs files in random order on purpose. Order shows the coupling but is not the cause.
+- ❌ The price data changed. The total equals exactly one leaked item.
+
+**Fix.**
+
+- ✅ Replace the shared object with a makeCart factory. Each test starts with a fresh empty cart.
+- ❌ Clear cart.items at the start of the empty cart test only. Other tests still share the object.
+- ❌ Run that file in band. Mutation happens within one worker anyway.
+- ❌ Change the expectation to 19.99. The test then asserts the bug.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A new test that added items to the shared cart fixture. | Mutable fixture objects were shared by reference between tests. | Give each test its own copy of test data. |
+
+**In plain words.** A fixture is sample data for tests. If all tests share one copy and one test changes it, the others see the change. It is like sharing one notebook and someone writing in it.
+
+**Step by step.**
+
+1. A cart fixture is exported as an object
+2. A new test pushes an item into it
+3. Later tests expect an empty cart
+4. They see one item and fail
+5. The team switches to a makeCart factory
+
+**Key terms.** Fixture: Prepared data used by tests Factory function: A function that builds fresh test data each call
+
+**What you see.** Tests in one file fail depending on which ran first. The failing assertion sees a cart with items it never added.
+
+**Why it happens.** Tests import the same fixture object and one test pushes items into it. Since it is the same object in memory, later tests see the change.
+
+**How to confirm it.** The unexpected data matches what another test added. The fixture is a module-level object.
+
+**Going deeper (advanced).** Object.freeze, or deep freeze helpers, turn silent mutation into an immediate error. Libraries like fishery or factory_bot build fresh objects with overrides. Snapshot tests on fixtures can also reveal accidental changes.
+
+**Fix now.** Clone the fixture in the test that modifies it.
+
+**Fix for good.** Use factory functions that return fresh objects, or freeze fixtures so mutation throws.
+
+**Trade-offs.** Factories add a few lines. They make tests independent.
+
+> **Say it in an interview.** Shared fixture objects leak between tests. I use factories that return fresh data.
+
+<a id="test-sharding-imbalance"></a>
+### Test shards are unbalanced and one shard takes forever
+
+*Pipeline console.* GitLab CI, fails at Integration tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.626 Running with gitlab-runner 17.5.2
+  2 09:12:04.501 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:05.056 section_start:integration_tests
+  4 09:12:05.080 $ npm run test:shard -- --shard=4/4
+  5 09:12:05.836 shard 1/4: 142 files, 6m 02s
+  6 09:12:06.277 shard 2/4: 142 files, 5m 48s
+  7 09:12:06.975 shard 3/4: 142 files, 6m 11s
+  8 09:12:07.133 shard 4/4: 141 files, 24m 37s (includes e2e/checkout/*.spec.ts, e2e/admin/*.spec.ts)
+  9 09:12:07.645 ERROR: Job failed: execution took longer than 20m0s seconds
+ 10 09:12:08.396 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ Shards are split by file count and all the slow end-to-end files landed in shard 4. Equal file counts with one shard four times slower.
+- ❌ Shard 4 has a hung test. It finished, just slowly, because of its files.
+- ❌ The runner for shard 4 is slower. The files it holds explain the time.
+- ❌ Too few shards. Adding shards keeps the imbalance if splitting stays by count.
+
+**Fix.**
+
+- ✅ Split shards by recorded test durations. Each shard gets a similar total time.
+- ❌ Raise the job timeout to 30 minutes. Pipeline stays slow.
+- ❌ Add 4 more shards split by file. The slow files may still cluster.
+- ❌ Delete the slow e2e tests. Key journeys lose coverage.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Adding slow end-to-end files to the same folder. | Sharding ignored how long each test takes. | Parallel work is only as fast as its slowest lane. |
+
+**In plain words.** Sharding splits tests into groups that run at the same time. If one group gets all the slow tests, everyone waits for it. Splitting by time, not by the number of files, keeps groups even.
+
+**Step by step.**
+
+1. The team splits tests into 4 shards by file
+2. Slow browser tests sit in one folder
+3. They all land in shard 4
+4. Shard 4 takes four times longer
+5. The team switches to timing-based splitting
+
+**Key terms.** Shard: One slice of a test suite run in parallel Critical path: The longest chain that decides total time
+
+**What you see.** The suite is split into 4 shards. Three finish in 6 minutes, one takes 24. Total pipeline time barely improved.
+
+**Why it happens.** Shards were split by file count. All slow browser tests live in a few files that ended up in one shard.
+
+**How to confirm it.** Compare shard durations. Look at the slowest files and where they landed.
+
+**Going deeper (advanced).** Playwright, Jest, pytest-split and CI platforms like CircleCI support timing-based splits. Each shard pays fixed setup cost, so more shards is not always faster. Measure and pick a shard count where setup cost and test time balance.
+
+**Fix now.** Move the slowest files across shards by hand.
+
+**Fix for good.** Split shards by recorded test durations and refresh the timing data regularly.
+
+**Trade-offs.** Timing-based splits need stored timing data. Most CI tools and test runners support it.
+
+> **Say it in an interview.** Shard by time, not by file count. The slowest shard sets the pipeline time.
+
+<a id="flaky-tests"></a>
+### Flaky tests teach everyone to press rerun
+
+*Delivery metrics.* Failure: A set of tests fails at random a share of the time. Fix: Quarantine flaky tests and track them.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A test with a timing or shared-state bug starts failing at random. | No measurement of flakiness and no policy for it, so the team copes by rerunning instead of fixing. | A test you do not trust is worse than no test, because it teaches people to ignore red. |
+
+**In plain words.** A test should give the same answer every time for the same code. A flaky test sometimes passes and sometimes fails even though nothing changed. After a while people stop believing the test. They press rerun until it goes green. Then one day the failure is real, and they rerun past it anyway.
+
+**Step by step.**
+
+1. A new test depends on how fast a background job finishes.
+2. On a busy runner the job is slow and the test fails.
+3. Developers rerun the pipeline and it passes.
+4. More flaky tests appear and reruns become normal.
+5. A real regression fails the same way and gets rerun.
+6. A lucky green run lets the bug into production.
+7. The team starts tracking flakes and quarantines them.
+
+**Key terms.** Flaky test: A test that passes and fails on the same code. Quarantine: Moving a test to a non-blocking suite until it is fixed. Change failure rate: The share of deploys that cause a failure in production.
+
+**What you see.** The pipeline fails about a third of the time for no reason. Rerunning usually makes it green. People stop reading failures and rerun by reflex, and real bugs start reaching prod.
+
+**Why it happens.** A flaky test passes or fails without any change to the code, often because of timing, shared state, order dependence or network calls. Each flaky failure costs a rerun and runner time. Worse, it trains people that red does not mean broken. When a real failure appears, it gets rerun until it passes by luck or is ignored, and the change failure rate climbs.
+
+**How to confirm it.** Track test results per test over many runs. A test that fails and then passes on the same commit is flaky. Count reruns per pipeline. A rising rerun rate with a rising change failure rate is the pattern.
+
+**Going deeper (advanced).** Common causes are fixed sleeps instead of waiting for a condition, tests that share a database or files, reliance on test order, real time and time zones, and calls to real external services. Running the suite in random order and in parallel flushes out order dependence. Some CI systems compute a flakiness score per test. Automatic retry is fine if each retry is recorded and counted, so the data still shows the problem. Alert blindness is the cultural side: once red is normal, nobody looks.
+
+**Fix now.** Move the worst offenders out of the blocking path today and open a ticket for each one.
+
+**Fix for good.** Detect flakiness automatically from history. Quarantine flaky tests into a non-blocking suite with an owner and a deadline. Fix the causes: shared state, sleeps, real network calls and order dependence. Never let automatic retries hide flakiness without recording it.
+
+**Trade-offs.** A quarantined test is not protecting you. Keep the quarantine small and time boxed, or it becomes a place where tests go to die.
+
+> **Say it in an interview.** Flaky tests cost more than runner time. They destroy trust in red builds, and then real failures get rerun into prod. I detect flakes from history, quarantine them with an owner and fix the root causes.
+
+<a id="slow-test-suite"></a>
+### The test suite takes over an hour
+
+*Delivery metrics.* Failure: The full test suite runs serially and takes over an hour. Fix: Split tests into parallel shards and move slow ones off the critical path.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Test count grows steadily until a run takes over an hour. | No time budget for the pipeline, so slow tests were added for years without anyone owning the total. | Treat pipeline duration as a product metric with a budget. |
+
+**In plain words.** Every change waits for the tests before it can ship. If the tests take an hour, every change waits an hour, and changes that arrive meanwhile wait in line. Running tests side by side on several machines turns one long wait into several short ones.
+
+**Step by step.**
+
+1. The test suite grows by a few tests every week.
+2. One run crosses an hour, all on a single runner.
+3. Commits arrive faster than runs finish.
+4. A queue forms and lead time climbs through the day.
+5. Developers batch changes to avoid waiting.
+6. Bigger batches fail more often and are harder to debug.
+7. The team shards the suite and runs it in parallel.
+
+**Key terms.** Test shard: One slice of a test suite that runs on its own runner. Test pyramid: Many fast unit tests, fewer integration tests, very few end-to-end tests. Queue time: Time a job waits for a free runner.
+
+**What you see.** A pull request takes over an hour to get a result. Developers start other work, lose context and batch several changes together. The queue of waiting builds grows during the day.
+
+**Why it happens.** If one run takes longer than the time between commits for the runners you have, work queues. Lead time becomes queue wait plus run time. Slow feedback also changes behaviour. People batch changes to avoid waiting, and bigger batches fail more and are harder to debug.
+
+**How to confirm it.** Plot pipeline duration and queue time over the day. Find the slowest tests and stages with timing reports. Watch for rising pull request size, which is how people adapt to slow CI.
+
+**Going deeper (advanced).** Shard by recorded duration, not by file count, or one shard ends up holding all the slow tests. Test impact analysis picks tests related to the changed code, which helps large suites. Watch the setup cost per shard, because each shard repeats checkout, dependency install and database start. Caching and prebuilt images cut that cost. The fixed cost per shard sets a lower bound on how fast parallelism can make the pipeline.
+
+**Fix now.** Run tests in parallel across more runners. Move slow end-to-end tests to a later stage that does not block merge.
+
+**Fix for good.** Shard the suite and balance shards by timing data. Keep a fast unit layer that gives a result in minutes. Use the test pyramid. Delete or rewrite tests that are slow and catch little. Set a pipeline time budget and alert when it is broken.
+
+**Trade-offs.** Parallel shards cost more runners. Moving tests later means some bugs are found after merge. Keep the post-merge stage before any deploy.
+
+> **Say it in an interview.** Feedback time drives behaviour. Over about ten minutes people batch and context switch. I shard tests by timing, keep a fast blocking layer and push slow end-to-end tests later in the pipeline.
+
+---
+
+## Pipeline design
+
+<a id="pull-request-target-pwn"></a>
+### pull_request_target runs fork code with secrets
+
+*Pipeline console.* GitHub Actions, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.102 ##[group]Run zizmor .github/workflows
+  2 09:12:03.712 zizmor .github/workflows
+  3 09:12:04.357 shell: /usr/bin/bash -e {0}
+  4 09:12:04.877 ##[endgroup]
+  5 09:12:05.116 workflow: preview.yml  on: pull_request_target
+  6 09:12:05.878 steps: actions/checkout@v4 with ref: ${{ github.event.pull_request.head.sha }}
+  7 09:12:06.509 steps: npm ci && npm run build  env: DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+  8 09:12:07.148 error[dangerous-triggers]: use of fundamentally insecure workflow trigger
+  9 09:12:07.584 error[unsafe-checkout]: pull_request_target checks out untrusted PR head and executes it with secrets in scope
+ 10 09:12:07.719 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The workflow runs fork code with repository secrets because it checks out the PR head under pull_request_target. The linter flags the trigger and the head checkout with secrets in scope.
+- ❌ The DEPLOY_TOKEN has too many scopes. Scope matters, but any secret is exposed here.
+- ❌ actions/checkout v4 is vulnerable. The checkout action does what it is told.
+- ❌ npm ci is unsafe. Installing is fine in an unprivileged context.
+
+**Fix.**
+
+- ✅ Build fork code under pull_request with no secrets and move privileged steps to a workflow that only reads artifacts. Untrusted code never meets secrets.
+- ❌ Pin actions/checkout to a SHA. The trigger and checkout are still dangerous.
+- ❌ Mask DEPLOY_TOKEN in logs. The attacker's code can send it anywhere without printing it.
+- ❌ Only run the workflow on weekdays. Attackers work weekdays too.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A workflow written to post preview links on fork pull requests. | A privileged trigger was combined with running untrusted code. | Never run untrusted code in a context that holds secrets. |
+
+**In plain words.** GitHub has two kinds of pull request triggers. One is safe for strangers' code and has no secrets. The other has secrets so it can do privileged things. If you run a stranger's code in the second kind, they can read your secrets.
+
+**Step by step.**
+
+1. A maintainer wants preview builds for fork pull requests
+2. They switch the trigger to pull_request_target for secret access
+3. The workflow checks out the fork head and runs install
+4. A malicious fork adds a postinstall script
+5. The script reads the secrets and sends them out
+
+**Key terms.** pull_request_target: A trigger that runs with base repository permissions and secrets Untrusted code: Code from someone outside your trust boundary
+
+**What you see.** A security review finds that a workflow on pull_request_target checks out the pull request head and runs npm install. Any fork can run code with repository secrets.
+
+**Why it happens.** pull_request_target runs in the context of the base repository, with secrets and a write token, so it can label or comment on fork pull requests. If it also checks out and builds the fork's code, that untrusted code runs with those secrets.
+
+**How to confirm it.** Search workflows for pull_request_target combined with a checkout of the pull request head ref and any build or install step.
+
+**Going deeper (advanced).** This pattern is well documented by GitHub Security Lab as a pwn request. Safer designs split work in two: an unprivileged pull_request workflow builds and uploads an artifact, and a privileged workflow_run workflow reads that artifact as data, never executing it.
+
+**Fix now.** Disable the workflow and rotate secrets it could read.
+
+**Fix for good.** Use pull_request for building untrusted code. Use pull_request_target only for metadata tasks that never run fork code, or gate it with a maintainer label and an environment approval.
+
+**Trade-offs.** Contributors lose some automation on their pull requests. That is the price of not handing strangers your secrets.
+
+> **Say it in an interview.** pull_request_target plus checkout of the fork is remote code execution with secrets. I build untrusted code only under pull_request.
+
+<a id="secret-leak-base64"></a>
+### Secret masked in logs but leaked through base64
+
+*Pipeline console.* GitHub Actions, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.034 ##[group]Run scan-logs --job deploy-staging
+  2 09:12:03.147 scan-logs --job deploy-staging
+  3 09:12:03.916 shell: /usr/bin/bash -e {0}
+  4 09:12:04.581 ##[endgroup]
+  5 09:12:05.455 step "debug config": cat deploy.json | base64 -w0
+  6 09:12:06.053 ewogICJyZWdpb24iOiAiZXUtd2VzdC0xIiwKICAiYXdzX3NlY3JldF9hY2Nlc3Nfa2V5IjogIndKYWxyWFV0bkZFTUkvSzdNREVORy9iUHhSZmlDWUVYQU1QTEVLRVkiCn0=
+  7 09:12:06.483 secret-scanner: decoded base64 at line 2 contains aws_secret_access_key
+  8 09:12:07.122 policy: job blocked, secret exposed in logs
+  9 09:12:07.613 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ A debug step printed the config in base64 and masking does not recognise encoded secrets. The scanner decoded line 2 and found the key.
+- ❌ The secret was never registered as a secret. Even registered secrets are not masked after encoding.
+- ❌ The scanner is producing a false positive. The decoded content holds a real key field.
+- ❌ The deploy target is wrong. The job was blocked for leaking a secret.
+
+**Fix.**
+
+- ✅ Remove the debug step, rotate the key and delete the logs. The leaked key stops working and no step prints secrets.
+- ❌ Base64 encode it twice. Still trivially decodable.
+- ❌ Make the repository private. Everyone with access can still read logs, and the key stays exposed.
+- ❌ Disable the scanner. The leak continues unseen.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A debug step that printed a config file encoded in base64. | Log masking was treated as a guarantee instead of a last resort. | Masking is a last line of defence, not a license to print. |
+
+**In plain words.** CI hides passwords in logs by swapping the exact text for stars. If the password is turned into another form first, like base64, the CI does not recognise it and prints it in full.
+
+**Step by step.**
+
+1. A developer adds a step to debug a config issue
+2. It prints the config file in base64
+3. The file contains a cloud key
+4. Masking does not catch the encoded form
+5. Anyone with log access can decode the key
+
+**Key terms.** Masking: Hiding known secret values in logs base64: A text encoding that anyone can decode
+
+**What you see.** A log shows a long base64 string printed by a debug step. Decoding it reveals a cloud key, even though the platform masks secrets.
+
+**Why it happens.** Masking replaces the exact secret string. Any transformation, such as base64, reversing or splitting, produces text the masker does not know.
+
+**How to confirm it.** Search logs for encoded blobs and for steps that print environment or config.
+
+**Going deeper (advanced).** GitHub supports add-mask at runtime for derived values. Public repositories have public logs, so a leak is a public leak. Attackers in supply chain compromises deliberately double encode secrets to bypass masking.
+
+**Fix now.** Rotate the key and delete the logs.
+
+**Fix for good.** Never print secrets in any form. Register derived values with the masker. Limit secret scope to the steps that need them.
+
+**Trade-offs.** Less debug output makes troubleshooting harder. Log non-secret context instead.
+
+> **Say it in an interview.** Masking only matches the exact string. Encoded or split secrets are visible. I treat any printing of secrets as a leak.
+
+<a id="github-token-403"></a>
+### Release job gets 403 pushing a tag with GITHUB_TOKEN
+
+*Pipeline console.* GitHub Actions, fails at Push image.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.301 ##[group]Run git push origin v2.8.0
+  2 09:12:03.654 git push origin v2.8.0
+  3 09:12:04.419 shell: /usr/bin/bash -e {0}
+  4 09:12:04.647 ##[endgroup]
+  5 09:12:05.207 GITHUB_TOKEN Permissions: Contents: read, Metadata: read
+  6 09:12:05.298 remote: Permission to acme/web-app.git denied to github-actions[bot].
+  7 09:12:05.789 fatal: unable to access 'https://github.com/acme/web-app/': The requested URL returned error: 403
+  8 09:12:06.512 ##[error]Process completed with exit code 128.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The release job's token is read-only and needs contents write to push a tag. Permissions show contents read and the bot gets 403.
+- ❌ The token expired. An expired token gives 401, not a permission denial.
+- ❌ The tag already exists. That gives a rejected non-fast-forward or already exists message.
+- ❌ GitHub is down. GitHub answered with a precise permission error.
+
+**Fix.**
+
+- ✅ Add permissions: contents: write to the release job only. The bot can push the tag and other jobs stay read-only.
+- ❌ Set the org default back to read and write. Every job in every repository gets write.
+- ❌ Use a personal access token of a maintainer. A long-lived human token in CI is a bigger risk.
+- ❌ Retry the push. The permissions do not change.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| An organisation switched the default token to read-only. | The job relied on a permissive default instead of declaring its permissions. | Declare the permissions each job needs. |
+
+**In plain words.** Each CI run gets a token that lets it act on the repository. Safe setups give it read rights only. A job that creates tags needs write rights and must ask for them. Without them, GitHub says 403, forbidden.
+
+**Step by step.**
+
+1. The org sets the workflow token to read-only by default
+2. The release job tries to push a tag
+3. GitHub rejects with 403
+4. The team adds contents write to that job
+5. Other jobs stay read-only
+
+**Key terms.** GITHUB_TOKEN: A short-lived token GitHub creates for each workflow run permissions: A workflow setting that scopes the token
+
+**What you see.** The release step fails with Permission to repo denied to github-actions[bot], 403. It worked before the organisation changed defaults.
+
+**Why it happens.** The workflow token now defaults to read-only. The release job pushes a tag and creates a release, which needs contents write. The job does not request it.
+
+**How to confirm it.** The error is 403 for the bot user. The job log shows token permissions with contents read.
+
+**Going deeper (advanced).** 401 means no valid credential, 403 means a valid one without rights. Tag protection rules can still block the bot even with contents write. Some actions need extra scopes such as id-token write for OIDC or packages write for registry pushes.
+
+**Fix now.** Add permissions contents write to the release job only.
+
+**Fix for good.** Keep read-only defaults and grant write per job. Protect tags and releases with rules.
+
+**Trade-offs.** Granting write at the workflow level fixes it and over-privileges every job.
+
+> **Say it in an interview.** Read-only token by default, write only where a job needs it. A 403 from the bot means the job did not ask.
+
+<a id="concurrency-cancels-deploy"></a>
+### Concurrency group cancels a deploy halfway
+
+*Pipeline console.* GitHub Actions, fails at Deploy prod.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.219 ##[group]Run kubectl rollout status deploy/orders -n prod
+  2 09:12:03.377 kubectl rollout status deploy/orders -n prod
+  3 09:12:03.765 shell: /usr/bin/bash -e {0}
+  4 09:12:03.963 ##[endgroup]
+  5 09:12:04.809 Waiting for deployment "orders" rollout to finish: 4 out of 10 new replicas have been updated...
+  6 09:12:05.320 Canceling since a higher priority waiting request for 'deploy-main' exists
+  7 09:12:05.432 ##[error]The operation was canceled.
+  8 09:12:06.272 concurrency: { group: deploy-main, cancel-in-progress: true }
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The deploy job shares a cancel-in-progress concurrency group and a newer run cancelled it mid-rollout. The cancel message names the deploy-main group.
+- ❌ The rollout failed health checks. Health checks did not fail, the job was cancelled.
+- ❌ kubectl lost connection. The platform cancelled the step on purpose.
+- ❌ The runner ran out of time. Timeouts give a different message.
+
+**Fix.**
+
+- ✅ Set cancel-in-progress false for the deploy job and keep it true for tests. Deploys queue and finish.
+- ❌ Remove concurrency entirely. Two deploys may then run at the same time.
+- ❌ Rerun the cancelled deploy. Same rule cancels it again on the next merge.
+- ❌ Merge less often. Slows the whole team.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Two merges close together. | One concurrency rule applied to tests and deploys alike. | Different jobs need different concurrency rules. |
+
+**In plain words.** Concurrency settings stop many runs from piling up by cancelling older ones. For tests that is fine. For a deploy, stopping halfway leaves production in a mixed state, like leaving a house move half done.
+
+**Step by step.**
+
+1. The workflow cancels in-progress runs in one group
+2. Merge A starts a prod deploy
+3. Merge B starts a new run a minute later
+4. A's deploy is cancelled mid-rollout
+5. Prod runs a mix of versions until B finishes
+
+**Key terms.** Concurrency group: A key that limits how many runs execute at once cancel-in-progress: Cancel running jobs when a new one joins the group
+
+**What you see.** Two merges land a minute apart. The first deploy to prod is cancelled mid-rollout and the cluster is left with half the pods on each version.
+
+**Why it happens.** The workflow uses a concurrency group with cancel-in-progress true for every job. That is good for test runs on branches and dangerous for deploys, which must finish or roll back cleanly.
+
+**How to confirm it.** Look for a cancelled deploy run with a message that a higher priority run was queued.
+
+**Going deeper (advanced).** Set concurrency at the job level so tests and deploys differ. Deploy tools like Argo Rollouts or kubectl rollout keep a declared target, so a cancelled CI job may not stop the cluster rollout, but steps after it like smoke tests or migrations will be skipped.
+
+**Fix now.** Let the second deploy finish, then check the rollout state.
+
+**Fix for good.** Use cancel-in-progress for build and test jobs and queue deploy jobs instead, with cancel-in-progress false.
+
+**Trade-offs.** Queued deploys take longer when merges are frequent. Interrupted deploys leave unknown states.
+
+> **Say it in an interview.** Cancel stale test runs, never cancel deploys. Deploys should queue and complete.
+
+<a id="needs-wrong-dependency"></a>
+### Deploy job runs before tests finish
+
+*Pipeline console.* GitHub Actions, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.028 ##[group]Run deploy-guard check --run 8812
+  2 09:12:03.188 deploy-guard check --run 8812
+  3 09:12:03.588 shell: /usr/bin/bash -e {0}
+  4 09:12:03.614 ##[endgroup]
+  5 09:12:04.295 job graph: build -> deploy-staging, build -> unit-tests (parallel)
+  6 09:12:04.676 build: success (2m 10s)
+  7 09:12:05.423 deploy-staging: success (1m 40s)
+  8 09:12:05.753 unit-tests: failure (3m 05s) 7 failed
+  9 09:12:06.378 deploy-guard: staging received commit 4c1e9a2 which failed unit-tests
+ 10 09:12:07.120 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ deploy-staging needs only build so it ran while unit tests were still going. The graph shows deploy and tests in parallel after build.
+- ❌ Unit tests are flaky. They failed on real errors and the deploy did not wait for them anyway.
+- ❌ Staging deployed the wrong commit. It deployed the commit under test.
+- ❌ The guard tool is wrong. The guard correctly found a deploy of a failing commit.
+
+**Fix.**
+
+- ✅ Add unit-tests and every other gate to deploy-staging needs. Deploy waits for all checks.
+- ❌ Make tests faster so they finish first. A race is still a race.
+- ❌ Deploy only on Fridays. Ordering problems do not depend on the day.
+- ❌ Roll back staging after each failure. Fixes the symptom each time.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A workflow refactor that split tests into a separate job. | The deploy job's dependencies did not include the new test job. | Draw your pipeline graph. Check that every arrow you assume exists. |
+
+**In plain words.** A pipeline is a set of jobs with arrows between them. A job only waits for the jobs it points to. If the deploy job only waits for the build, it does not wait for tests, and broken code can go out.
+
+**Step by step.**
+
+1. Tests move from the build job into their own job
+2. The deploy job still says needs build
+3. Build passes and deploy starts
+4. Tests fail a minute later
+5. The broken version is already on staging
+
+**Key terms.** needs: The list of jobs a job waits for Critical path: The longest chain of dependent jobs
+
+**What you see.** A broken build reached staging. The deploy job started in parallel with unit tests because its needs list only had build.
+
+**Why it happens.** Jobs run in parallel unless you declare dependencies. The deploy job needed build but not test, so it ran as soon as the build passed.
+
+**How to confirm it.** Look at the run graph. Deploy and test run side by side.
+
+**Going deeper (advanced).** GitLab uses stages and needs, Jenkins uses sequential stages or parallel blocks. Branch protection should require the test jobs too, but that does not stop a post-merge deploy job from starting early. Visualising the graph in review catches most of these.
+
+**Fix now.** Add the test jobs to the deploy job's needs.
+
+**Fix for good.** Review the job graph in pull requests that change workflows. Make deploy depend on every quality gate.
+
+**Trade-offs.** Strict dependencies lengthen the critical path. Run independent checks in parallel and join them before deploy.
+
+> **Say it in an interview.** Deploys must depend on every gate. Jobs without needs run in parallel by default.
+
+<a id="artifacts-not-passed"></a>
+### Deploy job cannot find the build output
+
+*Pipeline console.* GitHub Actions, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.687 ##[group]Run aws s3 sync dist/ s3://web-staging/
+  2 09:12:03.782 aws s3 sync dist/ s3://web-staging/
+  3 09:12:04.446 shell: /usr/bin/bash -e {0}
+  4 09:12:04.608 ##[endgroup]
+  5 09:12:05.516 job: deploy-staging (runner ubuntu-24.04, fresh workspace)
+  6 09:12:06.338 The user-provided path dist/ does not exist.
+  7 09:12:06.873 + ls
+  8 09:12:07.792 README.md  package.json  src  vite.config.ts
+  9 09:12:08.673 job build: produced dist/ (no upload-artifact step)
+ 10 09:12:09.117 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ dist was built in another job and never uploaded as an artifact. The deploy workspace has no dist and build had no upload step.
+- ❌ The build failed silently. It produced dist on its own runner.
+- ❌ The S3 bucket does not exist. The command failed on the local path first.
+- ❌ The AWS credentials are missing. The error is about a local folder.
+
+**Fix.**
+
+- ✅ Upload dist in the build job and download it in deploy-staging. Deploy ships the exact build output.
+- ❌ Run npm run build again in the deploy job. It works but ships a different build than the one tested.
+- ❌ Merge the jobs back into one. Loses the separation and parallelism.
+- ❌ Use a cache to pass dist. Caches are best effort and can miss or be stale.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Splitting one big job into build and deploy jobs. | The pipeline assumed a shared file system between jobs. | Each job starts clean. Hand over what it needs. |
+
+**In plain words.** In most CI systems every job gets its own new machine. Files made in one job vanish when it ends. To use them later you must save them as an artifact and fetch them in the next job.
+
+**Step by step.**
+
+1. A team splits a pipeline into build and deploy jobs
+2. Build writes the dist folder
+3. Deploy runs on a fresh runner
+4. dist does not exist there
+5. The team adds upload and download artifact steps
+
+**Key terms.** Artifact: A file saved from a job for later jobs or download Fresh runner: A clean machine with no files from earlier jobs
+
+**What you see.** The deploy job fails with dist not found. The build job passed a minute earlier.
+
+**Why it happens.** Each job runs on a fresh runner. Files from the build job do not exist in the deploy job unless they are uploaded as an artifact and downloaded again.
+
+**How to confirm it.** The missing path was created in a different job. No upload or download artifact steps exist.
+
+**Going deeper (advanced).** Artifacts have retention periods and size limits. For container images, the registry is the artifact store and later jobs reference the digest. Rebuilding in deploy jobs causes the classic tested one thing, shipped another problem.
+
+**Fix now.** Upload the build output in the build job and download it in the deploy job.
+
+**Fix for good.** Pass artifacts explicitly between jobs. Build once and deploy that exact artifact.
+
+**Trade-offs.** Rebuilding in the deploy job seems simpler and breaks build once, deploy many.
+
+> **Say it in an interview.** Jobs do not share disks. I pass the build output as an artifact so deploy ships what was tested.
+
+<a id="if-skips-deploy"></a>
+### An if condition silently skips the deploy
+
+*Pipeline console.* GitHub Actions, fails at Deploy prod.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.589 ##[group]Run deploy prod
+  2 09:12:04.314 deploy prod
+  3 09:12:05.147 shell: /usr/bin/bash -e {0}
+  4 09:12:05.562 ##[endgroup]
+  5 09:12:06.378 job deploy-prod: if: github.ref == 'refs/heads/master'
+  6 09:12:07.009 github.ref = refs/heads/main
+  7 09:12:07.559 deploy-prod was skipped
+  8 09:12:08.323 workflow conclusion: success  (no deployment created)
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The condition checks master but the branch is now main, so the deploy is always skipped. github.ref is main while the condition expects master.
+- ❌ Deploys are paused by an environment rule. The job did not wait, it was skipped by its own condition.
+- ❌ The deploy script failed. It never ran because the job was skipped.
+- ❌ The pipeline is broken and should be red. Skipped jobs count as success, that is the trap.
+
+**Fix.**
+
+- ✅ Change the condition to the default branch and alert when a release run creates no deployment. Deploys run and silent skips are caught.
+- ❌ Rename main back to master. Undoes a deliberate change.
+- ❌ Remove the condition. Feature branches would deploy to prod.
+- ❌ Rerun the workflow. The condition is still false.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Renaming the default branch from master to main. | A hardcoded branch name in a deploy condition. | Green does not mean deployed. Watch for silent skips. |
+
+**In plain words.** Jobs can have conditions, like only run on the main branch. If the condition has the wrong name, the job never runs. CI shows skipped, and skipped usually counts as fine, so nobody notices nothing was deployed.
+
+**Step by step.**
+
+1. The repository renames master to main
+2. The deploy condition still says master
+3. Merges run the pipeline
+4. The deploy job is skipped every time
+5. A customer asks why the fix is not live
+
+**Key terms.** Conditional job: A job that runs only when an if expression is true Skipped: A job that did not run because its condition was false
+
+**What you see.** The pipeline is green but nothing deployed. The prod deploy job shows as skipped.
+
+**Why it happens.** The deploy job has if github.ref equals refs/heads/master. The default branch was renamed to main, so the condition is never true and the job is skipped, which counts as success.
+
+**How to confirm it.** Look for skipped jobs and read their conditions. Compare branch names.
+
+**Going deeper (advanced).** Use github.event.repository.default_branch or a protected environment with deployment branch rules. A deployment record or DORA dashboard shows the gap immediately. In GitLab, rules with when never create the same effect.
+
+**Fix now.** Fix the condition to the current branch name.
+
+**Fix for good.** Reference the default branch variable, and alert when a release pipeline finishes without a deploy.
+
+**Trade-offs.** Skipped is often green on purpose. Monitor deploys separately so green without deploy is visible.
+
+> **Say it in an interview.** A skipped job looks green. I check conditions after branch renames and alert when no deploy happened.
+
+<a id="path-filter-required-check"></a>
+### Path filters leave a required check stuck on Expected
+
+*Pipeline console.* GitHub Actions, fails at Checkout.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.564 ##[group]Run branch protection
+  2 09:12:03.813 branch protection
+  3 09:12:04.238 shell: /usr/bin/bash -e {0}
+  4 09:12:04.309 ##[endgroup]
+  5 09:12:04.639 PR #2401 changes: README.md, docs/setup.md
+  6 09:12:05.279 required checks: build, test
+  7 09:12:05.929 build: success
+  8 09:12:06.117 test: Expected — Waiting for status to be reported
+  9 09:12:06.968 .github/workflows/test.yml: on: pull_request: paths: ['src/**', 'package*.json']
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The test workflow is path filtered so it never runs for docs, and its required check never reports. The PR touches only docs and test.yml only triggers on src.
+- ❌ GitHub Actions is down. The build check ran and reported.
+- ❌ The test job is queued behind other runs. No run was ever created.
+- ❌ The reviewer has not approved. The block shown is a missing status, not a review.
+
+**Fix.**
+
+- ✅ Always trigger the workflow and skip work inside, or require a single gate job that always runs. The required check always reports.
+- ❌ Remove test from required checks. Code pull requests could then merge with failing tests.
+- ❌ Ask an admin to bypass every docs pull request. Bypass becomes routine.
+- ❌ Add a dummy commit to src. Pollutes the change.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A docs-only pull request in a repository with path-filtered required checks. | Trigger-level filters prevented a required status from ever being reported. | Required checks must always run, even when they have nothing to do. |
+
+**In plain words.** Branch rules can require a check to pass before merging. If the check is set to run only when code changes, a docs change never starts it. The rule keeps waiting for a result that will never come.
+
+**Step by step.**
+
+1. Tests run only when src changes
+2. The tests check is required to merge
+3. A pull request changes only README
+4. The tests workflow never starts
+5. The merge button waits on Expected forever
+
+**Key terms.** Required check: A status that must succeed before merging Path filter: A trigger rule that starts a workflow only for certain changed files
+
+**What you see.** A docs-only pull request cannot merge. Branch protection waits for the test check, which shows Expected, waiting for status to be reported.
+
+**Why it happens.** The test workflow has a path filter so it does not run for docs. The check is required by branch protection. A workflow that never starts never reports, so the required check waits forever.
+
+**How to confirm it.** The required check shows Expected and no run exists for the pull request.
+
+**Going deeper (advanced).** Rulesets and merge queues have the same issue. Tools like dorny/paths-filter run inside a job and set outputs so later jobs can skip while the workflow still reports. Some teams add a tiny no-op workflow with the same check name for excluded paths, which is easy to get wrong.
+
+**Fix now.** Let the workflow run and skip work inside a job instead of filtering the trigger.
+
+**Fix for good.** Use a single always-running gate job that depends on conditional jobs, and require only that gate.
+
+**Trade-offs.** An always-running gate costs a few seconds per pull request. A stuck required check costs reviewers and admins time.
+
+> **Say it in an interview.** A required check must always report. I filter inside jobs or use an always-on gate job instead of trigger path filters.
+
+<a id="dirty-self-hosted-workspace"></a>
+### Self-hosted runner workspace has files from an old job
+
+*Pipeline console.* Jenkins, fails at Smoke tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.091 [Pipeline] stage
+  2 09:12:03.720 [Pipeline] { (Smoke tests)
+  3 09:12:04.369 [Pipeline] sh
+  4 09:12:05.248 + npm run smoke
+  5 09:12:05.634 ✗ feature flags load from flags.json
+  6 09:12:06.089   Expected flag "newCheckout" to be defined
+  7 09:12:06.204 + git status --porcelain
+  8 09:12:06.436 ?? config/legacy-flags.json
+  9 09:12:07.198 build bundled config/legacy-flags.json (deleted from repo in commit 9e1a2f0, 21 days ago)
+ 10 09:12:07.907 [Pipeline] }
+ 11 09:12:08.600 ERROR: script returned exit code 1
+ 12 09:12:09.094 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ A deleted file remained in the reused workspace and was bundled into the build. git status shows the untracked legacy file.
+- ❌ The feature flag service is down. Flags were loaded from a stale file in the bundle.
+- ❌ The commit is wrong. The commit does not contain the legacy file.
+- ❌ Smoke tests are flaky. The stale file causes the same failure each time.
+
+**Fix.**
+
+- ✅ Clean the workspace at job start and move to ephemeral agents. The build contains only the commit's files.
+- ❌ Delete the file by hand on that agent. Other agents may have their own leftovers.
+- ❌ Add legacy-flags.json to .gitignore. It still sits on disk and gets bundled.
+- ❌ Retry on another agent. Works only by luck and leaves the dirty agent in the pool.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A file deleted from git but left on disk on the runner. | Workspaces persisted between jobs without cleaning. | A build should see exactly the commit, nothing more. |
+
+**In plain words.** A self-hosted runner is a machine you keep. If it reuses the same folder for every build and never cleans it, old files stay around. A build can then accidentally include a file that no longer exists in the code.
+
+**Step by step.**
+
+1. A legacy config file is deleted from the repository
+2. The self-hosted runner still has it in its workspace
+3. Checkout does not remove untracked files
+4. The build bundles the old config
+5. The app loads stale settings in staging
+
+**Key terms.** Workspace: The folder where a CI job checks out and builds code Untracked file: A file on disk that git does not know about
+
+**What you see.** A build on a self-hosted runner includes a file that was deleted from the repository weeks ago. Hosted runners do not show it.
+
+**Why it happens.** Persistent runners reuse the workspace folder. The checkout updated tracked files but did not remove untracked leftovers from older builds, and the build picked them up.
+
+**How to confirm it.** git status in the workspace shows untracked files. The artifact contains files not in the commit.
+
+**Going deeper (advanced).** actions/checkout has a clean option that runs git clean and reset, enabled by default, but custom checkout scripts or Jenkins without a clean step skip it. Ephemeral runners remove the whole category, including leftover processes and credentials.
+
+**Fix now.** Clean the workspace with git clean and rerun.
+
+**Fix for good.** Use ephemeral runners or clean the workspace at the start of every job.
+
+**Trade-offs.** Clean workspaces lose some warm build state. Use explicit caches for that.
+
+> **Say it in an interview.** Persistent runners carry leftovers between jobs. I clean or use ephemeral runners so builds see only the commit.
+
+<a id="runner-image-update"></a>
+### Runner image update removes a tool the pipeline used
+
+*Pipeline console.* GitHub Actions, fails at Lint.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.334 ##[group]Run yq '.version' chart/Chart.yaml
+  2 09:12:03.434 yq '.version' chart/Chart.yaml
+  3 09:12:04.125 shell: /usr/bin/bash -e {0}
+  4 09:12:04.605 ##[endgroup]
+  5 09:12:05.356 Runner Image: ubuntu-24.04 Version: 20260112.1.0 (last green run: ubuntu-22.04 20251218.2.0)
+  6 09:12:05.476 /home/runner/work/_temp/9c1e.sh: line 1: yq: command not found
+  7 09:12:06.104 no setup step installs yq in this workflow
+  8 09:12:06.789 ##[error]Process completed with exit code 127.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ ubuntu-latest moved to a new image that does not include yq and the workflow never installs it. The image version changed and yq is not found.
+- ❌ Chart.yaml is malformed. yq never ran, so the file was never read.
+- ❌ The PATH is broken by a previous step. This is the first step using a tool missing from the new image.
+- ❌ Network is down. command not found is a local error.
+
+**Fix.**
+
+- ✅ Install yq explicitly at a pinned version in the workflow. The pipeline no longer depends on image contents.
+- ❌ Rerun until a runner with the old image picks it up. The old image is gone.
+- ❌ Replace yq with grep and sed. Fragile YAML parsing.
+- ❌ Switch to ubuntu-latest again. It already is latest, which is the problem.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| The latest label moved to a new image. | The pipeline depended on whatever tools the runner image happened to include. | If you need a tool, install it on purpose. |
+
+**In plain words.** Hosted CI machines come with many tools already installed. The provider updates that list over time. If your pipeline quietly uses one of those tools, a provider update can remove it and break your build overnight.
+
+**Step by step.**
+
+1. The workflow calls a preinstalled CLI with no setup step
+2. The provider moves ubuntu-latest to a new image
+3. The new image no longer includes that CLI
+4. Every pipeline fails with command not found
+5. The team adds an explicit install step
+
+**Key terms.** Runner image: The machine image a hosted runner boots from latest label: A label that points to the newest image and moves over time
+
+**What you see.** All pipelines fail the same morning with command not found for a tool. No commits changed the workflow.
+
+**Why it happens.** Hosted runner images are updated regularly and labels like ubuntu-latest move to new versions. A preinstalled tool the pipeline used was removed or upgraded to an incompatible version.
+
+**How to confirm it.** The runner image version in the job log changed between the last green and first red run. The tool is missing or a different version.
+
+**Going deeper (advanced).** Runner images publish a list of installed software and planned changes. Job logs print the image version, which makes diffing easy. Container jobs pin the whole environment and are the most reproducible option.
+
+**Fix now.** Install the tool explicitly with a setup step at a pinned version.
+
+**Fix for good.** Install every tool you rely on explicitly. Pin runner image versions for sensitive pipelines and upgrade on purpose. Read runner image announcements.
+
+**Trade-offs.** Pinned images miss updates and security fixes. Explicit tool installs keep you independent of image contents.
+
+> **Say it in an interview.** ubuntu-latest is a moving target. I install the tools I need explicitly and treat image upgrades as changes.
+
+<a id="api-rate-limit-ci"></a>
+### CI hits the API rate limit downloading releases
+
+*Pipeline console.* GitHub Actions, fails at Install deps.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.804 ##[group]Run setup-tool --name helm --version latest
+  2 09:12:04.011 setup-tool --name helm --version latest
+  3 09:12:04.860 shell: /usr/bin/bash -e {0}
+  4 09:12:05.032 ##[endgroup]
+  5 09:12:05.683 GET https://api.github.com/repos/helm/helm/releases/latest
+  6 09:12:06.426 HTTP 403: API rate limit exceeded for 203.0.113.24. (But here's the good news: Authenticated requests get a higher rate limit.)
+  7 09:12:07.075 X-RateLimit-Limit: 60  X-RateLimit-Remaining: 0  X-RateLimit-Reset: 1736848800
+  8 09:12:07.785 runner pool egress IP 203.0.113.24 shared by 40 runners
+  9 09:12:08.276 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ Unauthenticated release API calls from 40 runners sharing one IP used up the 60 per hour limit. Limit 60, remaining 0 and a shared egress IP.
+- ❌ The token lacks permissions. No token was sent.
+- ❌ Helm removed the latest release. The API refused before returning any release.
+- ❌ The runner has no internet. It reached the API and got an answer.
+
+**Fix.**
+
+- ✅ Pass a token to the setup step and cache or pin the tool version. Calls are authenticated and fewer are needed.
+- ❌ Retry with backoff for an hour. Jobs wait an hour.
+- ❌ Add more runners. They share the same IP and allowance.
+- ❌ Use version latest everywhere. That still calls the API, and adds drift.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Many parallel jobs behind one NAT address. | Unauthenticated calls to a rate limited API from shared IPs. | Every external call from CI has a quota. Know it. |
+
+**In plain words.** Some services limit how many requests one address can make per hour. All your CI machines share one address on the internet, so they share one allowance. When it runs out, downloads fail until the next hour.
+
+**Step by step.**
+
+1. A setup step downloads a CLI from release pages
+2. It calls the API without a token
+3. 40 runners share one public IP
+4. The hourly allowance is used up
+5. Jobs fail until the limit resets
+
+**Key terms.** Rate limit: A cap on requests per period NAT: Network address translation, sharing one public IP among many machines
+
+**What you see.** Jobs fail with API rate limit exceeded when a setup step downloads a tool from GitHub releases. Busy hours are worse.
+
+**Why it happens.** Unauthenticated API calls are limited per IP address. Self-hosted runners share one outbound IP, so many jobs share one small allowance.
+
+**How to confirm it.** Errors mention rate limit and the reset time. The request is unauthenticated.
+
+**Going deeper (advanced).** Many setup actions accept a token input for exactly this reason. Check X-RateLimit-Remaining headers in debug logs. Caching the tool in a tool cache directory or container image removes the download entirely.
+
+**Fix now.** Pass a token to the setup step so requests are authenticated.
+
+**Fix for good.** Cache or mirror tool downloads. Authenticate every API call from CI.
+
+**Trade-offs.** Mirrors need maintenance. Authenticated calls have higher but still finite limits.
+
+> **Say it in an interview.** Anonymous API calls share a tiny per-IP allowance behind NAT. I authenticate and cache tool downloads.
+
+<a id="cron-utc-surprise"></a>
+### Nightly job runs at the wrong time: cron is in UTC
+
+*Pipeline console.* GitHub Actions, fails at Integration tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.220 ##[group]Run nightly-export --check-window
+  2 09:12:04.031 nightly-export --check-window
+  3 09:12:04.076 shell: /usr/bin/bash -e {0}
+  4 09:12:04.555 ##[endgroup]
+  5 09:12:04.703 on: schedule: - cron: '0 2 * * *'
+  6 09:12:05.499 run started 2026-01-14T02:00:41Z (18:00:41 America/Los_Angeles)
+  7 09:12:06.281 export guard: refusing to run during business hours (local 18:00, window is 00:00-05:00)
+  8 09:12:07.188 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The cron is evaluated in UTC so 2 AM UTC is 6 PM local, outside the window. The run started at 02:00Z which is 18:00 local.
+- ❌ The guard window is misconfigured. The guard is right, the job ran at the wrong local time.
+- ❌ The runner clock is wrong. Timestamps are consistent UTC.
+- ❌ GitHub delayed the schedule. It ran on time, in UTC.
+
+**Fix.**
+
+- ✅ Rewrite the cron for 10:00 UTC with a comment for the local time, and decide how DST should behave. The job runs in the intended window.
+- ❌ Remove the guard. The heavy export runs during peak hours.
+- ❌ Change the runner time zone. Schedules are evaluated by the platform in UTC regardless.
+- ❌ Run the job by hand every night. Daily toil that someone will forget.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A schedule written in local time. | The author assumed the CI cron schedule used local time. | Always ask which clock a schedule follows. |
+
+**In plain words.** Cron is a way to say run this every night at 2. CI systems read that time as UTC, not your local time. So 2 means 2 in London in winter, which might be the afternoon somewhere else.
+
+**Step by step.**
+
+1. An engineer in a UTC minus 8 zone writes cron 0 2 star star star
+2. CI runs it at 02:00 UTC
+3. That is 18:00 local, during peak usage
+4. In March DST moves it to 19:00 local
+5. The team rewrites the schedule in UTC with a comment
+
+**Key terms.** Cron expression: Five fields that describe minute, hour, day, month and weekday UTC: Coordinated Universal Time
+
+**What you see.** The nightly data job was set for 2 AM and runs in the middle of the business day for one office. In March it shifted by an hour.
+
+**Why it happens.** CI cron schedules are evaluated in UTC. The schedule was written in local time. Daylight saving changes local time but not UTC, so the job also moves relative to local time twice a year.
+
+**How to confirm it.** Compare the cron expression with the run times in UTC.
+
+**Going deeper (advanced).** Scheduled workflows can also be delayed or dropped at busy times on shared platforms, and GitHub disables schedules on repositories with no activity for a while. For critical jobs, add monitoring that alerts if a run did not happen.
+
+**Fix now.** Rewrite the cron in UTC for the intended local time.
+
+**Fix for good.** Document schedules with time zone. For jobs that must follow local time, schedule more often and check local time inside the job, or use a scheduler with time zone support.
+
+**Trade-offs.** UTC schedules drift against local time with DST. Decide which one the job should follow.
+
+> **Say it in an interview.** CI cron is UTC. I write schedules in UTC and handle local time on purpose when the business needs it.
+
+<a id="manual-approval-bottleneck"></a>
+### Manual approval gate waits all weekend
+
+*Pipeline console.* GitHub Actions, fails at Deploy prod.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.356 ##[group]Run deploy prod
+  2 09:12:03.746 deploy prod
+  3 09:12:04.422 shell: /usr/bin/bash -e {0}
+  4 09:12:05.075 ##[endgroup]
+  5 09:12:05.425 all checks passed for hotfix v2.7.4 (Fri 19:42)
+  6 09:12:05.630 deploy-prod is waiting for review: required reviewers @alice, @bob
+  7 09:12:05.875 waiting: 61h 18m
+  8 09:12:06.683 @alice status: away, @bob status: away
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The prod environment needs one of two named people and both are away. The job is waiting on reviewers who are both away.
+- ❌ The deploy failed. It never started, it is waiting.
+- ❌ Checks are still running. All checks passed on Friday.
+- ❌ The runner pool is empty. Waiting for review happens before a runner is used.
+
+**Fix.**
+
+- ✅ Make an on-call team the approver and automate approval for standard changes. Someone can always approve and routine changes do not wait.
+- ❌ Remove protection from prod. Anything can deploy anytime.
+- ❌ Share alice's login. Breaks accountability and security.
+- ❌ Wait until Monday. The hotfix stays waiting.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A hotfix outside working hours. | Approvals depended on two individuals with no fallback. | If a human must approve, make sure a human is available. |
+
+**In plain words.** Some pipelines pause until a person clicks approve. If only two people can click and both are away, the change waits, even if it is an urgent fix. The checks already passed, so the only thing missing is a human who happens to be online.
+
+**Step by step.**
+
+1. Prod requires approval from two named engineers
+2. A hotfix is ready on Friday night
+3. Both approvers are offline
+4. The deploy waits until Monday
+5. The team switches to team approvers and an on-call path
+
+**Key terms.** Environment protection: Rules that must pass before a job can deploy to an environment Approver: A person allowed to release a waiting deploy
+
+**What you see.** A hotfix passed every check on Friday evening and waited for approval until Monday. The approver list has two people, both offline.
+
+**Why it happens.** Environment protection requires one of two named people. Approvals are a queue with tiny capacity, and the queue has no backup or escalation.
+
+**How to confirm it.** Time waiting for approval in deployment history. Count approvers per environment.
+
+**Going deeper (advanced).** Approval wait time is part of lead time and should be measured. Combine required reviewers with automated checks like policy as code. Some platforms support a wait timer and deployment branch rules, which give safety without a person.
+
+**Fix now.** Add backup approvers for urgent changes.
+
+**Fix for good.** Use teams as approvers, keep approvals for high-risk changes only and rely on automated gates for the rest. Track approval wait time.
+
+**Trade-offs.** Fewer human gates need stronger automated checks and fast rollback.
+
+> **Say it in an interview.** A manual gate with two named people is a single point of failure for delivery. I use team approvers and automate standard changes.
+
+<a id="reusable-workflow-unpinned"></a>
+### Shared reusable workflow changed and broke every repo
+
+*Pipeline console.* GitHub Actions, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.191 ##[group]Run uses: acme/ci-templates/.github/workflows/node.yml@main
+  2 09:12:03.781 uses: acme/ci-templates/.github/workflows/node.yml@main
+  3 09:12:04.338 shell: /usr/bin/bash -e {0}
+  4 09:12:04.922 ##[endgroup]
+  5 09:12:05.056 Invalid workflow file: .github/workflows/ci.yml
+  6 09:12:05.349 The workflow is not valid. acme/ci-templates/.github/workflows/node.yml@main (Line: 12, Col: 9): Input node-version is required, but not provided
+  7 09:12:06.166 acme/ci-templates main updated 23 minutes ago: "rename version to node-version"
+  8 09:12:06.972 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The shared workflow at main renamed a required input and every caller uses main. The error names the new input and main changed minutes ago.
+- ❌ Each repository's ci.yml is broken. They were unchanged.
+- ❌ GitHub Actions rejected valid YAML. The validation names a real missing input.
+- ❌ Node 22 is not supported. The error is about a workflow input.
+
+**Fix.**
+
+- ✅ Revert the change, tag reusable workflow versions and pin consumers to a major tag. Consumers upgrade deliberately.
+- ❌ Edit all fifty repositories today. Lots of churn and still unpinned.
+- ❌ Make every input optional forever. Hides mistakes and grows the interface.
+- ❌ Rerun failed jobs. The workflow is still invalid.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A breaking input change merged to the shared workflow's main. | Consumers referenced the shared workflow on a moving branch. | Shared pipeline code needs versions like any library. |
+
+**In plain words.** A reusable workflow is pipeline code many repositories share. If they all use the latest version, one change by the platform team changes every pipeline at once, including mistakes.
+
+**Step by step.**
+
+1. Fifty repositories call ci.yml at main
+2. The platform team renames an input
+3. The change merges to main
+4. Every repository's next run fails
+5. The team reverts and starts tagging versions
+
+**Key terms.** Reusable workflow: A workflow other workflows call like a function Pin: Reference a fixed version instead of a moving branch
+
+**What you see.** Fifty repositories fail on the same step after the platform team merged a change to the shared CI workflow. Nobody in those repositories changed anything.
+
+**Why it happens.** Repositories call the shared workflow at @main. Any change to main is instantly used by everyone, including breaking input changes.
+
+**How to confirm it.** All failures reference the reusable workflow at main and started after its last commit.
+
+**Going deeper (advanced).** Semantic version tags with a moving major tag, like v2, give consumers fixes without breaking changes. Test new versions with a canary set of consumer repositories. Organisation rulesets can require approved workflow versions.
+
+**Fix now.** Revert the shared workflow change.
+
+**Fix for good.** Version reusable workflows with tags and have consumers pin a major version. Test changes against a few consumer repositories before release.
+
+**Trade-offs.** Pinning slows the spread of fixes. A bot can raise upgrade pull requests.
+
+> **Say it in an interview.** Reusable workflows are a shared library. I version them and pin consumers so one change cannot break everyone at once.
+
+<a id="merge-queue-required-check"></a>
+### Merge queue stalls because checks do not run on queue branches
+
+*Pipeline console.* GitHub Actions, fails at Checkout.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.826 ##[group]Run merge queue
+  2 09:12:03.894 merge queue
+  3 09:12:04.212 shell: /usr/bin/bash -e {0}
+  4 09:12:05.120 ##[endgroup]
+  5 09:12:05.369 queue entry: gh-readonly-queue/main/pr-2410-5f1c2e
+  6 09:12:06.011 required check "test" — Expected — Waiting for status to be reported
+  7 09:12:06.863 merge queue: entry removed after 60m timeout
+  8 09:12:06.996 .github/workflows/test.yml triggers: [pull_request, push(main)]
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The test workflow does not trigger on merge_group so queue branches never get the required check. Triggers list lacks merge_group and the queue waits on test.
+- ❌ Tests are slow. No run exists at all.
+- ❌ The pull request has conflicts. The queue created a branch successfully.
+- ❌ Runners are offline. No job was ever queued.
+
+**Fix.**
+
+- ✅ Add merge_group to the required workflows' triggers. Checks run for queue entries and the queue merges.
+- ❌ Disable the merge queue. Back to untested merge results.
+- ❌ Make test not required. The queue merges untested.
+- ❌ Increase the queue timeout. It still waits for a check that never runs.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Enabling the merge queue without updating workflow triggers. | Workflows did not listen to the queue's event. | A new gate needs its inputs wired up. |
+
+**In plain words.** A merge queue tests each change together with the ones ahead of it before merging. It creates a temporary branch and waits for checks. If your checks are not set to run for that kind of branch, the queue waits and gives up.
+
+**Step by step.**
+
+1. The team enables a merge queue on main
+2. Pull requests are added to the queue
+3. The queue creates temporary branches
+4. The CI workflow does not trigger on merge_group
+5. Entries time out and nothing merges
+
+**Key terms.** Merge queue: A system that tests and merges changes in order merge_group: The GitHub event fired for merge queue branches
+
+**What you see.** Pull requests enter the merge queue and time out. Required checks never start for the queue's temporary branches.
+
+**Why it happens.** The merge queue tests a temporary branch and waits for required checks. The workflow only triggers on pull_request and push to main, not on the merge_group event, so checks never run for queue entries.
+
+**How to confirm it.** Queue entries show checks waiting. The workflow file has no merge_group trigger.
+
+**Going deeper (advanced).** GitLab merge trains and other queues have their own trigger conditions. Keep check names identical across triggers, because branch protection matches by name. A small smoke workflow on merge_group can be enough if full suites already ran on the pull request.
+
+**Fix now.** Add the merge_group trigger to the required workflows.
+
+**Fix for good.** Test any change to required checks with the merge queue. Document the triggers required checks need.
+
+**Trade-offs.** Running checks in the queue duplicates some pull request runs. That is the point of testing the merged result.
+
+> **Say it in an interview.** Merge queues need the checks to trigger on the queue event. Otherwise the queue waits forever.
+
+<a id="build-vs-deploy-rebuild"></a>
+### Prod deploy rebuilds the app instead of promoting the tested artifact
+
+*Pipeline console.* GitLab CI, fails at Deploy prod.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.635 Running with gitlab-runner 17.5.2
+  2 09:12:03.949 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.517 section_start:deploy_prod
+  4 09:12:05.142 $ kubectl rollout status deploy/api -n prod
+  5 09:12:05.403 staging image: registry.example.com/api@sha256:4be1...  (built 09:02)
+  6 09:12:05.634 prod job: docker build -t registry.example.com/api:$CI_COMMIT_SHA . -> sha256:9c07... (built 15:40)
+  7 09:12:06.484 deployment "api" exceeded its progress deadline
+  8 09:12:06.786 api-7f9c pod log: ImportError: libssl.so.3: cannot open shared object file
+  9 09:12:07.182 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The prod job rebuilt the image and got a different base than staging tested. Digests differ for the same commit and the new image lacks a library.
+- ❌ The prod cluster is misconfigured. The image itself crashes on a missing library.
+- ❌ The code commit is broken. Staging passed with the same commit.
+- ❌ The registry corrupted the image. The rebuild produced a valid but different image.
+
+**Fix.**
+
+- ✅ Promote the staging digest to prod and pin base images by digest. Prod runs exactly what passed staging.
+- ❌ Add libssl to the Dockerfile and rebuild. Prod still runs a different untested image.
+- ❌ Retry the prod build. It rebuilds again.
+- ❌ Disable the progress deadline. The pods still crash.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A base image update between staging and prod builds. | The pipeline rebuilt the image for each environment. | Ship what you tested, byte for byte. |
+
+**In plain words.** The safe pattern is to build one package, test it in staging, then move that same package to production. If production builds a fresh package, it might differ, and those differences were never tested.
+
+**Step by step.**
+
+1. The staging job builds and tests image A
+2. Hours later the prod job builds again
+3. The base image tag now points to a new version
+4. Prod gets image B with a breaking library change
+5. The team switches to promoting digests
+
+**Key terms.** Promotion: Moving the same artifact to the next environment Digest: The immutable hash that identifies an image
+
+**What you see.** Staging passed, prod broke. The prod job ran docker build again and got a newer base image with a breaking change.
+
+**Why it happens.** The prod job builds from source again. Between the staging and prod builds the base image tag moved. Prod runs an image nobody tested.
+
+**How to confirm it.** Different image digests in staging and prod for the same commit.
+
+**Going deeper (advanced).** Record digests as build outputs and pass them as job outputs. Admission policies can require prod images to have a staging attestation. Tags in GitOps repositories should be resolved to digests in commits.
+
+**Fix now.** Deploy the staging image digest to prod.
+
+**Fix for good.** Build once, push, record the digest and promote that digest through environments. Pin base images by digest.
+
+**Trade-offs.** Promotion needs config to be injected at deploy time rather than baked into the build.
+
+> **Say it in an interview.** Build once, promote the digest. Rebuilding per environment ships untested artifacts.
+
+<a id="runner-exhaustion"></a>
+### Runner exhaustion: jobs wait for hours
+
+*Delivery metrics.* Failure: Most CI runners are gone while a release push doubles commits. Fix: Autoscale runners on queue length.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A release push doubles the commit rate while some runners are offline. | A fixed runner pool with no autoscaling and no alert on queue wait. | Size CI for peaks and measure wait time, not just job time. |
+
+**In plain words.** CI runners are the machines that run your builds. If you have four and each build takes fifteen minutes, you can do sixteen builds an hour. If people push more than that, builds wait in line. If two runners break, the line grows twice as fast.
+
+**Step by step.**
+
+1. The team has a fixed pool of four runners.
+2. Three runners go offline after a host failure.
+3. It is release week and commits double.
+4. Jobs wait in the queue for longer and longer.
+5. Lead time climbs from minutes to hours.
+6. The team adds autoscaling on queue length and the queue drains.
+
+**Key terms.** Runner: A machine that picks up and runs CI jobs. Autoscaling: Adding or removing machines automatically based on load. Concurrency group: A rule that cancels older runs when a newer one starts.
+
+**What you see.** Jobs sit in 'waiting for a runner' for an hour. Commits pile up before a release. Developers ask in chat whether CI is down.
+
+**Why it happens.** A fixed pool of runners can finish a fixed number of jobs per hour. If commits arrive faster, or some runners die, the queue grows without limit. Lead time becomes almost all queue time. The busiest moments, like a release day, are exactly when capacity is shortest.
+
+**How to confirm it.** Queue length and job wait time in the CI dashboard. Count of online runners versus the expected count. Wait time that grows through the day.
+
+**Going deeper (advanced).** Little's law says average jobs in the system equals arrival rate times time in the system. When utilisation approaches one, wait time explodes, so keep runner utilisation well below full at peak. Autoscalers for Kubernetes based runners or cloud instances can scale on pending jobs. Spot instances are cheap for CI but can disappear mid-job, so make jobs retry safely.
+
+**Fix now.** Bring runners back or add temporary ones. Cancel redundant jobs on superseded commits.
+
+**Fix for good.** Autoscale runners on queue length with a sane maximum. Cancel in-progress runs when a newer commit lands on the same branch. Alert on queue wait time. Keep a minimum warm pool for fast starts.
+
+**Trade-offs.** Autoscaling costs money and can hit cloud quotas. Warm pools cost money when idle. Set a budget and a maximum.
+
+> **Say it in an interview.** CI is a queueing system. If arrival rate beats service rate, wait time grows without bound. I autoscale runners on queue length, cancel superseded jobs and alert on wait time.
+
+<a id="ci-queue-spike"></a>
+### The team doubles and CI does not
+
+*Delivery metrics.* Failure: Commit volume grows five times on the same runner pool. Fix: Autoscale runners with a budget.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Team growth increases commit volume. | CI capacity was a fixed guess and nobody tracked wait time as the team grew. | Delivery systems need capacity planning too. |
+
+**In plain words.** More people means more changes. More changes means more builds. If the number of build machines stays the same, each build waits longer. It happens slowly, so nobody notices until it is painful.
+
+**Step by step.**
+
+1. The engineering team grows over two quarters.
+2. Commit volume grows with it.
+3. The runner pool stays the same size.
+4. Queue time rises a little each week.
+5. Developers lose an hour a day waiting.
+6. The platform team adds autoscaling and a wait time alert.
+
+**Key terms.** Utilisation: The share of time a resource is busy. Wait time: Time a job spends queued before it starts. Capacity planning: Sizing resources ahead of expected demand.
+
+**What you see.** After a hiring wave, CI waits grow every month. Nothing is broken, but everything is slower. Developers start running tests locally and skipping CI.
+
+**Why it happens.** Runner capacity was sized for the old team. Commit volume grows with headcount. Once arrivals exceed capacity, the queue grows all day and resets only at night. No single event caused it, so nobody owns it.
+
+**How to confirm it.** Wait time trend per month alongside headcount and commit count. Utilisation of the runner pool near 100 percent during working hours.
+
+**Going deeper (advanced).** Developer wait time is expensive and mostly invisible in cloud bills. A simple model is engineers times waits per day times minutes per wait. Compare that with runner cost to justify capacity. Fair share scheduling stops one team's large batch jobs from starving everyone else. Separate pools for release pipelines keep deploys moving when pull request traffic is high.
+
+**Fix now.** Add runners now. Cancel superseded runs.
+
+**Fix for good.** Autoscale runners. Plan CI capacity with headcount. Track cost per pipeline so the budget grows with value.
+
+**Trade-offs.** More capacity costs money. Faster pipelines also reduce how much capacity you need, so speed work pays twice.
+
+> **Say it in an interview.** CI capacity is a capacity planning problem like any other. I autoscale, track wait time and plan runner budget with headcount.
+
 <a id="pipeline-config-sprawl"></a>
 ### Every repository has its own copy of the pipeline
 
@@ -793,6 +4789,4539 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Copy-pasted pipelines drift and hide risk. I prefer versioned shared templates owned by a platform team, with required checks enforced centrally.
 
+<a id="expired-ci-credentials"></a>
+### A long-lived CI credential expires and nothing deploys
+
+*Delivery metrics.* Failure: The deploy key created two years ago reaches its expiry date. Fix: Short-lived OIDC credentials issued per job.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A stored credential reaches its expiry date. | Pipelines depended on a long-lived, untracked credential tied to a person. | Every credential needs an owner, an expiry and an alert. |
+
+**In plain words.** A pipeline needs a key to deploy. If that key was made long ago and has an end date, one day it stops working, and every deploy stops with it. Modern pipelines get a fresh short-lived key for each run, so there is no old key to expire.
+
+**Step by step.**
+
+1. Years ago an engineer created a deploy key and stored it in CI.
+2. The engineer leaves and nobody knows about the key.
+3. The key reaches its expiry date.
+4. Every deploy fails with an authentication error.
+5. Urgent fixes cannot ship.
+6. The team issues a new key, then moves to OIDC federation.
+
+**Key terms.** Static credential: A long-lived key or password stored for later use. OIDC federation: Getting short-lived cloud credentials from a CI identity token. Service account: An identity for a machine or pipeline, not a person.
+
+**What you see.** Every deploy job fails with an authentication error. The key in the CI secrets was created by someone who left the company.
+
+**Why it happens.** Static credentials stored in CI have an end date or get revoked when their owner leaves. Nobody tracks them. When one expires, every pipeline that uses it stops at once.
+
+**How to confirm it.** Authentication errors in deploy jobs that all started at the same time. The credential's creation date and owner in the identity system.
+
+**Going deeper (advanced).** Personal tokens used by pipelines are a common audit finding, because the pipeline breaks or keeps access when the person leaves. Inventory every CI secret with its owner and expiry. Some platforms show secret age, which helps prioritise. Federation trust policies should be narrow, see the scenario on over-broad OIDC trust.
+
+**Fix now.** Issue a new credential from a service account, store it and rerun the deploys.
+
+**Fix for good.** Replace stored keys with OIDC federation so each job gets short-lived credentials. If you must keep static keys, tie them to service accounts, track expiry and alert well before.
+
+**Trade-offs.** Federation needs trust policies configured carefully. It removes a whole class of expiry and leak problems.
+
+> **Say it in an interview.** Static CI keys expire, leak and outlive their owners. I use per-job federated credentials, and where I cannot, I track expiry and alert early.
+
+<a id="expired-cert-pipeline"></a>
+### An expired certificate stops the pipeline
+
+*Delivery metrics.* Failure: The internal artifact server's TLS certificate expires. Fix: Automated renewal with expiry alerts.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A certificate reaches its end date. | Manual renewal with no inventory or expiry alerts. | Certain events need certain alerts. Expiry is always certain. |
+
+**In plain words.** Secure connections use certificates, and certificates have end dates. When one expires, computers refuse to connect. If the expired one belongs to a server your pipeline needs, every build stops until someone renews it.
+
+**Step by step.**
+
+1. An internal artifact server uses a certificate renewed by hand.
+2. The person who renewed it last year has moved teams.
+3. The certificate expires on a weekend.
+4. Every build fails to download dependencies.
+5. Someone suggests turning off TLS checks.
+6. The team renews it properly and automates renewal.
+
+**Key terms.** TLS certificate: A file that proves a server's identity and enables encryption. ACME: A protocol for automatic certificate issuance and renewal. Blackbox probe: A check from outside that tests what clients see.
+
+**What you see.** Builds fail with TLS errors when they download from the internal artifact server. Browsers show a certificate expired warning.
+
+**Why it happens.** Internal services often use certificates renewed by hand. When one expires, every client that checks TLS refuses to connect. In delivery, the artifact server, the registry or the Git server failing TLS stops every build.
+
+**How to confirm it.** TLS errors that mention expiry. The certificate's end date. A blackbox probe of the endpoint.
+
+**Going deeper (advanced).** Turning off TLS verification in CI to get unblocked is a common and dangerous shortcut, because it often stays. Shorter certificate lifetimes push everyone toward automation. Watch for intermediate certificate and root changes too, which break clients with old trust stores.
+
+**Fix now.** Renew and install the certificate. Do not turn off TLS checks in the pipeline.
+
+**Fix for good.** Automate renewal with a tool such as cert-manager or ACME. Alert at thirty, fourteen and seven days. Keep an inventory of certificates used by delivery systems.
+
+**Trade-offs.** Automated renewal can fail silently too. Monitor the expiry date, not just the renewal job.
+
+> **Say it in an interview.** Certificate expiry is a scheduled outage. I automate renewal, alert on days left from outside and keep an inventory.
+
+<a id="staging-not-like-prod"></a>
+### Staging does not look like prod
+
+*Delivery metrics.* Failure: Staging runs different versions, data and settings from prod. Fix: Build staging from the same code, values and versions.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A release that depends on a difference between staging and prod. | Environments drifted and nobody owned parity. | A test environment is only as good as its likeness to prod. |
+
+**In plain words.** Staging is a practice copy of production. If the copy is very different, practice tells you little. It is like rehearsing a play in a small room and then performing on a huge stage with different lights. Things you never saw in rehearsal go wrong on the night.
+
+**Step by step.**
+
+1. Staging was built once and maintained by hand.
+2. Prod gets upgrades that staging does not.
+3. A release passes all staging tests.
+4. In prod it hits a database feature that staging lacks.
+5. The release fails in prod.
+6. The team rebuilds staging from the same code as prod.
+
+**Key terms.** Environment parity: How closely environments match each other. Staging: A pre-production environment for final testing. Anonymised data: Data with personal details removed.
+
+**What you see.** Every release passes staging and then something breaks in prod. Staging has a different database version, a feature flag set differently and a tenth of the data.
+
+**Why it happens.** Staging is only useful if it predicts prod. When versions, config, data size or topology differ, tests in staging miss exactly the problems those differences cause.
+
+**How to confirm it.** Diff versions, config and flags between environments. Track how many prod incidents passed staging and why.
+
+**Going deeper (advanced).** Parity has dimensions: code, config, dependencies, data, topology and traffic. Pick the ones that caused past incidents and measure them. Production testing techniques such as canaries and dark launches complement staging rather than replace it. Some teams drop shared staging for ephemeral environments plus careful prod rollout.
+
+**Fix now.** Fix the specific difference behind the latest incident.
+
+**Fix for good.** Build every environment from the same code and values with only small, explicit overlays. Keep versions in sync. Use production-like data volumes, anonymised. Test failure modes, not just happy paths.
+
+**Trade-offs.** A full copy of prod is expensive. Match what matters for risk: versions, config, topology and data shape. Scale can be smaller if you test performance separately.
+
+> **Say it in an interview.** Staging is a prediction tool. I keep it built from the same code and versions as prod, with known small differences, and I track which incidents it missed.
+
+<a id="shared-staging-contention"></a>
+### One shared staging environment for twenty teams
+
+*Delivery metrics.* Failure: Teams queue for one staging and break it for each other. Fix: Ephemeral environments per change.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Team growth beyond what one staging can serve. | Environments were scarce, hand-built resources instead of cheap, automated ones. | If environments are cheap to create, nobody has to wait for one. |
+
+**In plain words.** If everyone shares one test kitchen, people wait their turn, and one person's mess ruins everyone else's cooking. Giving each change its own temporary kitchen means no waiting and no stepping on each other.
+
+**Step by step.**
+
+1. Twenty teams share one staging environment.
+2. A team deploys a broken service to staging.
+3. Other teams' tests start failing.
+4. Teams start booking staging time slots.
+5. Releases wait days for a slot.
+6. The platform team builds ephemeral environments per pull request.
+
+**Key terms.** Ephemeral environment: A short-lived environment created for one change. Service virtualisation: Simulating a dependency instead of running it. Tear-down: Destroying an environment when it is no longer needed.
+
+**What you see.** Teams book staging in a spreadsheet. Someone's broken deploy blocks everyone else's tests. Releases wait days for a staging slot.
+
+**Why it happens.** A single shared environment is a queue and a shared failure domain. One team's bad change breaks tests for others. Testing must be serialised, so lead time grows with the number of teams.
+
+**How to confirm it.** Time spent waiting for staging. Test failures caused by other teams' changes. A booking system for environments.
+
+**Going deeper (advanced).** Namespaces per pull request in a shared cluster are a cheap form of ephemeral environment. Shared stateful dependencies like databases can be cloned from snapshots. Request routing by header lets one change's services run alongside stable shared ones, which is cheaper than a full copy.
+
+**Fix now.** Split staging by team or service where you can.
+
+**Fix for good.** Create short-lived environments per pull request or branch from the same templates as prod. Use service virtualisation or shared stable dependencies for large parts. Tear them down automatically.
+
+**Trade-offs.** Ephemeral environments cost compute and need good automation. Tear-down policies keep cost under control.
+
+> **Say it in an interview.** A single shared staging is a queue and a blast radius. I give each change its own short-lived environment built from the prod templates.
+
+<a id="test-data-problems"></a>
+### Tests depend on data that someone else deleted
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A cleanup of shared test accounts. | Tests depended on shared mutable data they did not own. | A test should own everything it needs. |
+
+**In plain words.** Tests often need example data, like a test customer. If many tests share one example and someone deletes it, all those tests fail. Each test making its own example data avoids that.
+
+**Step by step.**
+
+1. Many tests use a shared test account.
+2. Another team cleans up old accounts.
+3. The shared account is deleted.
+4. Tests across the company fail.
+5. Teams waste hours finding the cause.
+6. Tests are changed to create their own data.
+
+**Key terms.** Fixture: Prepared data or state used by a test. Factory: Code that builds test data on demand. Synthetic data: Generated data that looks real but is not.
+
+**What you see.** Integration tests that passed for months fail today. A test account they relied on was cleaned up by another team.
+
+**Why it happens.** Tests that rely on shared, long-lived data break when the data changes. Real production data copied to test has privacy risk. Hand-made fixtures drift from real data shapes.
+
+**How to confirm it.** Test failures mentioning missing records. Tests that only fail in some environments.
+
+**Going deeper (advanced).** Production data in test environments brings privacy and compliance obligations. Masking and subsetting tools can produce smaller anonymised datasets. Contract tests between services reduce the need for big shared integration environments with shared data.
+
+**Fix now.** Recreate the data and make the test create it if missing.
+
+**Fix for good.** Tests create and clean up their own data. Use factories and seed scripts in version control. For realistic data, use anonymised or synthetic copies with known shapes.
+
+**Trade-offs.** Self-contained tests are slower to write and run. They are far more reliable.
+
+> **Say it in an interview.** Shared test data is shared state. I make tests create their own data with factories and use anonymised or synthetic data for realism.
+
+<a id="ephemeral-env-sprawl"></a>
+### Ephemeral environments that never die
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Pull requests closed without tear-down. | Lifecycle automation covered creation but not deletion. | Every automated create needs an automated delete. |
+
+**In plain words.** Preview environments are handy, but each one costs money while it runs. If nobody deletes them after the work is done, they keep running and the bill keeps growing.
+
+**Step by step.**
+
+1. Every pull request gets a preview environment.
+2. Tear-down runs only on merge, not on close.
+3. Some tear-down jobs fail silently.
+4. Environments pile up over months.
+5. The cloud bill jumps.
+6. The team adds a time to live and a nightly reaper.
+
+**Key terms.** Preview environment: A temporary deployment of a pull request for review. Time to live: How long something is allowed to exist. Reaper: A job that deletes expired resources.
+
+**What you see.** The cloud bill doubled. Hundreds of preview environments are still running for pull requests merged months ago.
+
+**Why it happens.** Creating environments was automated, deleting them was not. Failed tear-down jobs, closed pull requests without hooks and manual environments pile up.
+
+**How to confirm it.** Count environments by age and owner. Match them with open pull requests.
+
+**Going deeper (advanced).** Cost allocation tags by environment and pull request make leaks visible in billing. Scale-to-zero for idle previews cuts cost without deleting them. Shared base infrastructure with per-change overlays keeps each environment small.
+
+**Fix now.** Delete environments whose pull requests are closed.
+
+**Fix for good.** Tie environments to pull request lifecycle with tear-down on close. Add a time to live and a nightly reaper. Tag everything with owner and expiry.
+
+**Trade-offs.** Aggressive reaping can delete an environment someone still uses. Let owners extend the time to live.
+
+> **Say it in an interview.** Automating creation without deletion is a cost leak. I tie preview environments to the pull request lifecycle, add a time to live and run a reaper.
+
+<a id="ci-cost-explosion"></a>
+### The CI bill triples in a quarter
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Team growth and new workflows without cost visibility. | CI spend was shared and invisible, so nobody optimised it. | Costs that nobody sees grow until finance sees them. |
+
+**In plain words.** Every build costs money for the machine time it uses. More people, more tests and more combinations mean more machine time. If nobody sees which builds cost the most, the bill keeps rising quietly.
+
+**Step by step.**
+
+1. Teams add test matrices across many versions.
+2. Every push runs the full matrix.
+3. Runners are sized large by default.
+4. The bill grows month after month.
+5. Finance asks for an explanation.
+6. The platform team adds cost attribution and removes waste.
+
+**Key terms.** CI minutes: Billed runner time for CI jobs. Build matrix: Running a job across combinations of versions or platforms. Cost attribution: Assigning spend to the teams that cause it.
+
+**What you see.** Finance flags a big jump in CI spend. Nobody can say which pipelines or teams caused it.
+
+**Why it happens.** CI cost grows with commits, test count, matrix size and runner size. Without attribution, nobody sees their share. Matrix builds across many versions, redundant runs on every push and large runners for small jobs add up fast.
+
+**How to confirm it.** Break CI minutes down by repository, workflow and runner type. Find the top consumers.
+
+**Going deeper (advanced).** Concurrency groups that cancel in-progress runs on new pushes often cut a large share of waste. Running the full matrix only on main and a reduced one on pull requests keeps coverage. Spot or preemptible runners are much cheaper for retry-safe jobs.
+
+**Fix now.** Cancel superseded runs, trim the biggest matrix and right-size runners for the top workflows.
+
+**Fix for good.** Attribute CI cost to teams. Set budgets and show trends. Cache dependencies, run only affected tests and use spot capacity for retry-safe jobs.
+
+**Trade-offs.** Cost cuts can slow pipelines and hurt developers. Measure developer wait time alongside cost.
+
+> **Say it in an interview.** CI cost is driven by volume times duration times machine size. I attribute it to teams, remove waste like superseded runs and big matrices, and watch wait time so savings do not slow people down.
+
+<a id="runner-autoscaling-cost"></a>
+### Runner autoscaling without a ceiling
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A workflow that triggers itself. | Autoscaling with no maximum and no spend alert. | Automation that can spend money needs limits. |
+
+**In plain words.** Autoscaling adds machines when there is more work. If a bug creates endless work, autoscaling adds endless machines and you pay for all of them. A maximum limit and an alarm stop a small bug from becoming a huge bill.
+
+**Step by step.**
+
+1. A workflow commits a file, which triggers the same workflow.
+2. Each run starts another run.
+3. The autoscaler adds runners to keep up.
+4. Hundreds of runners run overnight.
+5. The morning billing alert shows a huge spend.
+6. The team caps the pool and blocks self-triggering.
+
+**Key terms.** Ceiling: A maximum limit for autoscaling. Quota: A limit on how much a team can use. Runaway job: A job that keeps running or spawning more without stopping.
+
+**What you see.** A bug in a workflow triggers itself in a loop. The autoscaler adds hundreds of runners overnight. The bill for one night equals a normal month.
+
+**Why it happens.** Autoscaling responds to demand, including demand caused by bugs. Without a maximum and alerts, a loop or a runaway job can scale to whatever the cloud quota allows.
+
+**How to confirm it.** Runner count far above normal. One workflow with an unusual number of runs. Billing alerts.
+
+**Going deeper (advanced).** Most CI platforms do not trigger workflows from commits made with the default repository token, to avoid loops, but personal tokens or apps can bypass that. Budget alerts in the cloud account are a backstop. Anomaly detection on CI run counts catches loops faster than cost alerts.
+
+**Fix now.** Disable the looping workflow and cap the runner pool.
+
+**Fix for good.** Set a maximum runner count and per-team quotas. Alert on unusual run counts and spend. Prevent workflows from triggering themselves.
+
+**Trade-offs.** A low ceiling can queue legitimate peaks. Set it above known peaks and alert well before it is reached.
+
+> **Say it in an interview.** Every autoscaler needs a ceiling and an alarm. I cap runner pools, set quotas per team and alert on unusual run counts.
+
+<a id="artifact-storage-growth"></a>
+### Artifact storage grows forever
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Years of builds with no retention policy. | Storage was cheap per build and nobody owned the total. | Small costs per run become big costs over years. |
+
+**In plain words.** Every build creates files. If you keep every file from every build forever, storage fills up and the bill grows. Most old build files are never used again. Rules that clean up old, unused files keep costs in check.
+
+**Step by step.**
+
+1. Every pipeline run uploads its artifacts.
+2. Nobody sets a retention policy.
+3. Years of snapshot builds pile up.
+4. Storage cost becomes a large line item.
+5. The team adds retention rules by artifact type.
+6. Release artifacts and in-use images are protected from cleanup.
+
+**Key terms.** Artifact repository: A store for build outputs such as packages and images. Snapshot build: A non-release build, often from a branch. Retention rule: A rule that decides when data is deleted.
+
+**What you see.** The artifact repository holds tens of terabytes. Most of it is snapshot builds from years ago. Storage cost is now a visible line item.
+
+**Why it happens.** Every pipeline run uploads artifacts, images and logs. Without retention rules, nothing is ever deleted. Cost grows with every build.
+
+**How to confirm it.** Storage by repository and age. The share of artifacts never downloaded.
+
+**Going deeper (advanced).** Link retention to deployment inventory so in-use artifacts are never removed, see the scenario on cleanup deleting running images. Move rarely used but required artifacts to cheaper storage tiers. CI logs and test reports often grow faster than artifacts and need their own rules.
+
+**Fix now.** Delete snapshot builds older than a set age that are not deployed anywhere.
+
+**Fix for good.** Set retention per artifact type: short for pull request builds, longer for releases, permanent for what compliance requires. Exclude anything deployed or needed for rollback.
+
+**Trade-offs.** Aggressive cleanup can remove artifacts needed for rollback or audits. Keep release artifacts and in-use digests explicitly.
+
+> **Say it in an interview.** Artifacts need retention by type. I keep releases and in-use digests, expire snapshots and pull request builds and check usage before deleting.
+
+---
+
+## Docker and images
+
+<a id="missing-dockerignore"></a>
+### Docker build sends gigabytes of context and copies node_modules
+
+*Pipeline console.* GitHub Actions, fails at Docker build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.317 ##[group]Run docker build -t web:ci .
+  2 09:12:03.345 docker build -t web:ci .
+  3 09:12:03.380 shell: /usr/bin/bash -e {0}
+  4 09:12:03.623 ##[endgroup]
+  5 09:12:03.848 #4 [internal] load build context
+  6 09:12:04.646 #4 transferring context: 3.82GB 94.1s done
+  7 09:12:04.814 #9 [5/6] COPY . .
+  8 09:12:05.039 #10 [6/6] RUN npm run build
+  9 09:12:05.162 #10 2.11 Error: Cannot find module '@rollup/rollup-linux-x64-gnu'
+ 10 09:12:05.847 #10 ERROR: process "/bin/sh -c npm run build" did not complete successfully: exit code: 1
+ 11 09:12:06.209 no .dockerignore in repository root
+ 12 09:12:06.793 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ There is no .dockerignore so the host node_modules, built for macOS, is copied over the image's own install. Huge context and a missing Linux native module after COPY . .
+- ❌ Rollup is broken. The Linux binary would be installed by npm ci inside the image.
+- ❌ The registry is slow. Context transfer is local, not the registry.
+- ❌ The base image lacks Node. npm ran inside the image.
+
+**Fix.**
+
+- ✅ Add a .dockerignore excluding node_modules, .git and dist. Small context and the image keeps its own Linux install.
+- ❌ Run npm ci on the host before building. Copies host binaries again.
+- ❌ Install rollup Linux binary manually. Hides the context problem.
+- ❌ Use a bigger runner. Context and binary mismatch remain.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A Dockerfile with COPY . . and no .dockerignore. | The build context included everything in the folder. | Send the builder only what it needs. |
+
+**In plain words.** When you build an image, Docker first packs up the folder and sends it to the builder. Without a list of things to skip, it sends everything, even huge folders you do not need. Then COPY puts that junk into your image.
+
+**Step by step.**
+
+1. A Dockerfile copies the whole folder
+2. There is no .dockerignore
+3. node_modules and .git are sent as context
+4. The image grows by gigabytes
+5. The team adds a .dockerignore and rebuilds
+
+**Key terms.** Build context: The files sent to Docker for a build .dockerignore: A file listing paths to exclude from the context
+
+**What you see.** docker build spends minutes on transferring context and the image is huge. Sometimes the build uses the developer's local node_modules for the wrong OS.
+
+**Why it happens.** Without a .dockerignore, the whole folder is sent to the build, including node_modules, .git and build output. COPY . . then puts all of it in the image.
+
+**How to confirm it.** The log shows a large transferring context size. The image layers include .git and node_modules.
+
+**Going deeper (advanced).** Copying a host node_modules into a Linux image can bring native binaries for macOS, which crash at runtime. Secrets in .env files are another risk when the context includes them. BuildKit only sends files that are referenced, but COPY . . references everything.
+
+**Fix now.** Add a .dockerignore that excludes node_modules, .git, dist and local env files.
+
+**Fix for good.** Keep the build context small by design and check image size in CI.
+
+**Trade-offs.** A strict .dockerignore can exclude a file the build needs. Fix that with explicit COPY of what is needed.
+
+> **Say it in an interview.** The build context is everything the daemon can see. I keep it small with .dockerignore and copy only what the image needs.
+
+<a id="layer-cache-busted"></a>
+### Every code change reinstalls all dependencies in Docker
+
+*Pipeline console.* GitHub Actions, fails at Docker build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.699 ##[group]Run docker buildx build --cache-from type=gha .
+  2 09:12:04.387 docker buildx build --cache-from type=gha .
+  3 09:12:05.077 shell: /usr/bin/bash -e {0}
+  4 09:12:05.528 ##[endgroup]
+  5 09:12:06.433 #7 [2/5] COPY . .
+  6 09:12:06.687 #8 [3/5] RUN npm ci
+  7 09:12:07.369 #8 341.2 added 1412 packages in 5m 40s
+  8 09:12:07.836 #9 [4/5] RUN npm run build
+  9 09:12:08.749 docker build exceeded the 5 minute budget for this stage (6m 12s)
+ 10 09:12:09.431 only src/app.ts changed in this commit
+ 11 09:12:10.153 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ COPY . . comes before npm ci so any source change busts the install layer. The install ran fully although only app.ts changed.
+- ❌ The GHA cache is broken. The cache cannot help a layer whose input changed.
+- ❌ npm is slow today. It runs every time because of layer order.
+- ❌ The base image changed. Step 1 was cached.
+
+**Fix.**
+
+- ✅ Copy package.json and the lockfile, run npm ci, then copy the source. The install layer is reused when only code changes.
+- ❌ Raise the stage budget. Every build stays slow.
+- ❌ Use a bigger runner. The same install still runs each time.
+- ❌ Skip the docker build on small changes. Ships without a new image.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| COPY . . placed before the dependency install. | Layer ordering ignored how often each input changes. | Put things that change rarely at the top of the Dockerfile. |
+
+**In plain words.** Docker builds images in layers and reuses a layer if nothing it depends on changed. If you copy all your code before installing libraries, every code change forces a fresh install. Copy the library list first and the install can be reused.
+
+**Step by step.**
+
+1. The Dockerfile has COPY . . then RUN npm ci
+2. A developer changes one line of code
+3. Docker sees a changed layer at COPY
+4. npm ci runs again from scratch
+5. The team reorders the Dockerfile
+
+**Key terms.** Layer cache: Reuse of image layers whose inputs did not change Cache mount: A BuildKit feature that keeps a folder between builds without putting it in the image
+
+**What you see.** Each docker build takes six minutes even for a one-line change. The npm install layer never comes from cache.
+
+**Why it happens.** The Dockerfile copies all source before installing dependencies. Any source change invalidates that layer and every layer after it, including the install.
+
+**How to confirm it.** The build log shows the install step running instead of CACHED. Check the order of COPY and RUN.
+
+**Going deeper (advanced).** In CI, layer cache also needs a cache backend such as registry cache or the GitHub Actions cache exporter, because runners start empty. RUN --mount=type=cache keeps the npm cache warm even when the layer must rebuild.
+
+**Fix now.** Copy the package files first, install, then copy the rest of the source.
+
+**Fix for good.** Order layers from least to most frequently changing. Use BuildKit cache mounts for package managers.
+
+**Trade-offs.** More COPY lines add a little complexity. The speed gain is large.
+
+> **Say it in an interview.** Layer order decides cache hits. Manifests first, install, then source.
+
+<a id="multistage-missing-files"></a>
+### Multi-stage build: the final image is missing files
+
+*Pipeline console.* GitHub Actions, fails at Scan.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.886 ##[group]Run docker run --rm -d -p 8080:8080 api:ci && curl -sf localhost:8080/health
+  2 09:12:04.389 docker run --rm -d -p 8080:8080 api:ci && curl -sf localhost:8080/health
+  3 09:12:04.993 shell: /usr/bin/bash -e {0}
+  4 09:12:05.083 ##[endgroup]
+  5 09:12:05.267 Error: ENOENT: no such file or directory, open '/app/templates/receipt.hbs'
+  6 09:12:05.289     at Object.openSync (node:fs:573:18)
+  7 09:12:05.580 Dockerfile final stage: COPY --from=build /src/dist ./dist
+  8 09:12:06.275 repo: templates/ lives at /src/templates (not under dist)
+  9 09:12:06.600 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The final stage copies only dist and the app reads templates from outside it. ENOENT on /app/templates while only dist was copied.
+- ❌ The template file has a syntax error. The file does not exist in the image.
+- ❌ Port 8080 is blocked. The app crashed before listening.
+- ❌ The base image is wrong. Node started and ran the app.
+
+**Fix.**
+
+- ✅ Copy templates from the build stage and keep the container smoke test. The file exists and future omissions fail in CI.
+- ❌ Use a single stage image with everything. Bigger image with build tools in prod.
+- ❌ Mount templates as a volume in prod. Adds a deploy dependency to fix a build bug.
+- ❌ Remove the smoke test. The crash moves to staging.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A new feature that reads templates at runtime. | The final stage copy list did not match runtime needs and nothing ran the image before push. | Run the image you built before you ship it. |
+
+**In plain words.** A multi-stage build uses one stage to build and a second, small stage to run. You copy only what you need into the second stage. If you forget a folder the app reads, the image looks fine but fails when it starts.
+
+**Step by step.**
+
+1. The app starts rendering email templates from templates folder
+2. The final stage copies only dist
+3. The image builds without errors
+4. The container crashes reading a template
+5. The team copies templates and adds a smoke test
+
+**Key terms.** Multi-stage build: A Dockerfile with several FROM stages where later stages copy from earlier ones Smoke test: A quick check that the thing starts and answers
+
+**What you see.** The image builds but the container fails at start with Cannot find module or file not found for templates.
+
+**Why it happens.** The final stage copies only the dist folder from the build stage. The app also needs runtime files such as templates or migrations that live outside dist.
+
+**How to confirm it.** Compare the file list of the final image with what the app reads at runtime.
+
+**Going deeper (advanced).** docker run --rm image node -e with a require check, or a container structure test, catches missing files in seconds. Dive and similar tools show layer contents. Keep runtime assets inside the build output folder where possible so one copy covers them.
+
+**Fix now.** Copy the missing folders from the build stage.
+
+**Fix for good.** Add a container smoke test in CI that starts the image and hits a health endpoint.
+
+**Trade-offs.** Copying too much defeats slim images. Copy only runtime needs.
+
+> **Say it in an interview.** Multi-stage builds keep images slim but can drop runtime files. I smoke test the final image in CI.
+
+<a id="root-user-policy"></a>
+### Pod rejected: container runs as root
+
+*Pipeline console.* GitLab CI, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.669 Running with gitlab-runner 17.5.2
+  2 09:12:03.874 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.195 section_start:deploy_staging
+  4 09:12:04.625 $ kubectl apply -f k8s/ -n payments
+  5 09:12:05.458 deployment.apps/payments configured
+  6 09:12:06.001 Error from server (Forbidden): pods "payments-5d8f7c" is forbidden: violates PodSecurity "restricted:latest": runAsNonRoot != true (pod or container "payments" must set securityContext.runAsNonRoot=true)
+  7 09:12:06.254 docker inspect payments:ci --format '{{.Config.User}}' -> ""
+  8 09:12:06.424 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The image runs as root and the namespace enforces restricted pod security. The error names runAsNonRoot and the image has no user.
+- ❌ The deployer lacks RBAC rights. The deployment was configured. Pods were rejected by policy.
+- ❌ The image is missing. Admission ran before any image pull.
+- ❌ The namespace does not exist. The deployment applied in it.
+
+**Fix.**
+
+- ✅ Add USER 10001 in the Dockerfile and set runAsNonRoot in the pod securityContext. Pods meet the policy.
+- ❌ Label the namespace privileged. Removes protection for everything there.
+- ❌ Set runAsUser 0 explicitly. Still root, still rejected.
+- ❌ Deploy to another namespace without policy. Moves the risk elsewhere.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Moving a service to a namespace with restricted policy. | The image had no USER line, so it defaulted to root. | Least privilege starts in the Dockerfile. |
+
+**In plain words.** Inside a container, programs run as root unless you say otherwise. Root has too much power if something goes wrong. Many clusters refuse root containers, so the deploy is rejected until the image uses a normal user.
+
+**Step by step.**
+
+1. A namespace switches to restricted pod security
+2. The image has no USER instruction
+3. The deploy creates pods
+4. Admission rejects them as running as root
+5. The team adds USER 10001 and rebuilds
+
+**Key terms.** Pod Security Standards: Built-in Kubernetes policy levels: privileged, baseline and restricted runAsNonRoot: A setting that refuses to start containers running as user 0
+
+**What you see.** The deploy fails with a policy violation that the container must run as non-root.
+
+**Why it happens.** The cluster enforces the restricted Pod Security standard or a similar policy. The image has no USER line, so it runs as root by default.
+
+**How to confirm it.** The admission error names runAsNonRoot. docker inspect shows no user set.
+
+**Going deeper (advanced).** Use a numeric UID in USER so Kubernetes can verify it is not 0. Distroless images provide a nonroot variant. Read-only root file systems and dropped capabilities belong to the same hardening set. In a review, ask how the pipeline would have caught this earlier, and add that check.
+
+**Fix now.** Add a non-root USER in the Dockerfile and set runAsNonRoot in the pod spec.
+
+**Fix for good.** Base images that default to a non-root user and a CI check that fails images running as root.
+
+**Trade-offs.** Non-root containers cannot bind low ports or write to root-owned folders. Use high ports and fix file ownership.
+
+> **Say it in an interview.** Containers should not run as root. I set USER in the image and runAsNonRoot in the spec, and check it in CI.
+
+<a id="exec-format-error"></a>
+### exec format error: image built for the wrong CPU architecture
+
+*Pipeline console.* Jenkins, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.247 [Pipeline] stage
+  2 09:12:04.074 [Pipeline] { (Deploy staging)
+  3 09:12:04.638 [Pipeline] sh
+  4 09:12:05.425 + kubectl rollout status deploy/report -n staging
+  5 09:12:06.272 Waiting for deployment "report" rollout to finish: 0 of 2 updated replicas are available...
+  6 09:12:07.117 report-6c9d8 0/1 CrashLoopBackOff
+  7 09:12:07.995 kubectl logs report-6c9d8: exec /usr/local/bin/report: exec format error
+  8 09:12:08.186 image architecture: arm64   node architecture: amd64
+  9 09:12:08.530 image pushed by: laptop of j.doe (not CI)
+ 10 09:12:08.837 [Pipeline] }
+ 11 09:12:09.530 ERROR: script returned exit code 1
+ 12 09:12:09.575 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The image was built for arm64 and the nodes are amd64. exec format error with mismatched architectures.
+- ❌ The binary is not executable. That gives permission denied.
+- ❌ The app has a config error. The binary never started.
+- ❌ The node is out of memory. OOM gives exit code 137, not exec format.
+
+**Fix.**
+
+- ✅ Build the image in CI for linux/amd64 or multi-arch and redeploy. Binaries match the nodes.
+- ❌ Add arm64 nodes for this service. Works but hides the hand-built image process.
+- ❌ chmod +x the binary. Permissions are not the issue.
+- ❌ Restart the pods. The same image fails again.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A hand-built image pushed from an arm64 laptop. | Images were built outside CI with no platform set. | Build images where they will be consistent, not on laptops. |
+
+**In plain words.** Computers have different processor families, mainly amd64 and arm64. A program built for one cannot run on the other. If you build an image on a new Mac and run it on an older style server, it fails right away.
+
+**Step by step.**
+
+1. A developer builds an image on an M-series Mac
+2. They push it to the registry to test quickly
+3. The cluster runs on amd64 nodes
+4. The container cannot start its binary
+5. CI rebuilds for linux/amd64
+
+**Key terms.** CPU architecture: The instruction set a processor runs, such as amd64 or arm64 Multi-arch image: One image tag with variants for several architectures
+
+**What you see.** Pods crash immediately with exec format error. The image was built on an Apple Silicon laptop and pushed by hand.
+
+**Why it happens.** The image contains arm64 binaries. The cluster nodes are amd64. The kernel cannot run binaries for another architecture.
+
+**How to confirm it.** docker manifest inspect or image inspect shows architecture arm64. Nodes report amd64.
+
+**Going deeper (advanced).** docker buildx build --platform linux/amd64,linux/arm64 produces a manifest list. QEMU emulation works but is slow for compile-heavy builds. Admission policies can require images to come from CI by checking signatures or provenance.
+
+**Fix now.** Build for linux/amd64, or multi-arch, in CI and redeploy.
+
+**Fix for good.** Only CI pushes images. Build multi-arch images with buildx when you run mixed node types.
+
+**Trade-offs.** Multi-arch builds take longer, especially with emulation. Native runners for each arch are faster.
+
+> **Say it in an interview.** exec format error is an architecture mismatch. I build in CI for the target platform, multi-arch if needed.
+
+<a id="latest-tag-moved"></a>
+### FROM node:latest moved and the build broke
+
+*Pipeline console.* GitHub Actions, fails at Docker build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.556 ##[group]Run docker build -t api:ci .
+  2 09:12:04.408 docker build -t api:ci .
+  3 09:12:04.753 shell: /usr/bin/bash -e {0}
+  4 09:12:05.378 ##[endgroup]
+  5 09:12:05.749 #2 [internal] load metadata for docker.io/library/node:latest
+  6 09:12:06.222 node:latest resolved to sha256:7b3e... (node 24.0.0, last green build used node 22.12.0)
+  7 09:12:06.868 #8 [4/6] RUN npm ci
+  8 09:12:06.919 #8 12.4 npm ERR! gyp ERR! stack Error: `make` failed with exit code: 2 (better-sqlite3 does not support Node 24 ABI)
+  9 09:12:07.095 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ node:latest moved to a new major and a native module does not support it yet. The base resolved to Node 24 while the last green build used 22.
+- ❌ The lockfile changed. The commit did not change dependencies.
+- ❌ make is missing. make ran and failed compiling for the new ABI.
+- ❌ Docker Hub is down. The base was pulled successfully.
+
+**Fix.**
+
+- ✅ Pin FROM node:22-bookworm-slim with a digest and update via a bot. Builds are reproducible and upgrades are reviewed.
+- ❌ Upgrade better-sqlite3 blindly. There may be no compatible release yet.
+- ❌ Retry the build. latest still points to 24.
+- ❌ Clear the Docker cache. Pulls the same new base.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A new major release of the base image. | The Dockerfile used a floating base tag that moved majors. | Every input to a build should be pinned. |
+
+**In plain words.** The latest tag means whatever is newest today. When a new big version comes out, your next build quietly uses it. If that version changed something your code relies on, the build breaks without you changing anything.
+
+**Step by step.**
+
+1. The Dockerfile starts with FROM node:latest
+2. Node releases a new major version
+3. latest now points to it
+4. The next build uses the new base
+5. A native module fails to compile
+
+**Key terms.** Base image: The image your Dockerfile starts from Digest pin: Referencing an image by its sha256 so it can never change
+
+**What you see.** Builds fail overnight with a syntax or dependency error inside the image. No commits changed the Dockerfile.
+
+**Why it happens.** FROM node:latest follows whatever version is newest. A new major release came out with breaking changes, so the same Dockerfile now builds on a different base.
+
+**How to confirm it.** The base image digest changed between the last green and first red build.
+
+**Going deeper (advanced).** Renovate and Dependabot update FROM lines with digests. Distro releases also move, for example bookworm to trixie, which changes system libraries. Rebuild regularly so security fixes arrive through reviewed updates.
+
+**Fix now.** Pin the base to the previous major version.
+
+**Fix for good.** Pin base images to a version and digest and update them through a bot.
+
+**Trade-offs.** Pinned bases need deliberate updates, including security patches.
+
+> **Say it in an interview.** latest is a moving target. I pin base images by version and digest and let a bot propose updates.
+
+<a id="apt-unpinned"></a>
+### apt-get install fails: package version not found
+
+*Pipeline console.* GitLab CI, fails at Docker build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.262 Running with gitlab-runner 17.5.2
+  2 09:12:03.811 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.535 section_start:docker_build
+  4 09:12:04.900 $ docker build -t worker:ci .
+  5 09:12:05.481 #6 [3/7] RUN apt-get update   CACHED
+  6 09:12:05.707 #7 [4/7] RUN apt-get install -y curl=7.88.1-10+deb12u5
+  7 09:12:05.772 #7 1.92 E: Failed to fetch http://deb.debian.org/debian/pool/main/c/curl/curl_7.88.1-10+deb12u5_amd64.deb  404  Not Found
+  8 09:12:06.271 #7 1.93 E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+  9 09:12:06.803 ERROR: Job failed: exit code 100
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ apt-get update is a stale cached layer and the pinned curl version was removed from the mirror. update is CACHED and the exact .deb returns 404.
+- ❌ The network is down. The mirror answered 404.
+- ❌ curl does not exist in Debian. The package exists with a newer version.
+- ❌ The base image is corrupted. Earlier steps ran fine.
+
+**Fix.**
+
+- ✅ Put apt-get update and install in one RUN and pin to the release or use a snapshot mirror. The index is fresh and the version exists.
+- ❌ Add --fix-missing. The file is still gone.
+- ❌ Disable the Docker cache forever. Slow builds and still a missing exact version.
+- ❌ Copy a .deb from a laptop. Unverified binaries in the image.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| The distro mirror dropped the pinned version after an update. | A stale cached package index combined with an exact pin. | Pin in a way that stays downloadable. |
+
+**In plain words.** apt is how Debian and Ubuntu install system software. It needs a fresh list of what is available. If the list is old, or you ask for a version the server no longer has, the install fails.
+
+**Step by step.**
+
+1. RUN apt-get update sits in its own layer
+2. The layer stays cached for weeks
+3. The mirror replaces curl with a patched version
+4. RUN apt-get install curl=old-version asks for the gone version
+5. The build fails with 404
+
+**Key terms.** apt: The Debian and Ubuntu package manager Package index: The list of available packages and versions
+
+**What you see.** docker build fails at apt-get install with Version not found or 404 for a .deb. It worked last month.
+
+**Why it happens.** The Dockerfile pins an apt package version that the mirror no longer serves after a point release. Or apt-get update ran in a cached layer and the package index is stale.
+
+**How to confirm it.** The apt error names the package and version. Check whether update and install are in the same RUN.
+
+**Going deeper (advanced).** Debian snapshot archives keep every historical version at a fixed date URL. Hadolint warns about separate update and install and about unpinned packages. Clean the apt lists in the same RUN to keep images small.
+
+**Fix now.** Combine update and install in one RUN and pin to a version that exists or the distro release.
+
+**Fix for good.** Rebuild base images regularly, use snapshot mirrors when you need exact package versions, and keep update and install together.
+
+**Trade-offs.** Exact apt pins break when mirrors drop versions. Unpinned installs drift. Snapshot mirrors give both stability and availability.
+
+> **Say it in an interview.** apt update and install belong in the same layer. For exact versions I use a snapshot mirror.
+
+<a id="secret-in-layer"></a>
+### A secret baked into an image layer
+
+*Pipeline console.* GitHub Actions, fails at Scan.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.499 ##[group]Run trivy image --scanners secret api:ci
+  2 09:12:03.767 trivy image --scanners secret api:ci
+  3 09:12:04.341 shell: /usr/bin/bash -e {0}
+  4 09:12:04.617 ##[endgroup]
+  5 09:12:04.683 layer sha256:3a91... created by: COPY .npmrc /root/.npmrc
+  6 09:12:05.390 layer sha256:b7c2... created by: RUN rm /root/.npmrc
+  7 09:12:05.668 CRITICAL: npm access token found in /root/.npmrc (layer sha256:3a91...)
+  8 09:12:06.556 1 secret found, failing because --exit-code 1
+  9 09:12:06.983 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The token was copied into an earlier layer and deleting it later does not remove it. The secret is in the COPY layer even though a later layer removes the file.
+- ❌ Trivy is giving a false positive. The layer really contains .npmrc with a token.
+- ❌ The token is expired so it does not matter. It may still be valid and anyone can read it.
+- ❌ The final stage is fine. This is a single-stage image.
+
+**Fix.**
+
+- ✅ Revoke the token and use a BuildKit secret mount for npm ci. The secret is never stored in a layer.
+- ❌ Squash the image. Old pushed layers already leaked, and squashing is easy to forget.
+- ❌ Pass the token as a build arg. Build args are stored in image history.
+- ❌ Ignore secrets in the scan. The leaked token stays in the image.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Copying .npmrc to install private packages. | A secret was written into an image layer. | Images are layered history. Anything written stays. |
+
+**In plain words.** An image is a stack of layers, like transparent sheets. Deleting a file in a higher sheet only hides it. The lower sheet still has it, and anyone with the image can peel back the layers and read your secret.
+
+**Step by step.**
+
+1. The Dockerfile copies .npmrc with a token
+2. npm ci installs private packages
+3. A later RUN deletes .npmrc
+4. The token stays in the earlier layer
+5. A scanner finds it in the pushed image
+
+**Key terms.** Image layer: One immutable slice of a container image Secret mount: A BuildKit feature that exposes a secret to one RUN without storing it
+
+**What you see.** An image scanner finds a private npm token in an image layer. The Dockerfile deletes .npmrc after install.
+
+**Why it happens.** Each RUN creates a layer. Copying .npmrc in one step and deleting it in a later step leaves the file in the earlier layer. Anyone who pulls the image can extract it.
+
+**How to confirm it.** Scan image layers for secrets. docker history shows the COPY of .npmrc.
+
+**Going deeper (advanced).** RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci keeps the token out of the image. Build args are also visible in history, so never pass secrets as ARG. Multi-stage builds help only if the secret never reaches the final stage.
+
+**Fix now.** Revoke the token, rebuild without it and delete the old image tags.
+
+**Fix for good.** Use BuildKit secret mounts so secrets are available during a RUN and never written to a layer.
+
+**Trade-offs.** Secret mounts need BuildKit and small Dockerfile changes. They are the only safe way.
+
+> **Say it in an interview.** Deleting a file in a later layer does not remove it from the image. I use build secret mounts.
+
+<a id="entrypoint-cmd-confusion"></a>
+### ENTRYPOINT and CMD combine into a broken command
+
+*Pipeline console.* GitHub Actions, fails at Scan.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.223 ##[group]Run docker run --rm api:ci
+  2 09:12:03.896 docker run --rm api:ci
+  3 09:12:04.216 shell: /usr/bin/bash -e {0}
+  4 09:12:04.678 ##[endgroup]
+  5 09:12:05.510 node:internal/modules/cjs/loader:1228
+  6 09:12:05.831   throw err;
+  7 09:12:06.251 Error: Cannot find module '/app/node'
+  8 09:12:06.685 docker inspect: Entrypoint=["node"] Cmd=["node","server.js"]
+  9 09:12:06.832 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ ENTRYPOINT is node and CMD also starts with node, so the container runs node node server.js. Inspect shows both and node tries to load a module named node.
+- ❌ server.js is missing. Node failed on a module called node first.
+- ❌ The base image lacks Node. Node ran and printed its loader error.
+- ❌ The working directory is wrong. The path shows /app, which is correct.
+
+**Fix.**
+
+- ✅ Set ENTRYPOINT node with CMD server.js, or use only CMD node server.js. The container runs the right command.
+- ❌ Add a file called node to the image. Nonsense workaround.
+- ❌ Override the command in Kubernetes. Every consumer needs the override.
+- ❌ Use a shell form ENTRYPOINT. Breaks signal handling and still duplicates.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Changing the base image which set its own ENTRYPOINT. | The Dockerfile did not account for how ENTRYPOINT and CMD combine. | Know exactly what command your container runs. |
+
+**In plain words.** A Dockerfile can say what program to run in two places. ENTRYPOINT is the program, CMD is its default arguments. If you put the program in both, it ends up being run with itself as an argument.
+
+**Step by step.**
+
+1. The Dockerfile sets ENTRYPOINT node
+2. It also sets CMD node server.js
+3. The container runs node node server.js
+4. Node tries to load a file called node
+5. The container exits with an error
+
+**Key terms.** ENTRYPOINT: The executable a container always runs CMD: Default arguments, or the command if no ENTRYPOINT
+
+**What you see.** The container exits at once with an error like unknown command node node server.js.
+
+**Why it happens.** When both ENTRYPOINT and CMD are set, CMD becomes arguments to ENTRYPOINT. Setting ENTRYPOINT node and CMD node server.js runs node node server.js.
+
+**How to confirm it.** docker inspect shows the combined Entrypoint and Cmd. The process arguments are duplicated.
+
+**Going deeper (advanced).** Exec form with JSON arrays avoids a shell wrapper and passes signals correctly. Kubernetes command overrides ENTRYPOINT and args overrides CMD, which surprises people reading manifests. In a review, ask how the pipeline would have caught this earlier, and add that check.
+
+**Fix now.** Use ENTRYPOINT for the executable and CMD for default arguments, or only CMD.
+
+**Fix for good.** Smoke test every image in CI by running it and checking that the expected process starts.
+
+**Trade-offs.** ENTRYPOINT makes the image behave like a binary. CMD alone is easier to override.
+
+> **Say it in an interview.** CMD is appended to ENTRYPOINT. I keep the executable in one and arguments in the other, and run the image in CI.
+
+<a id="pid1-signals"></a>
+### Container ignores SIGTERM and gets killed after 30 seconds
+
+*Pipeline console.* GitLab CI, fails at Smoke tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.244 Running with gitlab-runner 17.5.2
+  2 09:12:03.864 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.431 section_start:smoke_tests
+  4 09:12:04.493 $ rollout-check --during-deploy
+  5 09:12:04.543 pod api-7c9d terminating: grace period 30s
+  6 09:12:05.047 pod api-7c9d: still running after SIGTERM, killed at 30s (exit 137)
+  7 09:12:05.515 smoke during rollout: 42 of 600 requests failed with connection reset
+  8 09:12:05.822 ps in container: PID 1 /bin/sh -c npm start, PID 7 npm, PID 19 node server.js
+  9 09:12:06.311 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The app runs under sh as PID 1 and never receives SIGTERM, so it is killed with requests in flight. PID 1 is sh and pods are killed at the grace period.
+- ❌ The readiness probe is too slow. The failures are at termination, not startup.
+- ❌ The grace period is too short. The app never started shutting down at all.
+- ❌ The load balancer is broken. Resets happen when pods are killed.
+
+**Fix.**
+
+- ✅ Use exec form CMD node server.js or tini, handle SIGTERM and add a short preStop sleep. The app drains connections and exits cleanly.
+- ❌ Raise the grace period to 120 seconds. Still killed, just later.
+- ❌ Set the restart policy to Always. It already is and does not affect shutdown.
+- ❌ Deploy only at night. Fewer users see the errors, they still happen.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Every rolling update. | The app was not PID 1 and did not receive termination signals. | Graceful shutdown starts with receiving the signal. |
+
+**In plain words.** When Kubernetes wants a container to stop, it politely sends a stop signal, then waits, then forces it. If your app is wrapped by a shell that does not pass the signal on, the app never hears the polite request and gets forced off mid-request.
+
+**Step by step.**
+
+1. The Dockerfile uses CMD npm start in shell form
+2. sh becomes PID 1 and npm and node are children
+3. Kubernetes sends SIGTERM during a rollout
+4. The app never receives it and keeps serving
+5. After 30 seconds it is killed with requests in flight
+
+**Key terms.** PID 1: The first process in a container, which receives signals SIGTERM: The polite stop signal sent before a forced kill
+
+**What you see.** Every deploy causes some failed requests. Pods take exactly 30 seconds to stop and are then killed.
+
+**Why it happens.** The app runs under a shell as PID 1, through the shell form of CMD. The shell does not forward SIGTERM to the app, so it never shuts down gracefully and is killed at the grace period.
+
+**How to confirm it.** Terminating pods take the full grace period. ps inside the container shows sh as PID 1.
+
+**Going deeper (advanced).** npm also does not forward signals reliably, so run node directly. tini or docker run --init forwards signals and reaps zombies. Pair it with a preStop sleep so the load balancer removes the pod before the app stops accepting connections.
+
+**Fix now.** Use exec form CMD so the app is PID 1, or add a minimal init.
+
+**Fix for good.** Handle SIGTERM in the app, drain connections and add a preStop delay so endpoints update first.
+
+**Trade-offs.** An init process adds a tiny binary. It also reaps zombie processes.
+
+> **Say it in an interview.** PID 1 gets the signals. With shell form CMD the app never hears SIGTERM. I use exec form or tini and handle shutdown.
+
+<a id="scan-blocks-critical-cve"></a>
+### Image scan blocks the release on a critical CVE
+
+*Pipeline console.* GitHub Actions, fails at Scan.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.759 ##[group]Run trivy image --severity CRITICAL --exit-code 1 api:ci
+  2 09:12:04.000 trivy image --severity CRITICAL --exit-code 1 api:ci
+  3 09:12:04.560 shell: /usr/bin/bash -e {0}
+  4 09:12:04.919 ##[endgroup]
+  5 09:12:05.611 api:ci (debian 12.7)
+  6 09:12:06.242 Total: 1 (CRITICAL: 1)
+  7 09:12:06.932 │ libssl3 │ CVE-2026-0001 │ CRITICAL │ 3.0.14-1~deb12u2 │ 3.0.15-1~deb12u1 │ openssl: remote code execution in ...
+  8 09:12:07.248 base: node:22-bookworm-slim@sha256:11ab... built 2025-11-03
+  9 09:12:08.110 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The two-month-old base image has a critical libssl CVE with a fixed version available. The report shows installed and fixed versions and an old base.
+- ❌ The app code has a vulnerability. The finding is in a system library.
+- ❌ Trivy database is outdated. It found a recent CVE, so it is current.
+- ❌ The scanner is too strict. A critical with a fix is exactly what it should block.
+
+**Fix.**
+
+- ✅ Rebuild on the current patched base and schedule regular base rebuilds. The CVE is gone and future ones are patched faster.
+- ❌ Add the CVE to the ignore list with no expiry. A fixable critical stays forever.
+- ❌ Remove the scan step. Every future vulnerability ships.
+- ❌ Lower the gate to HIGH only. The critical still ships.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A new critical CVE published for a base image library. | The base image was stale and not rebuilt automatically. | Patching is easiest when rebuilding is routine. |
+
+**In plain words.** Security scanners check images for known holes. Many pipelines stop if they find a critical one. Often the fix is already available in a newer base image, and you only need to rebuild on it.
+
+**Step by step.**
+
+1. A critical CVE is published in OpenSSL
+2. The base image used by the app is two months old
+3. The scan gate finds it and fails
+4. A patched base exists upstream
+5. The team rebuilds and the scan passes
+
+**Key terms.** CVE: A public identifier for a known vulnerability Scan gate: A pipeline step that fails on findings above a severity
+
+**What you see.** The pipeline fails at scan with one critical vulnerability in the base image. The fix needs to ship today.
+
+**Why it happens.** The scan gate fails on critical findings. The base image has a critical CVE in a system library that has a fixed version upstream. The base was not rebuilt recently.
+
+**How to confirm it.** The scan report names the package, installed version and fixed version.
+
+**Going deeper (advanced).** Ignore files should list a CVE, a reason and an expiry date. Distinguish fixable from unfixable findings and gate mainly on fixable ones. VEX statements can mark findings that do not affect you. In a review, ask how the pipeline would have caught this earlier, and add that check.
+
+**Fix now.** Rebuild on the patched base image tag.
+
+**Fix for good.** Rebuild images on a schedule and on base updates. Keep a documented, time-limited exception process for findings with no fix or no exposure.
+
+**Trade-offs.** Strict gates can block urgent fixes. A reviewed exception with expiry is better than turning the gate off.
+
+> **Say it in an interview.** When a scan blocks on a CVE with a fix available, I rebuild on the patched base. Exceptions are time-limited and reviewed.
+
+<a id="image-tag-mutation"></a>
+### Someone re-pushed the same tag with different code
+
+*Delivery metrics.* Failure: A tag is overwritten, so pods run different code under one name. Fix: Deploy by immutable digest and make tags immutable.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A rebuild pushed with an existing tag. | Deploys referenced mutable tags and the registry allowed overwrites. | If a name can point to different content, it is not a version. |
+
+**In plain words.** An image tag like v1.2 is a sticky note on an image. You can peel it off and stick it on a different image. If you deploy by sticky note, you do not really know which image you will get. A digest is a fingerprint of the image itself and can never point to anything else.
+
+**Step by step.**
+
+1. CI builds an image and tags it v1.2.
+2. Staging tests v1.2 and it passes.
+3. A developer rebuilds with a small change and pushes v1.2 again.
+4. New prod pods pull the new image, old pods keep the old one.
+5. Users see inconsistent behaviour across pods.
+6. Rolling back to v1.1 works but v1.2 can never be reproduced.
+7. The team switches to digests and immutable tags.
+
+**Key terms.** Tag: A human-readable label on an image that can be moved. Digest: A sha256 hash that identifies exact image content. Immutable tag: A registry setting that blocks overwriting a tag.
+
+**What you see.** Two pods with the same image tag behave differently. A rollback to the previous tag does not bring back the old behaviour. Staging tested one image and prod runs another.
+
+**Why it happens.** A tag is a label that can be moved to a different image. If someone pushes a new build with an existing tag, nodes that pull later get the new image and nodes with a cached copy keep the old one. Rollback by tag is meaningless because the tag no longer points at the old bits.
+
+**How to confirm it.** Compare image digests across pods of the same deployment. Check registry history for the tag. A difference in digest with the same tag confirms it.
+
+**Going deeper (advanced).** Kubernetes pull policy interacts with this. IfNotPresent keeps a cached old image under the same tag, Always pulls the new one, so a fleet can run a mix. Admission policies can require digests. GitOps tools can resolve tags to digests and commit the digest. Signing also binds to the digest, which is one more reason to use it.
+
+**Fix now.** Find the digest of the last good image and deploy it by digest.
+
+**Fix for good.** Reference images by digest in manifests. Turn on immutable tags in the registry. Use unique tags per build, such as the commit SHA. Never reuse tags like latest for deploys.
+
+**Trade-offs.** Digests are unreadable for humans. Keep a readable tag for people and the digest for machines, and record both.
+
+> **Say it in an interview.** A tag is a pointer, a digest is the content. I deploy by digest, make tags immutable and use one tag per build so what we test is what we run.
+
+<a id="registry-outage"></a>
+### The container registry is down and nothing can deploy
+
+*Delivery metrics.* Failure: The external registry is unreachable. Fix: Pull through a regional mirror you run.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| An outage at the registry provider. | A single registry with no mirror sat in the path of every build and every pod start. | List what a deploy needs to work. Every item is a dependency you must plan for. |
+
+**In plain words.** A container registry is the warehouse where finished images are stored. Builds put images there, and servers fetch them before they run. If the warehouse closes, nothing can be put in or taken out. Keeping a second warehouse close by keeps work moving.
+
+**Step by step.**
+
+1. All pipelines push to and pull from one external registry.
+2. The registry has an outage.
+3. Builds fail when they pull base images.
+4. Deploys fail when new pods try to pull.
+5. An urgent fix waits with nowhere to go.
+6. The team adds a regional mirror and a pull-through cache.
+
+**Key terms.** Container registry: A server that stores and serves container images. Pull-through cache: A registry that fetches from upstream and keeps a copy. ImagePullBackOff: A Kubernetes state where a pod keeps failing to pull its image.
+
+**What you see.** Every pipeline fails at push or pull. New pods are stuck in ImagePullBackOff. An urgent fix is ready but cannot ship.
+
+**Why it happens.** If the registry is the only place images live, its outage stops builds, deploys and scale-out at the same time. Many teams depend on a public registry for base images too, so even builds of internal code fail.
+
+**How to confirm it.** Pull and push errors across all pipelines. Provider status page. Pod events showing pull failures on new nodes.
+
+**Going deeper (advanced).** Registry replication across regions helps with regional outages but not with an account or provider outage. Some teams keep a secondary registry with a different provider for the most critical images. Node images with pre-pulled images make autoscaling independent of the registry. Containerd and similar runtimes support mirror configuration so clusters fall back automatically.
+
+**Fix now.** Switch pipelines and clusters to a mirror if you have one. Build from cached base images. Avoid draining nodes that already hold the images you need.
+
+**Fix for good.** Mirror base images and your own images to a registry in each region you run in. Use pull-through caches. Pre-pull critical images onto node images. Test a registry outage in a game day.
+
+**Trade-offs.** Mirrors cost storage and need syncing. They can serve stale images if the sync stops, so monitor the sync.
+
+> **Say it in an interview.** The registry is a tier-0 dependency of delivery and of scale-out. I mirror per region, pull through a cache and test the outage.
+
+<a id="registry-rate-limit"></a>
+### Public registry rate limits throttle CI
+
+*Delivery metrics.* Failure: Anonymous pulls from a public registry hit the rate limit. Fix: Authenticate and pull through your own cache.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Busy CI hours exceed the anonymous pull allowance. | CI depended on anonymous pulls from a rate-limited public service. | Free external services come with limits. Find them before they find you. |
+
+**In plain words.** Public image stores allow only so many downloads per hour from one address without an account. Your CI machines often share one address, so together they hit the limit fast. After that, downloads fail until the limit resets.
+
+**Step by step.**
+
+1. Many CI jobs pull the same public base image.
+2. All runners share one outbound IP address.
+3. The registry counts all pulls against that address.
+4. The limit is reached in the busiest hour.
+5. Builds fail with too many requests errors.
+6. Reruns make it worse, and the team adds a pull-through cache.
+
+**Key terms.** Rate limit: A cap on how many requests a client can make in a time window. HTTP 429: The status code for too many requests. NAT: Network address translation, which makes many machines share one public address.
+
+**What you see.** Builds fail at random with 'too many requests' while pulling base images. It is worse at busy times. All runners share one outbound address.
+
+**Why it happens.** Public registries limit anonymous pulls per address. CI runners behind one NAT share one address, so the team uses the whole allowance quickly. Each failed pull fails a job, and reruns use even more of the allowance.
+
+**How to confirm it.** HTTP 429 errors in pull logs. Failures that cluster at busy hours. Registry headers that show remaining allowance.
+
+**Going deeper (advanced).** The fix also removes a hidden variability: base images pulled by tag can change between jobs. Pulling by digest through a cache makes builds both faster and more reproducible. For Kubernetes nodes, the same limits apply to image pulls during scale-out, which can turn a CI annoyance into a production capacity problem.
+
+**Fix now.** Authenticate pulls with an account that has a higher limit. Cache base images on runners.
+
+**Fix for good.** Pull public images through your own caching registry. Mirror the base images you use. Pin base images by digest so cache hits are reliable.
+
+**Trade-offs.** A cache adds a component to run. It also gives you a place to scan and approve images, which is a bonus.
+
+> **Say it in an interview.** Shared NAT plus anonymous pulls means you share one small allowance. I authenticate and pull through a cache so public limits do not decide my deploy speed.
+
+<a id="image-bloat"></a>
+### Bloated images slow every build and every pod start
+
+*Delivery metrics.* Failure: Images carry compilers, caches and test data. Fix: Multi-stage builds and slim base images.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Features and tools added to the image over time. | No size budget and a single-stage build that ships build tools to production. | Ship only what runs. Everything else is cost and attack surface. |
+
+**In plain words.** An image should hold only what your app needs to run. Often it also holds the tools used to build it, test files and caches. That makes it many times bigger. Bigger images take longer to upload and download, so builds and deploys are slower.
+
+**Step by step.**
+
+1. The Dockerfile installs build tools and compiles the app.
+2. Everything stays in the final image.
+3. Image size grows past several gigabytes.
+4. CI spends minutes pushing layers.
+5. New nodes spend minutes pulling before pods start.
+6. The team moves to a multi-stage build with a slim base.
+
+**Key terms.** Layer: One step of an image build, stored and transferred separately. Multi-stage build: A build that uses one stage to compile and copies only the result into a small final stage. dockerignore: A file that keeps local files out of the build context.
+
+**What you see.** Images are several gigabytes. Push and pull take minutes. Deploys and autoscaling are slow and the registry bill keeps growing.
+
+**Why it happens.** A single-stage build keeps the compiler, package caches, test files and build tools in the final image. Every layer must be pushed by CI and pulled by every node. Pipeline time and pod start time grow with image size.
+
+**How to confirm it.** Image size by layer with registry or image tooling. Time spent in push and pull steps. Pod start time on fresh nodes.
+
+**Going deeper (advanced).** Layer ordering matters for caching. Copy the dependency manifest and install dependencies before copying source code, so code changes do not invalidate the dependency layer. Lazy-loading image formats and image streaming can start containers before the full image arrives. Smaller images also have fewer packages to scan and patch.
+
+**Fix now.** Clean package caches in the same layer that creates them. Add a dockerignore file.
+
+**Fix for good.** Use multi-stage builds so only runtime files reach the final image. Use slim or distroless bases. Order layers so dependencies cache well. Set a size budget checked in CI.
+
+**Trade-offs.** Very minimal images have no shell for debugging. Use ephemeral debug containers instead of shipping tools in every image.
+
+> **Say it in an interview.** Image size is paid on every push and every pull. I use multi-stage builds, slim bases and a size budget, and debug with ephemeral containers.
+
+<a id="rebuild-per-environment"></a>
+### Prod runs a different build from the one staging tested
+
+*Delivery metrics.* Failure: Each environment rebuilds the app from source. Fix: Build once and promote the same artifact.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A dependency or base image changes between the staging and prod builds. | The pipeline rebuilt per environment, so tests validated a different artifact. | Test the thing you ship, not a copy of it. |
+
+**In plain words.** Imagine baking a cake, having a friend taste it, and then baking a new one for the party. The new cake might come out different. Building software again for production is the same. The safe way is to ship the very same build that was tested.
+
+**Step by step.**
+
+1. The pipeline builds the app for staging and runs tests.
+2. Tests pass and the team approves the release.
+3. The prod job builds the app again from the same commit.
+4. A dependency has a new version since the staging build.
+5. The prod build behaves differently and fails.
+6. The team switches to promoting one artifact by digest.
+
+**Key terms.** Promotion: Moving the same artifact from one environment to the next. Artifact: The built output of the pipeline, such as an image or package. Configuration injection: Supplying environment-specific settings at deploy time.
+
+**What you see.** Staging passed. The prod deploy of the same commit fails. The difference turns out to be a dependency version resolved at build time.
+
+**Why it happens.** If the pipeline builds again for each environment, the prod artifact is not the one you tested. Floating dependencies, a new base image or a different build flag make the two builds differ. Testing in staging then proves nothing about prod.
+
+**How to confirm it.** Compare artifact digests between staging and prod for the same commit. If they differ, you rebuild per environment.
+
+**Going deeper (advanced).** The twelve-factor app pattern of config in the environment makes promotion natural. Compiled-in feature flags or environment names break promotion. Record provenance at each promotion so audits can trace a prod digest back to its tests. Promotion can also be a registry operation, copying a digest to a prod repository with tighter access.
+
+**Fix now.** Deploy the exact staging artifact to prod by digest.
+
+**Fix for good.** Build once per commit. Promote the same artifact through environments by changing only configuration. Record the digest at each stage.
+
+**Trade-offs.** Promotion needs environment-specific config to live outside the artifact. That is good design anyway, but it can take refactoring.
+
+> **Say it in an interview.** Build once, promote many. The artifact that passed staging is the one that goes to prod, identified by digest, with config injected per environment.
+
+<a id="registry-cleanup-in-use"></a>
+### A cleanup job deletes images that are still running
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A retention policy run. | Cleanup rules based on age alone, with no link to what is running. | Delete based on use, not on age. |
+
+**In plain words.** Registries fill up, so teams set rules to delete old images. But old does not mean unused. A quiet service might still run an image from last year. If the rule deletes it, the next time that service needs a new copy, there is nothing to download.
+
+**Step by step.**
+
+1. Storage costs grow and the team adds a retention rule.
+2. The rule keeps only images from the last thirty days.
+3. A stable service has not deployed for two months.
+4. The rule deletes its running image.
+5. A node fails and the pod moves to a new node.
+6. The new node cannot pull the image and the pod fails to start.
+
+**Key terms.** Retention policy: Rules for how long to keep data. Manifest unknown: The error a registry returns for a missing image. Dry run: Running a change in report-only mode to see what it would do.
+
+**What you see.** Pods on new nodes fail to start with 'manifest unknown'. Existing pods are fine. A retention policy ran the night before.
+
+**Why it happens.** Retention rules often delete images older than some number of days or keep only the last few tags. A stable service that has not deployed in a while is still running an old image. When it scales or reschedules, the image is gone.
+
+**How to confirm it.** Pull errors that say the manifest is not found. Registry audit logs showing deletions. Running image digests that no longer exist in the registry.
+
+**Going deeper (advanced).** Some registries support rules that keep images pulled recently, which is a useful proxy for in use. A better source of truth is the cluster inventory plus the GitOps repository. Tools can export all running digests to a keep list that the cleanup job reads. Also protect images needed for rollback, not just the current one.
+
+**Fix now.** Rebuild and push the image, or restore it from a mirror, then redeploy by digest.
+
+**Fix for good.** Make retention aware of what is deployed. Never delete digests referenced by running workloads or GitOps manifests. Keep a grace period and a dry run report.
+
+**Trade-offs.** Smarter retention keeps more images and costs more storage. It is much cheaper than an outage.
+
+> **Say it in an interview.** Retention must know what is in use. I exclude digests referenced by clusters and manifests and always run cleanup in report mode first.
+
+---
+
+## Kubernetes deploy errors
+
+<a id="imagepullbackoff-tag"></a>
+### ImagePullBackOff: the tag does not exist
+
+*Pipeline console.* GitHub Actions, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.651 ##[group]Run kubectl rollout status deploy/orders -n staging --timeout=120s
+  2 09:12:04.254 kubectl rollout status deploy/orders -n staging --timeout=120s
+  3 09:12:05.051 shell: /usr/bin/bash -e {0}
+  4 09:12:05.296 ##[endgroup]
+  5 09:12:06.170 error: deployment "orders" exceeded its progress deadline
+  6 09:12:06.348 kubectl describe pod orders-5f9c
+  7 09:12:06.664 Warning  Failed   Failed to pull image "registry.example.com/orders:4c1e9a2": manifest unknown
+  8 09:12:06.836 Warning  BackOff  Back-off pulling image "registry.example.com/orders:4c1e9a2"
+  9 09:12:07.743 build job pushed: registry.example.com/orders:sha-4c1e9a2
+ 10 09:12:08.600 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The deploy uses tag 4c1e9a2 but the build pushed sha-4c1e9a2. manifest unknown for a tag that differs from the pushed one.
+- ❌ Registry credentials expired. That gives unauthorized, not manifest unknown.
+- ❌ The node has no disk. Disk issues show as different events.
+- ❌ The image is too big. Size does not cause manifest unknown.
+
+**Fix.**
+
+- ✅ Pass the pushed digest from the build job to the deploy job. The deploy references an image that exists.
+- ❌ Push the image again by hand with the short tag. Fixes once and the mismatch returns.
+- ❌ Set imagePullPolicy Never. Nodes do not have the image.
+- ❌ Delete the pods. New pods pull the same missing tag.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A tag format change in the build job. | The deploy referenced a computed tag instead of the pushed artifact. | Deploy what you pushed, by reference, not by guess. |
+
+**In plain words.** Kubernetes downloads the image named in your deploy file. If the name or version does not exist in the registry, it keeps trying and backing off. Your new pods never start.
+
+**Step by step.**
+
+1. The build job pushes tags like sha-abc1234
+2. The deploy job writes tags like abc1234
+3. The registry has no tag abc1234
+4. Pods fail to pull with manifest unknown
+5. The team passes the pushed digest to the deploy job
+
+**Key terms.** ImagePullBackOff: A pod state where Kubernetes failed to pull the image and is waiting to retry manifest unknown: The registry has no image for that tag
+
+**What you see.** New pods are stuck in ImagePullBackOff after a deploy. Old pods keep running.
+
+**Why it happens.** The manifest references an image tag that was never pushed, because the push step failed or the tag format in the manifest differs from what CI pushes.
+
+**How to confirm it.** kubectl describe pod shows manifest unknown or not found. List tags in the registry.
+
+**Going deeper (advanced).** Pull errors have different causes: manifest unknown is a missing tag, unauthorized is credentials, and timeouts are network or registry health. Read the exact event message before acting. In a review, ask how the pipeline would have caught this earlier, and add that check.
+
+**Fix now.** Point the deployment at an existing tag or push the missing one.
+
+**Fix for good.** Deploy by digest produced by the build job, and make the deploy depend on a successful push.
+
+**Trade-offs.** Digests are less readable. Record the tag alongside.
+
+> **Say it in an interview.** ImagePullBackOff with manifest unknown means the tag is not there. I deploy the digest that the build actually pushed.
+
+<a id="imagepullbackoff-auth"></a>
+### ImagePullBackOff: unauthorized from a private registry
+
+*Pipeline console.* GitLab CI, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.417 Running with gitlab-runner 17.5.2
+  2 09:12:03.464 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:03.880 section_start:deploy_staging
+  4 09:12:04.735 $ helm upgrade --install billing ./chart -n billing --wait
+  5 09:12:04.912 Error: UPGRADE FAILED: context deadline exceeded
+  6 09:12:05.466 kubectl get events -n billing
+  7 09:12:06.256 Warning  Failed  pod/billing-7d4  Failed to pull image "registry.example.com/billing:1.4.2": unauthorized: authentication required
+  8 09:12:06.564 kubectl get secret -n billing | grep regcred  -> (none)
+  9 09:12:06.736 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The new billing namespace has no registry pull secret. unauthorized and no regcred in the namespace.
+- ❌ The image tag is wrong. A missing tag gives manifest unknown.
+- ❌ Helm timed out because the chart is broken. It timed out waiting for pods that cannot pull.
+- ❌ The registry is down. It answered with an auth challenge.
+
+**Fix.**
+
+- ✅ Create the pull secret through the namespace template and reference it from the service account. Pods can pull and new namespaces get it automatically.
+- ❌ Make the registry public. Exposes all private images.
+- ❌ Increase the helm timeout. Pods still cannot pull.
+- ❌ Build the image on the node. Not how clusters work.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Deploying to a newly created namespace. | Registry credentials were set up by hand per namespace. | New environments need the same plumbing as old ones, by code. |
+
+**In plain words.** A private registry needs a password to download images. Kubernetes keeps that password per namespace. A brand new namespace has none, so pods there are told unauthorized.
+
+**Step by step.**
+
+1. A team creates a namespace for a new service
+2. The pull secret exists only in older namespaces
+3. Pods try to pull the private image
+4. The registry returns 401
+5. The team adds the secret through the namespace template
+
+**Key terms.** imagePullSecrets: Credentials a pod or service account uses to pull images Namespace: A Kubernetes boundary for names, policy and secrets
+
+**What you see.** Pods in a new namespace fail with ImagePullBackOff and 401 unauthorized. The same image runs in other namespaces.
+
+**Why it happens.** The image pull secret exists in the old namespaces but not in the new one, and the service account does not reference it.
+
+**How to confirm it.** Events show unauthorized. kubectl get secret in the namespace lacks the pull secret.
+
+**Going deeper (advanced).** Cloud registries often support node IAM roles or workload identity so no pull secret is needed. External Secrets or a namespace controller can replicate pull secrets safely. Check the service account, not only the pod spec.
+
+**Fix now.** Create the pull secret in the namespace and reference it from the service account.
+
+**Fix for good.** Manage pull secrets with the namespace template, or use node-level registry credentials or workload identity.
+
+**Trade-offs.** Copying secrets to every namespace spreads them. Node-level auth or cloud identity is cleaner.
+
+> **Say it in an interview.** Unauthorized pulls in one namespace mean that namespace lacks credentials. I template pull secrets with namespaces or use node identity.
+
+<a id="crashloop-missing-env"></a>
+### CrashLoopBackOff after deploy: missing environment variable
+
+*Pipeline console.* GitHub Actions, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.707 ##[group]Run kubectl rollout status deploy/payments -n staging --timeout=180s
+  2 09:12:04.208 kubectl rollout status deploy/payments -n staging --timeout=180s
+  3 09:12:04.936 shell: /usr/bin/bash -e {0}
+  4 09:12:05.464 ##[endgroup]
+  5 09:12:05.826 Waiting for deployment "payments" rollout to finish: 1 out of 3 new replicas have been updated...
+  6 09:12:06.447 payments-6b7f 0/1 CrashLoopBackOff (restarts: 5)
+  7 09:12:06.590 kubectl logs payments-6b7f --previous
+  8 09:12:06.850 Error: missing required environment variable PAYMENT_WEBHOOK_SECRET
+  9 09:12:07.730     at loadConfig (/app/dist/config.js:14:11)
+ 10 09:12:08.591 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The new version requires PAYMENT_WEBHOOK_SECRET and the manifest does not set it. The previous container log names the missing variable.
+- ❌ The pod is out of memory. OOM shows OOMKilled, not a config error.
+- ❌ The readiness probe is wrong. The process exits before any probe.
+- ❌ The image is missing. The container started and logged an error.
+
+**Fix.**
+
+- ✅ Add PAYMENT_WEBHOOK_SECRET from a Secret to the deployment in the same change as the code. Pods start with their config.
+- ❌ Increase restart backoff. It still crashes.
+- ❌ Delete the pods. Replacements crash the same way.
+- ❌ Make the app ignore the missing secret. Webhooks would be accepted unverified.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A code change that added a required setting. | Code and its configuration were changed in different places at different times. | Code and the config it needs should move together. |
+
+**In plain words.** CrashLoopBackOff means the container starts, crashes, and Kubernetes keeps restarting it with longer waits. The app's own logs, from the last crash, almost always say why.
+
+**Step by step.**
+
+1. A release adds a required PAYMENT_WEBHOOK_SECRET
+2. The manifest is not updated
+3. New pods exit at startup
+4. Kubernetes restarts them with backoff
+5. The rollout stalls while old pods still serve
+
+**Key terms.** CrashLoopBackOff: A pod state where a container keeps crashing and restarting kubectl logs --previous: Shows logs from the last crashed container
+
+**What you see.** The new version crash loops with restarts climbing. The previous version runs fine.
+
+**Why it happens.** The new version requires a new environment variable, but the deployment manifest was not updated. The app exits at startup.
+
+**How to confirm it.** kubectl logs --previous shows the startup error naming the variable.
+
+**Going deeper (advanced).** Use maxUnavailable 0 and readiness so a crashing release never removes old pods. Config in the same Helm chart or kustomize overlay as the image tag keeps them in sync. Startup validation that lists every missing variable saves several deploy cycles.
+
+**Fix now.** Roll back, then add the variable to the manifest and redeploy.
+
+**Fix for good.** Ship config changes in the same pull request as code that needs them. Validate config at startup with a clear message. Use a rollout with health gates.
+
+**Trade-offs.** Defaults for new variables make rollouts smoother but can hide misconfiguration.
+
+> **Say it in an interview.** CrashLoopBackOff is a symptom. kubectl logs --previous shows the cause, here a missing variable that should ship with the code.
+
+<a id="readiness-probe-failing"></a>
+### Rollout stuck: readiness probe fails on the new version
+
+*Pipeline console.* Jenkins, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.770 [Pipeline] stage
+  2 09:12:04.395 [Pipeline] { (Deploy staging)
+  3 09:12:05.299 [Pipeline] sh
+  4 09:12:05.423 + kubectl rollout status deploy/catalog -n staging --timeout=300s
+  5 09:12:06.059 error: deployment "catalog" exceeded its progress deadline
+  6 09:12:06.803 catalog-84d6 0/1 Running
+  7 09:12:07.599 Warning  Unhealthy  Readiness probe failed: HTTP probe failed with statuscode: 404
+  8 09:12:08.127 probe: httpGet path=/healthz port=8080
+  9 09:12:08.338 app routes in this release: GET /health, GET /metrics
+ 10 09:12:08.589 [Pipeline] }
+ 11 09:12:09.125 ERROR: script returned exit code 1
+ 12 09:12:10.020 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The readiness probe calls /healthz but the new version serves /health. The probe gets 404 and the app routes show /health.
+- ❌ The app is crashing. The pod is Running.
+- ❌ The service selector is wrong. Readiness is checked before services matter.
+- ❌ The node is overloaded. A 404 is an app answer, not overload.
+
+**Fix.**
+
+- ✅ Point the readiness probe at /health in the same change as the route. Pods become Ready and the rollout completes.
+- ❌ Remove the readiness probe. Traffic reaches pods before they can serve.
+- ❌ Raise progressDeadlineSeconds. The probe still gets 404.
+- ❌ Change the probe to a TCP check. Hides real readiness.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Renaming the health endpoint. | The probe and the app disagreed on the health path. | Probes are part of the app's contract. Change them together. |
+
+**In plain words.** Kubernetes checks a readiness URL before sending traffic to a pod. If that URL returns an error, the pod never becomes ready. A rollout waits for ready pods, so it gets stuck.
+
+**Step by step.**
+
+1. A refactor renames /healthz to /health
+2. The deployment probe still calls /healthz
+3. New pods get 404 from the probe
+4. They never become Ready
+5. The rollout exceeds its progress deadline
+
+**Key terms.** Readiness probe: A check that decides if a pod receives traffic progressDeadlineSeconds: How long a rollout may make no progress before it is marked failed
+
+**What you see.** New pods are Running but 0/1 Ready. The rollout waits and then hits its deadline.
+
+**Why it happens.** The new version moved the health endpoint from /healthz to /health. The readiness probe still calls the old path and gets 404.
+
+**How to confirm it.** Events show Readiness probe failed with HTTP status 404. Curl the path in the pod.
+
+**Going deeper (advanced).** Probe failures also come from wrong ports, slow startup without a startup probe, or probes that check downstream dependencies. With maxUnavailable 0 the old pods keep serving, which is what you want. In a review, ask how the pipeline would have caught this earlier, and add that check.
+
+**Fix now.** Update the probe path or restore the old endpoint.
+
+**Fix for good.** Keep probe paths stable or change them in the same change as the manifest. Test the rendered manifest against the image in CI.
+
+**Trade-offs.** Very strict probes delay rollouts. Very loose probes send traffic to broken pods.
+
+> **Say it in an interview.** Running but not ready means the probe is failing. I read the probe event, usually a path, port or timeout mismatch.
+
+<a id="pending-unschedulable"></a>
+### Pods stay Pending: requests too large to schedule
+
+*Pipeline console.* GitHub Actions, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.649 ##[group]Run kubectl rollout status deploy/search -n staging --timeout=180s
+  2 09:12:04.370 kubectl rollout status deploy/search -n staging --timeout=180s
+  3 09:12:04.954 shell: /usr/bin/bash -e {0}
+  4 09:12:05.281 ##[endgroup]
+  5 09:12:05.579 search-5c8f 0/1 Pending
+  6 09:12:05.648 Warning  FailedScheduling  0/6 nodes are available: 6 Insufficient cpu. preemption: 0/6 nodes are available: 6 No preemption victims found for incoming pod.
+  7 09:12:06.245 requests: cpu=16, memory=48Gi   node allocatable: cpu=7910m, memory=29Gi
+  8 09:12:06.617 error: timed out waiting for the condition
+  9 09:12:07.476 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The pod requests 16 CPUs while nodes have about 8 allocatable. FailedScheduling says Insufficient cpu on all nodes.
+- ❌ The image cannot be pulled. The pod was never scheduled to a node.
+- ❌ The namespace quota is full. Quota errors appear at creation, not as scheduling failures.
+- ❌ The cluster is down. The scheduler responded with a reason.
+
+**Fix.**
+
+- ✅ Set requests from measured usage, around 1 CPU and 2Gi here. The pod fits on existing nodes.
+- ❌ Remove requests completely. Pods get BestEffort QoS and are evicted first.
+- ❌ Add more nodes of the same size. No single node can fit 16 CPUs.
+- ❌ Delete other pods. Even an empty node is too small.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A copy-paste of requests from a much larger service. | Requests were set by guess, not measurement. | Requests are a promise. Ask for what you need. |
+
+**In plain words.** Pods tell Kubernetes how much CPU and memory they need. The scheduler looks for a node with that much free room. If you ask for more than any node can give, the pod waits forever in Pending.
+
+**Step by step.**
+
+1. A developer copies resource settings from a big data service
+2. The new requests ask for 16 CPUs
+3. Nodes have 8 CPUs each
+4. The scheduler finds no node
+5. Pods stay Pending until requests are fixed
+
+**Key terms.** Resource request: The CPU and memory the scheduler reserves for a pod Pending: A pod accepted but not yet placed on a node
+
+**What you see.** After a deploy, new pods stay Pending with FailedScheduling. Old pods keep running.
+
+**Why it happens.** The new manifest raised CPU and memory requests above what any node has free, or above the node size itself.
+
+**How to confirm it.** kubectl describe pod shows Insufficient cpu or memory. Compare requests with node allocatable.
+
+**Going deeper (advanced).** Pending can also come from taints, node selectors, affinity rules, PVC zones or quota. The FailedScheduling event lists the reasons per node. The autoscaler cannot help if no node type is large enough.
+
+**Fix now.** Set realistic requests, or add a node pool that can fit them.
+
+**Fix for good.** Base requests on measured usage. Validate manifests against node sizes in CI. Let the cluster autoscaler add nodes within limits.
+
+**Trade-offs.** Large requests guarantee room but waste capacity. Small requests risk contention.
+
+> **Say it in an interview.** Pending with FailedScheduling is the scheduler saying nothing fits. I compare requests with allocatable and fix the requests or the node pool.
+
+<a id="oomkilled-after-deploy"></a>
+### OOMKilled right after a deploy
+
+*Pipeline console.* GitLab CI, fails at Smoke tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.064 Running with gitlab-runner 17.5.2
+  2 09:12:03.446 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.278 section_start:smoke_tests
+  4 09:12:04.990 $ kubectl get pods -n staging -l app=catalog
+  5 09:12:05.902 catalog-6f5d  0/1  CrashLoopBackOff  6 (2m ago)
+  6 09:12:06.467 Last State: Terminated   Reason: OOMKilled   Exit Code: 137
+  7 09:12:06.866 limits: memory=1Gi
+  8 09:12:06.893 app log before kill: loading product index (1.4 GB) into memory
+  9 09:12:07.803 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The new version loads a 1.4 GB index into a 1Gi limit and is OOMKilled. Reason OOMKilled with the app loading more than the limit.
+- ❌ The node is out of memory. The container hit its own limit.
+- ❌ The app has a crash bug in parsing. It was killed by the kernel, not by an exception.
+- ❌ The readiness probe kills it. Probe failures do not cause OOMKilled.
+
+**Fix.**
+
+- ✅ Roll back, then stream or page the index, or raise the limit based on measured usage. Memory fits the limit.
+- ❌ Remove the memory limit. One pod can starve the node.
+- ❌ Increase replicas. Each replica still exceeds its limit.
+- ❌ Restart pods on a schedule. They die anyway.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A release that caches a large dataset in memory. | Memory requirements changed and the limit did not. | Resource needs are part of a release. |
+
+**In plain words.** Each container has a memory limit. If it uses more, the system kills it. A new version that needs more memory than the old one will be killed again and again until the limit or the code changes.
+
+**Step by step.**
+
+1. A release loads a 1.5 GB product catalogue at startup
+2. The memory limit is still 1Gi
+3. The container passes the limit
+4. The kernel kills it with OOMKilled
+5. Kubernetes restarts it in a loop
+
+**Key terms.** OOMKilled: A container killed for exceeding its memory limit Memory limit: The maximum memory a container may use
+
+**What you see.** The new version restarts every few minutes with reason OOMKilled. Memory graphs show a sawtooth up to the limit.
+
+**Why it happens.** The new release loads a larger dataset into memory at startup and the memory limit was not changed. The container hits the limit and the kernel kills it.
+
+**How to confirm it.** kubectl describe shows Last State Terminated, Reason OOMKilled, exit code 137.
+
+**Going deeper (advanced).** JVM and Node heaps should be sized below the container limit, for example 75 percent, leaving room for native memory. Requests equal to limits gives Guaranteed QoS for memory. Watch working set, not just RSS.
+
+**Fix now.** Roll back, or raise the memory limit after checking actual usage.
+
+**Fix for good.** Load test new versions for memory, set limits from measurement and keep a canary stage that catches memory regressions.
+
+**Trade-offs.** Higher limits cost money and can hide leaks.
+
+> **Say it in an interview.** OOMKilled after a deploy means the new version needs more memory or leaks. I check usage, roll back and fix the cause.
+
+<a id="configmap-not-rolled"></a>
+### ConfigMap changed but pods still use the old config
+
+*Pipeline console.* GitHub Actions, fails at Smoke tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.244 ##[group]Run npm run smoke -- --env staging
+  2 09:12:03.814 npm run smoke -- --env staging
+  3 09:12:04.274 shell: /usr/bin/bash -e {0}
+  4 09:12:04.601 ##[endgroup]
+  5 09:12:05.319 configmap/web-config configured
+  6 09:12:05.890 deployment.apps/web unchanged
+  7 09:12:05.913 ✗ new checkout banner is visible  (FEATURE_NEW_CHECKOUT expected "true")
+  8 09:12:06.038 kubectl exec web-7d9 -- printenv FEATURE_NEW_CHECKOUT -> false
+  9 09:12:06.387 web-7d9 started 3 days ago
+ 10 09:12:06.408 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The ConfigMap changed but the deployment did not, so running pods still have the old env. ConfigMap configured, deployment unchanged and the pod shows false.
+- ❌ The feature code is broken. The env inside the pod is false.
+- ❌ The smoke test is wrong. The variable really is false in the pod.
+- ❌ kubectl apply failed. It reports configured.
+
+**Fix.**
+
+- ✅ Add a config checksum annotation or generated ConfigMap names so config changes roll pods. Pods restart with new config automatically.
+- ❌ Restart pods by hand after each change. Easy to forget on the next change.
+- ❌ Put the value in the image. Mixes config into the build.
+- ❌ Delete the ConfigMap and recreate it. Pods still do not restart.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A ConfigMap update without a pod restart. | Config changes were decoupled from rollouts. | If config changes, the pods that read it must change too. |
+
+**In plain words.** A ConfigMap stores settings for pods. Pods copy those settings when they start. Changing the ConfigMap later does not change running pods. They need to restart to read the new values.
+
+**Step by step.**
+
+1. A team sets FEATURE_X to true in a ConfigMap
+2. kubectl apply updates the ConfigMap
+3. Running pods keep FEATURE_X false
+4. Users see the old behaviour
+5. The team adds a checksum annotation to force rollouts
+
+**Key terms.** ConfigMap: A Kubernetes object for non-secret settings Checksum annotation: A hash of config in the pod template that changes when config changes
+
+**What you see.** A config change merged and applied, but the app still behaves the old way. Restarting a pod picks up the change.
+
+**Why it happens.** Environment variables from a ConfigMap are read at container start. Updating the ConfigMap does not restart pods, so running containers keep old values.
+
+**How to confirm it.** Compare the ConfigMap with the env inside a running pod. Pods started before the change show old values.
+
+**Going deeper (advanced).** Mounted ConfigMap files update eventually, but the app must reload them, and subPath mounts never update. Helm charts often use a sha256sum of the rendered ConfigMap as an annotation. Kustomize configMapGenerator appends a hash to the name.
+
+**Fix now.** Restart the deployment.
+
+**Fix for good.** Hash the ConfigMap into a pod annotation, or use generated names with kustomize, so config changes trigger a rollout.
+
+**Trade-offs.** Automatic rollouts on config change mean config changes behave like deploys, with the same risk and the same safety.
+
+> **Say it in an interview.** Pods do not reload env from a changed ConfigMap. I tie config to rollouts with a hash annotation or generated names.
+
+<a id="immutable-field-apply"></a>
+### kubectl apply fails: field is immutable
+
+*Pipeline console.* GitHub Actions, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.870 ##[group]Run kubectl apply -f k8s/web.yaml -n staging
+  2 09:12:04.777 kubectl apply -f k8s/web.yaml -n staging
+  3 09:12:05.105 shell: /usr/bin/bash -e {0}
+  4 09:12:05.940 ##[endgroup]
+  5 09:12:06.053 service/web configured
+  6 09:12:06.742 The Deployment "web" is invalid: spec.selector: Invalid value: v1.LabelSelector{MatchLabels:map[string]string{"app":"web-frontend"}}: field is immutable
+  7 09:12:06.802 git diff: -  app: web   +  app: web-frontend (labels and selector)
+  8 09:12:06.871 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The pull request changed the Deployment selector, which is immutable. The error names spec.selector and the diff changes it.
+- ❌ The deployer lacks permissions. That gives Forbidden.
+- ❌ The YAML is invalid. The server parsed it and rejected one field.
+- ❌ The service is misconfigured. The service applied fine.
+
+**Fix.**
+
+- ✅ Revert the selector and add the new name as an extra label. Apply succeeds and selectors stay stable.
+- ❌ Use kubectl apply --force. It deletes and recreates, causing downtime.
+- ❌ Edit the live object by hand. The field is still immutable.
+- ❌ Retry the apply. The field is still immutable, so it is rejected again.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A label rename that also changed the selector. | The selector included a label that the team treated as cosmetic. | Know which fields are identity and which are settings. |
+
+**In plain words.** Some settings in Kubernetes cannot change after an object is created, like its name tags used to find its pods. Trying to change them is refused. You have to make a new object instead.
+
+**Step by step.**
+
+1. A team renames label app web to app web-frontend
+2. The selector in the Deployment changes too
+3. kubectl apply sends the change
+4. The API server rejects an immutable field
+5. The team reverts and plans a migration
+
+**Key terms.** Selector: The label query a controller uses to find its pods Immutable field: A field that cannot change after creation
+
+**What you see.** The deploy fails with The Deployment is invalid: spec.selector: field is immutable. Someone changed a label.
+
+**Why it happens.** A Deployment's selector cannot change after creation. Renaming the app label changed the selector, which Kubernetes rejects.
+
+**How to confirm it.** The error names the field. git diff shows a label or selector change.
+
+**Going deeper (advanced).** Job templates, Service clusterIP and PVC storage class are other common immutable fields. Helm upgrades fail the same way and may leave the release failed. Use extra labels for metadata and keep selector labels to a stable minimum.
+
+**Fix now.** Revert the selector change.
+
+**Fix for good.** Keep selectors minimal and stable. If you must change them, create a new Deployment and remove the old one in a planned migration.
+
+**Trade-offs.** Deleting and recreating causes downtime unless the new and old run side by side.
+
+> **Say it in an interview.** Selectors are immutable. I keep them stable and migrate with a new Deployment if they must change.
+
+<a id="helm-pending-upgrade"></a>
+### Helm says another operation is in progress
+
+*Pipeline console.* GitHub Actions, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.295 ##[group]Run helm upgrade --install api ./chart -n staging --wait
+  2 09:12:03.890 helm upgrade --install api ./chart -n staging --wait
+  3 09:12:04.122 shell: /usr/bin/bash -e {0}
+  4 09:12:04.966 ##[endgroup]
+  5 09:12:05.558 Error: UPGRADE FAILED: another operation (install/upgrade/rollback) is in progress
+  6 09:12:06.158 helm history api -n staging
+  7 09:12:06.759 REVISION  STATUS           DESCRIPTION
+  8 09:12:07.538 41        deployed         Upgrade complete
+  9 09:12:07.756 42        pending-upgrade  Preparing upgrade
+ 10 09:12:08.648 run #9102 (revision 42) was cancelled 18 minutes ago
+ 11 09:12:09.406 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ A cancelled run left revision 42 in pending-upgrade and Helm refuses new upgrades. History shows pending-upgrade from a cancelled run.
+- ❌ The chart has a template error. Helm stopped before rendering.
+- ❌ The cluster is unreachable. Helm read history from the cluster.
+- ❌ Another team is deploying right now. The pending run was cancelled 18 minutes ago.
+
+**Fix.**
+
+- ✅ Run helm rollback api 41, redeploy and stop cancelling deploy jobs. The release returns to deployed and upgrades work.
+- ❌ Uninstall the release. Deletes the running service.
+- ❌ Retry in a loop. The state never clears by itself.
+- ❌ Rename the release. Creates a duplicate service.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A CI deploy job cancelled during helm upgrade. | Helm's release state was left mid-operation. | Deploys must finish or roll back, never just stop. |
+
+**In plain words.** Helm keeps a record of each release. While upgrading, it marks the release as busy. If the upgrade is interrupted, the busy mark stays, and Helm refuses new upgrades until someone clears it.
+
+**Step by step.**
+
+1. A deploy job runs helm upgrade
+2. A newer run cancels it midway
+3. The release stays in pending-upgrade
+4. Every later deploy fails
+5. Someone rolls back to the last deployed revision
+
+**Key terms.** Helm release: An installed instance of a chart with revision history pending-upgrade: A Helm state meaning an upgrade started and never finished
+
+**What you see.** Every deploy fails with Error: UPGRADE FAILED: another operation (install/upgrade/rollback) is in progress.
+
+**Why it happens.** A previous helm upgrade was interrupted, for example a cancelled CI job, and left the release in pending-upgrade. Helm refuses new operations until it is resolved.
+
+**How to confirm it.** helm history shows the last revision as pending-upgrade.
+
+**Going deeper (advanced).** helm rollback to the last deployed revision clears the state safely. Editing the release secrets directly also works but is risky. --atomic waits and rolls back on failure. Combine with concurrency rules that never cancel deploy jobs.
+
+**Fix now.** Roll back to the last deployed revision with helm rollback, then deploy again.
+
+**Fix for good.** Do not cancel deploy jobs mid-run. Use --atomic and timeouts so failed upgrades roll back cleanly.
+
+**Trade-offs.** Atomic upgrades roll back automatically, which can hide what went wrong. Keep the logs.
+
+> **Say it in an interview.** pending-upgrade is a stuck Helm lock from an interrupted run. I roll back to the last good revision and stop cancelling deploy jobs.
+
+<a id="helm-failed-release"></a>
+### Helm release in failed state after a bad hook
+
+*Pipeline console.* Jenkins, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.448 [Pipeline] stage
+  2 09:12:03.576 [Pipeline] { (Deploy staging)
+  3 09:12:03.939 [Pipeline] sh
+  4 09:12:04.668 + helm upgrade api ./chart -n staging --wait
+  5 09:12:05.511 Error: UPGRADE FAILED: pre-upgrade hooks failed: warning: Hook pre-upgrade api/templates/migrate-job.yaml failed: jobs.batch "api-migrate" already exists
+  6 09:12:05.638 helm status api -n staging -> STATUS: failed
+  7 09:12:06.391 kubectl get job api-migrate -n staging -> 0/1 completions, failed 2 hours ago
+  8 09:12:06.722 chart: no helm.sh/hook-delete-policy on migrate job
+  9 09:12:07.042 [Pipeline] }
+ 10 09:12:07.159 ERROR: script returned exit code 1
+ 11 09:12:07.856 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ A failed migration hook job from the last upgrade still exists and blocks the new hook. jobs.batch api-migrate already exists and no delete policy is set.
+- ❌ The cluster is out of capacity. The error is about an existing job.
+- ❌ The chart version is wrong. Helm rendered the hook fine.
+- ❌ RBAC blocks job creation. That would be Forbidden.
+
+**Fix.**
+
+- ✅ Delete the old job, fix the migration and add a hook delete policy. Hooks run cleanly on each upgrade.
+- ❌ Remove the hook. Migrations stop running.
+- ❌ Uninstall and reinstall. Downtime and lost history.
+- ❌ Increase the timeout. The job still exists.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A migration hook that crashed. | Hooks had no delete policy and migrations were coupled to the release. | Clean up after every hook, success or failure. |
+
+**In plain words.** Helm can run helper jobs before an upgrade, called hooks. If a hook fails, the release is marked failed and the hook's leftover job can block the next try.
+
+**Step by step.**
+
+1. The chart runs migrations in a pre-upgrade hook
+2. The migration job crashes
+3. Helm marks the release failed
+4. The old job object remains
+5. The next upgrade fails on job already exists
+
+**Key terms.** Helm hook: A resource Helm creates at a lifecycle point, such as pre-upgrade Hook delete policy: Rules for when Helm deletes hook resources
+
+**What you see.** helm upgrade fails because a pre-upgrade hook job failed. The release shows failed, and the next upgrade tries to diff against it.
+
+**Why it happens.** A pre-upgrade migration hook job crashed. Helm marked the release failed. The hook job object still exists, so the next upgrade also fails creating it.
+
+**How to confirm it.** helm status shows failed. kubectl get jobs shows the old hook job.
+
+**Going deeper (advanced).** helm.sh/hook-delete-policy before-hook-creation,hook-succeeded avoids leftovers. Failed releases can usually be upgraded once the cause is fixed. Running migrations as a separate pipeline step gives clearer failures and retries.
+
+**Fix now.** Fix the hook, delete the leftover job and upgrade again.
+
+**Fix for good.** Set hook delete policies, use --atomic and test hooks in CI against a fresh cluster.
+
+**Trade-offs.** Hooks that run migrations couple schema and deploy. A separate migration step is easier to reason about.
+
+> **Say it in an interview.** Failed Helm hooks leave objects behind. I set hook delete policies and prefer explicit migration steps.
+
+<a id="ssa-field-conflict"></a>
+### Server-side apply conflict with another field manager
+
+*Pipeline console.* GitHub Actions, fails at Deploy prod.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.303 ##[group]Run kubectl apply --server-side -f k8s/ -n prod
+  2 09:12:03.819 kubectl apply --server-side -f k8s/ -n prod
+  3 09:12:03.963 shell: /usr/bin/bash -e {0}
+  4 09:12:04.487 ##[endgroup]
+  5 09:12:04.955 error: Apply failed with 1 conflict: conflict with "kube-controller-manager" using autoscaling/v2: .spec.replicas
+  6 09:12:05.737 Please review the fields above--they currently have other managers. Here are the ways you can resolve this warning:
+  7 09:12:05.956 * If you intend to manage all of these fields, please re-run the apply command with the --force-conflicts flag.
+  8 09:12:06.802 hpa/web: minReplicas 4, maxReplicas 20, current 9
+  9 09:12:07.519 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The manifest sets replicas while the HPA owns that field. The conflict names spec.replicas and the autoscaler manager.
+- ❌ RBAC denies the apply. The error is a conflict, not Forbidden.
+- ❌ The manifest is invalid. It parsed and conflicted on one field.
+- ❌ The HPA is broken. It is working and owns replicas.
+
+**Fix.**
+
+- ✅ Remove replicas from the Deployment manifest. The HPA owns scaling and apply succeeds.
+- ❌ Use --force-conflicts. The pipeline resets replicas to 3 every deploy.
+- ❌ Delete the HPA. Loses autoscaling.
+- ❌ Go back to client-side apply. Hides the fight.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Switching the pipeline to server-side apply with replicas still in the manifest. | The pipeline and the autoscaler both tried to own replicas. | Every field should have exactly one owner. |
+
+**In plain words.** Several tools can change the same Kubernetes object. Server-side apply records which tool owns which setting. If your pipeline tries to set the number of pods while the autoscaler owns it, Kubernetes stops and tells you about the conflict.
+
+**Step by step.**
+
+1. An HPA manages replicas for web
+2. The manifest still says replicas 3
+3. The pipeline switches to server-side apply
+4. The API server sees two owners for replicas
+5. Apply fails with a conflict
+
+**Key terms.** Server-side apply: An apply mode where the API server merges changes and tracks field owners Field manager: The name of the actor that owns a field
+
+**What you see.** The pipeline's kubectl apply --server-side fails with conflict: field managed by another manager for spec.replicas.
+
+**Why it happens.** With server-side apply, each field has an owner. The HPA, or a manual kubectl scale, owns spec.replicas. The pipeline also sets replicas, so the API server reports a conflict.
+
+**How to confirm it.** The error names the field and the other manager.
+
+**Going deeper (advanced).** kubectl apply client-side silently overwrote replicas, which made HPA and CI fight. Server-side apply makes the fight visible. GitOps tools like Argo CD support ignoreDifferences or server-side apply with specific managers.
+
+**Fix now.** Remove replicas from the manifest when an HPA manages it.
+
+**Fix for good.** Decide which actor owns each field. Use force-conflicts only when the pipeline should take ownership on purpose.
+
+**Trade-offs.** Forcing ownership wins the field and starts a tug of war with the HPA.
+
+> **Say it in an interview.** Server-side apply tracks field owners. If the HPA owns replicas, the manifest should not set it.
+
+<a id="rbac-forbidden-deployer"></a>
+### Deployer service account is forbidden in the namespace
+
+*Pipeline console.* GitLab CI, fails at Deploy prod.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.569 Running with gitlab-runner 17.5.2
+  2 09:12:04.271 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:05.013 section_start:deploy_prod
+  4 09:12:05.409 $ kubectl apply -f k8s/ -n shop-prod
+  5 09:12:05.969 Error from server (Forbidden): deployments.apps "shop" is forbidden: User "system:serviceaccount:ci:deployer" cannot patch resource "deployments" in API group "apps" in the namespace "shop-prod"
+  6 09:12:06.100 kubectl auth can-i patch deployments -n shop-staging --as system:serviceaccount:ci:deployer -> yes
+  7 09:12:06.959 kubectl auth can-i patch deployments -n shop-prod --as system:serviceaccount:ci:deployer -> no
+  8 09:12:07.387 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The deployer service account has no RoleBinding in shop-prod. can-i is yes in staging and no in prod.
+- ❌ The kubeconfig points to the wrong cluster. The API server recognised the namespace and user.
+- ❌ The deployment manifest is invalid. Authorization failed first.
+- ❌ Admission policy rejected it. Policy errors say denied by a webhook or policy.
+
+**Fix.**
+
+- ✅ Add a namespace-scoped deployer RoleBinding through the namespace template. The pipeline can deploy with least privilege.
+- ❌ Bind cluster-admin to the CI account. CI gets full control of every namespace.
+- ❌ Use a personal kubeconfig in CI. Ties deploys to a person.
+- ❌ Retry the deploy. Permissions do not change.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Deploying a service to a new namespace. | RBAC for CI was created by hand per namespace. | Provision access with the namespace, scoped to what is needed. |
+
+**In plain words.** Kubernetes checks what each user or robot is allowed to do in each namespace. The CI robot has permission in staging. In a new namespace nobody gave it permission, so it is refused.
+
+**Step by step.**
+
+1. A new prod namespace is created by hand
+2. The CI service account has no RoleBinding there
+3. The deploy runs kubectl apply
+4. The API server returns Forbidden
+5. The team adds bindings to the namespace template
+
+**Key terms.** RBAC: Role-based access control RoleBinding: An object that gives a role to a user or service account in a namespace
+
+**What you see.** The deploy step fails with Forbidden: cannot patch resource deployments in the namespace. It works in staging.
+
+**Why it happens.** The CI service account has a RoleBinding in staging but not in the new prod namespace.
+
+**How to confirm it.** kubectl auth can-i with the service account confirms the missing permission.
+
+**Going deeper (advanced).** kubectl auth can-i --as system:serviceaccount:ci:deployer patch deployments -n prod checks permissions quickly. Keep separate deployer identities per environment. Cloud IAM to Kubernetes mapping adds another layer to check on managed clusters.
+
+**Fix now.** Add the RoleBinding for the deployer in the namespace.
+
+**Fix for good.** Create namespaces and their deployer bindings from one template. Test permissions with can-i in CI.
+
+**Trade-offs.** A cluster-wide admin binding fixes it and gives CI power over everything.
+
+> **Say it in an interview.** Forbidden for the deployer means a missing binding. I add a namespace-scoped role, not cluster admin.
+
+<a id="admission-policy-rejects"></a>
+### Kyverno policy rejects the manifest
+
+*Pipeline console.* GitHub Actions, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.788 ##[group]Run kubectl apply -f rendered/ -n staging
+  2 09:12:04.416 kubectl apply -f rendered/ -n staging
+  3 09:12:04.916 shell: /usr/bin/bash -e {0}
+  4 09:12:05.572 ##[endgroup]
+  5 09:12:05.657 Error from server: error when creating "rendered/deploy.yaml": admission webhook "validate.kyverno.svc-fail" denied the request:
+  6 09:12:05.891 resource Deployment/staging/checkout was blocked due to the following policies
+  7 09:12:06.008 require-requests-limits:
+  8 09:12:06.309   validate-resources: 'validation error: CPU and memory resource requests and limits are required. rule validate-resources failed at path /spec/template/spec/containers/1/resources/limits/'
+  9 09:12:06.857 containers[1]: name log-shipper (no resources)
+ 10 09:12:07.166 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The log-shipper sidecar has no resource limits and the policy requires them. The failure points at containers index 1 limits.
+- ❌ The deployer lacks RBAC. The request reached admission.
+- ❌ Kyverno is down. It answered with a specific rule failure.
+- ❌ The main container is wrong. The path points to container 1, the sidecar.
+
+**Fix.**
+
+- ✅ Add requests and limits to the sidecar and run kyverno apply in CI. The manifest passes and future violations fail early.
+- ❌ Ask for a policy exception for the namespace. Weakens the rule for everything there.
+- ❌ Disable the webhook. Removes all policy.
+- ❌ Retry the apply. The policy denies the same manifest again.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Adding a sidecar without resource settings. | Policies were only checked at admission, too late in the pipeline. | Check policy where the change is written, not only where it lands. |
+
+**In plain words.** Clusters can have rules about what is allowed, like every container must set its memory limit. A policy engine checks each change. If yours breaks a rule, it is refused with a message saying which rule.
+
+**Step by step.**
+
+1. A team adds a log shipping sidecar
+2. The sidecar has no resource limits
+3. The deploy reaches the cluster
+4. Kyverno denies it citing require-limits
+5. The team adds limits and a CI policy check
+
+**Key terms.** Admission controller: A component that can accept, change or reject API requests Kyverno: A Kubernetes policy engine
+
+**What you see.** Deploy fails with admission webhook denied the request: validation error: CPU and memory limits are required.
+
+**Why it happens.** The cluster runs a policy engine that enforces resource limits. The new deployment omits limits on a sidecar container.
+
+**How to confirm it.** The error names the policy and the rule. Check each container in the pod spec.
+
+**Going deeper (advanced).** kyverno apply and conftest can run policies against rendered manifests in CI. Use audit mode to roll out new policies before enforcing. Policy exceptions should be explicit objects with owners. In a review, ask how the pipeline would have caught this earlier, and add that check.
+
+**Fix now.** Add requests and limits to every container including sidecars.
+
+**Fix for good.** Run the same policies in CI against rendered manifests so violations fail before deploy.
+
+**Trade-offs.** Strict policies slow first deploys. Shifting them left into CI makes the feedback fast.
+
+> **Say it in an interview.** When admission rejects a manifest, I read the policy rule, fix the manifest and run the same policies in CI.
+
+<a id="pdb-blocks-rollout"></a>
+### PodDisruptionBudget blocks a node drain during cluster upgrade
+
+*Pipeline console.* Jenkins, fails at Deploy prod.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.821 [Pipeline] stage
+  2 09:12:04.165 [Pipeline] { (Deploy prod)
+  3 09:12:04.394 [Pipeline] sh
+  4 09:12:04.996 + kubectl drain node-7 --ignore-daemonsets --timeout=10m
+  5 09:12:05.651 evicting pod prod/ledger-5b7d
+  6 09:12:05.994 error when evicting pods/"ledger-5b7d" -n "prod" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+  7 09:12:06.651 error: unable to drain node "node-7" due to error: global timeout reached: 10m0s
+  8 09:12:07.079 kubectl get pdb ledger -n prod -> MIN AVAILABLE 2, ALLOWED DISRUPTIONS 0 (replicas 2)
+  9 09:12:07.844 [Pipeline] }
+ 10 09:12:08.397 ERROR: script returned exit code 1
+ 11 09:12:09.136 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The ledger PDB requires 2 available with only 2 replicas, so zero disruptions are allowed. ALLOWED DISRUPTIONS is 0.
+- ❌ The node is broken. Other pods were evicted.
+- ❌ kubectl has a bug. It correctly respected the budget.
+- ❌ The ledger pod is stuck terminating. It was never allowed to start terminating.
+
+**Fix.**
+
+- ✅ Set the PDB to maxUnavailable 1 and run at least 3 replicas. Drains can proceed one pod at a time.
+- ❌ Delete the PDB. Upgrades can take all pods down at once.
+- ❌ Drain with --disable-eviction. Bypasses the budget and risks downtime.
+- ❌ Raise the drain timeout. It waits for something that will never happen.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A node upgrade that drains nodes. | The disruption budget allowed zero disruptions at all. | A safety rule that can never be satisfied is a deadlock. |
+
+**In plain words.** A disruption budget says how many pods must stay up during maintenance. If you say two must stay up and you only have two, none can move. Maintenance waits forever.
+
+**Step by step.**
+
+1. A deployment runs 2 replicas
+2. Its PDB says minAvailable 2
+3. The upgrade drains a node with one of the pods
+4. Eviction is refused to protect the budget
+5. The drain hangs until the PDB is fixed
+
+**Key terms.** PodDisruptionBudget: A rule limiting voluntary disruptions to a set of pods Drain: Evicting pods from a node before maintenance
+
+**What you see.** The cluster upgrade job hangs draining a node with Cannot evict pod as it would violate the pod's disruption budget.
+
+**Why it happens.** A PDB requires minAvailable 2 for a deployment that has only 2 replicas. No pod can ever be evicted, so the drain waits forever.
+
+**How to confirm it.** The drain error names the PDB. Compare minAvailable with replicas.
+
+**Going deeper (advanced).** kubectl get pdb shows ALLOWED DISRUPTIONS, which must be at least 1 for drains to proceed. Policy engines can reject PDBs where minAvailable equals replicas. Managed node upgrades may force evictions after a timeout, which bypasses the budget anyway.
+
+**Fix now.** Scale the deployment to 3 or set maxUnavailable 1 on the PDB.
+
+**Fix for good.** Validate PDBs against replica counts in CI. Prefer maxUnavailable over minAvailable equal to replicas.
+
+**Trade-offs.** Looser PDBs allow more disruption. Extra replicas cost money.
+
+> **Say it in an interview.** A PDB that allows zero disruptions blocks every drain. I set maxUnavailable 1 and enough replicas.
+
+<a id="progress-deadline-exceeded"></a>
+### Rollout fails with ProgressDeadlineExceeded
+
+*Pipeline console.* GitHub Actions, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.563 ##[group]Run kubectl rollout status deploy/orders -n staging --timeout=600s
+  2 09:12:03.755 kubectl rollout status deploy/orders -n staging --timeout=600s
+  3 09:12:04.060 shell: /usr/bin/bash -e {0}
+  4 09:12:04.702 ##[endgroup]
+  5 09:12:04.831 error: deployment "orders" exceeded its progress deadline
+  6 09:12:05.257 orders-9c4f 0/1 Init:0/1
+  7 09:12:05.636 kubectl logs orders-9c4f -c wait-for-migrations
+  8 09:12:06.530 waiting for http://migrator.staging.svc:8080/ready ... dial tcp: lookup migrator.staging.svc: no such host (attempt 60)
+  9 09:12:06.644 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The init container waits for a migrator service that does not exist in staging. Init log shows no such host for migrator.
+- ❌ The app container crashes. It never started, pods are in Init.
+- ❌ The progress deadline is too short. The init container would wait forever.
+- ❌ Image pull failed. Pods reached init execution.
+
+**Fix.**
+
+- ✅ Deploy the migrator to staging or remove the dependency, and print pod events and logs on failed rollouts. Pods start and future failures show their cause.
+- ❌ Raise the deadline to an hour. Still waits forever.
+- ❌ Delete the init container in staging only. Staging stops matching prod.
+- ❌ Rerun the deploy. The service is still missing.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| An init container pointed at a missing endpoint. | The pipeline reported the symptom without the evidence. | A failed deploy should print why, not just that. |
+
+**In plain words.** Kubernetes gives a rollout a time limit to make progress. If it does not, it reports a deadline exceeded. That message is like a check engine light. You have to look at the pods to find the actual problem.
+
+**Step by step.**
+
+1. A release adds an init container that waits for a migration
+2. The migration endpoint does not exist in staging
+3. New pods stay in Init
+4. The rollout makes no progress for 10 minutes
+5. The deploy job fails with a generic deadline message
+
+**Key terms.** Init container: A container that must finish before the app container starts Progress deadline: The time allowed for a rollout to make progress
+
+**What you see.** The deploy job fails with deployment exceeded its progress deadline. Pods look partly fine.
+
+**Why it happens.** ProgressDeadlineExceeded is a summary, not a cause. Here new pods wait on an init container that calls a migration endpoint that does not exist in this environment.
+
+**How to confirm it.** Describe the new pods and read init container status and logs.
+
+**Going deeper (advanced).** A small script after a failed rollout status can run describe on new pods and fetch logs of failing containers, including init containers. Argo Rollouts and Flux surface conditions with reasons, which helps too.
+
+**Fix now.** Fix the init container target or roll back.
+
+**Fix for good.** Print pod events and logs automatically when a rollout fails, so the cause is in the pipeline log.
+
+**Trade-offs.** Dumping logs adds noise. Limit it to failed rollouts.
+
+> **Say it in an interview.** Progress deadline exceeded only says it did not finish. I make the pipeline print pod events and logs so the real cause is visible.
+
+<a id="missing-secret-ref"></a>
+### CreateContainerConfigError: secret not found
+
+*Pipeline console.* GitLab CI, fails at Deploy prod.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.283 Running with gitlab-runner 17.5.2
+  2 09:12:03.528 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.215 section_start:deploy_prod
+  4 09:12:04.308 $ kubectl rollout status deploy/checkout -n prod --timeout=180s
+  5 09:12:04.612 checkout-7b8d 0/1 CreateContainerConfigError
+  6 09:12:04.827 Warning  Failed  Error: secret "stripe-keys" not found
+  7 09:12:04.978 kubectl get secret stripe-keys -n staging -> exists (created manually, no owner)
+  8 09:12:05.830 kubectl get secret stripe-keys -n prod -> NotFound
+  9 09:12:06.241 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The deployment references a stripe-keys Secret that exists in staging but not prod. secret not found in prod while staging has a manual copy.
+- ❌ The image is broken. The container was never created.
+- ❌ RBAC blocks reading the secret. That gives forbidden.
+- ❌ The secret value is wrong. It does not exist at all.
+
+**Fix.**
+
+- ✅ Declare stripe-keys as an ExternalSecret in both environments, synced before the deployment. The secret exists wherever the deployment does.
+- ❌ Copy the staging secret into prod. Prod gets staging keys.
+- ❌ Mark the reference optional. The app starts without its keys.
+- ❌ Restart the pods. The secret is still missing.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A new secret reference created by hand only in staging. | Secrets were created manually per environment. | Anything a deployment references must be declared with it. |
+
+**In plain words.** A pod can read passwords from a Kubernetes Secret. If the deploy file points to a Secret that does not exist in that namespace, Kubernetes cannot build the container and stops with a config error.
+
+**Step by step.**
+
+1. A developer creates a stripe-keys secret in staging by hand
+2. The deployment references stripe-keys
+3. Prod has no such secret
+4. New prod pods fail with CreateContainerConfigError
+5. The team adds an ExternalSecret for both environments
+
+**Key terms.** CreateContainerConfigError: A pod state when Kubernetes cannot assemble the container config ExternalSecret: A resource that syncs a secret from an external store
+
+**What you see.** New pods show CreateContainerConfigError. The previous version is fine.
+
+**Why it happens.** The new manifest references a Secret that was created in staging by hand but never in prod.
+
+**How to confirm it.** kubectl describe pod shows secret not found with the name.
+
+**Going deeper (advanced).** Optional references avoid the error but may hide misconfiguration. Validate that referenced Secrets exist as part of the deploy, or deploy the ExternalSecret in an earlier sync wave than the Deployment.
+
+**Fix now.** Create the secret in the namespace from the secret manager, then let the rollout continue.
+
+**Fix for good.** Manage secrets with an operator such as External Secrets from a secret store, declared in the same repository as the deployment.
+
+**Trade-offs.** Secret operators add a component. Hand-created secrets drift between environments.
+
+> **Say it in an interview.** CreateContainerConfigError usually means a referenced Secret or ConfigMap is missing. I declare secrets alongside the deployment through a secret operator.
+
+---
+
+## IaC and config management
+
+<a id="tf-access-denied"></a>
+### Terraform apply fails with AccessDenied for the pipeline role
+
+*Pipeline console.* GitHub Actions, fails at Deploy prod.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.358 ##[group]Run terraform apply -auto-approve tfplan
+  2 09:12:03.543 terraform apply -auto-approve tfplan
+  3 09:12:04.443 shell: /usr/bin/bash -e {0}
+  4 09:12:05.219 ##[endgroup]
+  5 09:12:05.431 aws_sqs_queue.events: Creating...
+  6 09:12:05.491 ╷
+  7 09:12:05.550 │ Error: creating SQS Queue (orders-events): operation error SQS: CreateQueue, https response error StatusCode: 403, api error AccessDenied: User: arn:aws:sts::111122223333:assumed-role/ci-terraform/gha is not authorized to perform: sqs:createqueue on resource: arn:aws:sqs:eu-west-1:111122223333:orders-events
+  8 09:12:06.086 ╵
+  9 09:12:06.681 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The ci-terraform role lacks sqs:CreateQueue for the new queue. The error names the role, action and resource.
+- ❌ The queue name is invalid. Name errors are validation errors, not 403.
+- ❌ The plan file is stale. Apply reached the API and was denied.
+- ❌ The region is wrong. The ARN shows the intended region.
+
+**Fix.**
+
+- ✅ Add the SQS actions the module needs to the ci-terraform role through a reviewed change. Apply can create the queue with least privilege.
+- ❌ Attach AdministratorAccess to the pipeline role. Any pipeline compromise owns the account.
+- ❌ Create the queue by hand and import it later. Drift and manual steps.
+- ❌ Retry the apply. Permissions do not change.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A change that introduced a new resource type. | The pipeline role's permissions did not evolve with the infrastructure. | Least privilege means updating privileges on purpose when needs change. |
+
+**In plain words.** The pipeline uses a cloud identity with a list of allowed actions. When you add something new, like a message queue, the identity may not be allowed to create it. The cloud refuses with AccessDenied and names the missing action.
+
+**Step by step.**
+
+1. A pull request adds an SQS queue
+2. Plan succeeds because it only reads
+3. Apply calls sqs CreateQueue
+4. The pipeline role lacks that action
+5. The team adds the action to the role in code
+
+**Key terms.** IAM role: A cloud identity with a set of permissions AccessDenied: The error when an identity lacks permission for an action
+
+**What you see.** terraform apply in CI fails creating a new resource type with AccessDenied. Plans worked and older resources apply fine.
+
+**Why it happens.** The pipeline role has permissions for the resource types it managed before. The change adds a new type, and the role lacks the create action for it.
+
+**How to confirm it.** The error names the action and the role. Cloud policy simulators confirm the missing permission.
+
+**Going deeper (advanced).** Plans may also fail with AccessDenied on read calls for new types. Some services need extra actions such as tagging or passing a role. IAM Access Analyzer can generate a policy from CloudTrail activity in a test account.
+
+**Fix now.** Add the specific actions to the pipeline role through its own reviewed change.
+
+**Fix for good.** Manage the pipeline role in code next to the infrastructure. Review permission changes when new resource types are introduced.
+
+**Trade-offs.** Granting admin to the pipeline removes friction and makes any pipeline compromise a full account compromise.
+
+> **Say it in an interview.** AccessDenied in apply names the missing action. I add exactly that to the pipeline role and keep the role in code.
+
+<a id="tf-import-existing"></a>
+### Terraform fails because the resource already exists
+
+*Pipeline console.* GitLab CI, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.791 Running with gitlab-runner 17.5.2
+  2 09:12:04.139 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:04.287 section_start:deploy_staging
+  4 09:12:04.791 $ terraform apply -auto-approve
+  5 09:12:05.239 aws_s3_bucket.assets: Creating...
+  6 09:12:06.019 Error: creating S3 Bucket (acme-assets-staging): operation error S3: CreateBucket, https response error StatusCode: 409, BucketAlreadyOwnedByYou: Your previous request to create the named bucket succeeded and you already own it.
+  7 09:12:06.361 terraform state list | grep assets -> (no match)
+  8 09:12:06.384 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The bucket exists in the account but not in Terraform state. BucketAlreadyOwnedByYou and no state entry.
+- ❌ Another company owns the bucket name. The message says you already own it.
+- ❌ The pipeline role lacks permissions. That would be 403 AccessDenied.
+- ❌ The state file is corrupted. State is valid, it just lacks this resource.
+
+**Fix.**
+
+- ✅ Add an import block for aws_s3_bucket.assets and apply until the plan is clean. Terraform adopts the bucket without recreating it.
+- ❌ Delete the bucket and let Terraform create it. Loses the assets.
+- ❌ Rename the bucket in code. Creates a second bucket and leaves the first unmanaged.
+- ❌ Remove the bucket from code. Stays unmanaged.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Codifying a resource that was made by hand. | State did not know about an existing resource. | Bring existing things into state before you manage them. |
+
+**In plain words.** Terraform keeps a list of what it manages. If something was made by hand and you add it to your code, Terraform thinks it must create it. The cloud says it already exists. You need to tell Terraform it already has it, called importing.
+
+**Step by step.**
+
+1. An S3 bucket was created in the console a year ago
+2. A pull request adds it to Terraform
+3. Apply tries to create the bucket
+4. AWS says you already own it
+5. The team adds an import block and re-plans
+
+**Key terms.** terraform import: Adding an existing resource to Terraform state Import block: Declarative import in code, reviewed like any change
+
+**What you see.** Apply fails with BucketAlreadyOwnedByYou or EntityAlreadyExists for a resource that was created by hand before Terraform managed it.
+
+**Why it happens.** The resource exists in the cloud but not in Terraform state. Terraform tries to create it and the API refuses.
+
+**How to confirm it.** The error says already exists. terraform state list does not include the address.
+
+**Going deeper (advanced).** After import, the plan often shows differences because the code does not match all settings. Adjust code until the plan is empty before applying. Terraform can generate config for imported resources as a starting point.
+
+**Fix now.** Import the resource into state, then plan again and check for no changes.
+
+**Fix for good.** Use import blocks in code so imports are reviewed. Avoid creating managed resources by hand.
+
+**Trade-offs.** Deleting and recreating avoids import work and loses data or causes downtime.
+
+> **Say it in an interview.** Already exists means reality has it and state does not. I import with an import block and check that the plan is clean.
+
+<a id="tf-cycle"></a>
+### Terraform reports a dependency cycle
+
+*Pipeline console.* GitHub Actions, fails at Lint.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.121 ##[group]Run terraform plan -out tfplan
+  2 09:12:03.798 terraform plan -out tfplan
+  3 09:12:04.095 shell: /usr/bin/bash -e {0}
+  4 09:12:04.785 ##[endgroup]
+  5 09:12:05.425 Error: Cycle: aws_security_group.app, aws_security_group.db
+  6 09:12:05.688 modules/network/sg.tf:4  ingress { security_groups = [aws_security_group.db.id] }
+  7 09:12:05.908 modules/network/sg.tf:21 ingress { security_groups = [aws_security_group.app.id] }
+  8 09:12:06.604 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The app and db security groups reference each other in inline rules. The cycle lists both and each ingress references the other.
+- ❌ The provider has a bug. Cycles are a graph error from Terraform core.
+- ❌ The state is locked. Locks give a lock error.
+- ❌ The VPC does not exist. Planning never reached the API.
+
+**Fix.**
+
+- ✅ Remove inline cross rules and add separate security group rule resources. The groups can be created first and rules after.
+- ❌ Add depends_on between them. Adds another edge to the loop.
+- ❌ Apply with -target in two steps. A one-time hack that breaks again.
+- ❌ Merge both groups into one. Removes the separation you wanted.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Adding a rule that lets the database group allow the app group and vice versa. | Inline references created a circular dependency. | Dependencies should point one way. |
+
+**In plain words.** Terraform builds things in order, based on what depends on what. If A needs B to exist first and B needs A to exist first, there is no possible order. Terraform stops and shows the loop.
+
+**Step by step.**
+
+1. The app security group allows traffic from the db group inline
+2. The db group allows traffic from the app group inline
+3. Each needs the other's ID to be created
+4. Terraform detects a cycle
+5. The team moves rules into separate resources
+
+**Key terms.** Dependency graph: The order Terraform derives from references Cycle: A loop in the graph with no valid order
+
+**What you see.** terraform plan fails with Error: Cycle listing security groups that reference each other.
+
+**Why it happens.** Two security groups each have an inline rule that references the other. Terraform cannot decide which to create first.
+
+**How to confirm it.** The error lists the resources in the cycle.
+
+**Going deeper (advanced).** terraform graph shows the graph and can be rendered with dot. Cycles also appear with module outputs that feed each other or with depends_on loops. The aws_vpc_security_group_ingress_rule resource exists precisely to avoid inline cross references.
+
+**Fix now.** Move the cross-references into separate security group rule resources.
+
+**Fix for good.** Prefer separate rule resources for cross-references and design modules with one-way dependencies.
+
+**Trade-offs.** Separate rule resources mean more objects but no cycles.
+
+> **Say it in an interview.** A Terraform cycle means A needs B and B needs A at create time. I break it with separate rule resources.
+
+<a id="tf-provider-upgrade-break"></a>
+### Provider major upgrade breaks the plan
+
+*Pipeline console.* GitHub Actions, fails at Lint.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.621 ##[group]Run terraform plan
+  2 09:12:04.467 terraform plan
+  3 09:12:05.062 shell: /usr/bin/bash -e {0}
+  4 09:12:05.760 ##[endgroup]
+  5 09:12:06.417 .terraform.lock.hcl: hashicorp/aws 5.82.2 -> 6.2.0
+  6 09:12:06.986 Error: Unsupported argument
+  7 09:12:07.489   on s3.tf line 12, in resource "aws_s3_bucket" "logs":
+  8 09:12:07.799   12:   acl = "log-delivery-write"
+  9 09:12:08.487 An argument named "acl" is not expected here.
+ 10 09:12:08.545 versions.tf: aws = ">= 4.0"
+ 11 09:12:09.463 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The loose constraint let the lockfile jump to provider 6, which removed the acl argument. Lockfile moved majors and the argument is unsupported.
+- ❌ s3.tf has a typo. acl worked for years with the old provider.
+- ❌ Terraform core is too old. The error is about a provider argument.
+- ❌ The bucket was deleted. Plan failed before reading resources.
+
+**Fix.**
+
+- ✅ Constrain aws to ~> 5.82, restore the lockfile and plan the major upgrade separately. Plans work and the upgrade is deliberate.
+- ❌ Delete the acl line. Changes bucket behaviour without review.
+- ❌ Delete the lockfile. Picks the newest again.
+- ❌ Run with -lock=false. Unrelated to versions.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A lockfile refresh that picked up a new major. | The version constraint allowed breaking upgrades. | Version constraints should match how much change you can absorb. |
+
+**In plain words.** Terraform uses plugins called providers to talk to clouds. A big new version can rename or remove settings. If your rules allow any newer version, one day you get the big change and your code no longer fits.
+
+**Step by step.**
+
+1. versions.tf says aws >= 4.0
+2. Someone runs terraform init -upgrade
+3. The lockfile moves to provider 6
+4. An argument removed in 5 now fails
+5. The team pins to 5 and plans the upgrade
+
+**Key terms.** Provider: A Terraform plugin for one API Version constraint: A rule like ~> 5.0 that limits allowed versions
+
+**What you see.** After a lockfile update, plan fails with Unsupported argument for an argument that worked for years.
+
+**Why it happens.** A major provider release removed or moved arguments. The lockfile update pulled the new major because the version constraint allowed it.
+
+**How to confirm it.** Compare provider versions in the lockfile diff. Read the provider upgrade guide for the removed argument.
+
+**Going deeper (advanced).** The pessimistic constraint ~> 5.40 allows patch and minor updates within 5. Run plans for every environment in the upgrade pull request and check for unexpected diffs, not only errors. In a review, ask how the pipeline would have caught this earlier, and add that check.
+
+**Fix now.** Pin the provider to the previous major and re-plan.
+
+**Fix for good.** Constrain providers to a major version. Upgrade majors in a dedicated pull request following the upgrade guide.
+
+**Trade-offs.** Staying on old majors misses fixes. Planned upgrades keep it manageable.
+
+> **Say it in an interview.** Provider majors break arguments. I constrain to a major and upgrade deliberately with the guide.
+
+<a id="ansible-not-idempotent"></a>
+### Ansible playbook is not idempotent and changes every run
+
+*Pipeline console.* Jenkins, fails at Integration tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.254 [Pipeline] stage
+  2 09:12:03.544 [Pipeline] { (Integration tests)
+  3 09:12:04.112 [Pipeline] sh
+  4 09:12:04.241 + molecule test
+  5 09:12:04.986 INFO     Running default > idempotence
+  6 09:12:05.855 TASK [nginx : add gzip setting] ************ changed: [instance]
+  7 09:12:06.157 RUNNING HANDLER [nginx : restart nginx] **** changed: [instance]
+  8 09:12:06.956 CRITICAL Idempotence test failed because of the following tasks:
+  9 09:12:07.647 *  => nginx : add gzip setting
+ 10 09:12:08.200 tasks/main.yml: shell: echo "gzip on;" >> /etc/nginx/conf.d/app.conf
+ 11 09:12:08.758 [Pipeline] }
+ 12 09:12:08.817 ERROR: script returned exit code 2
+ 13 09:12:09.063 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The task appends with shell echo so it changes the file on every run. Idempotence failed on the echo task.
+- ❌ nginx is broken. The restart succeeded.
+- ❌ Molecule is misconfigured. It correctly ran the playbook twice.
+- ❌ The handler is wrong. The handler only runs because the task changes.
+
+**Fix.**
+
+- ✅ Use lineinfile or a template for the gzip setting. The second run reports no changes.
+- ❌ Add changed_when: false. Hides that the file grows each run.
+- ❌ Remove the restart handler. Real config changes stop applying.
+- ❌ Skip the idempotence step. Every run keeps restarting nginx.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A quick fix written with shell and echo. | Tasks described actions, not desired state. | Describe the end state, not the steps. |
+
+**In plain words.** Configuration tools like Ansible should make a server look a certain way and then do nothing if it already looks right. If a task always does something, every run changes the server and restarts services for no reason.
+
+**Step by step.**
+
+1. A task appends a setting with echo to a config file
+2. Each run adds the line again
+3. Ansible marks the task changed
+4. The handler restarts the service every run
+5. Molecule's idempotence test catches it
+
+**Key terms.** Idempotent: Running it again changes nothing if the state is already correct Handler: An Ansible task that runs when notified by a change
+
+**What you see.** Every playbook run reports changed for the same tasks and restarts the service, even with no config change.
+
+**Why it happens.** Tasks use shell commands that always run, such as appending a line with echo, instead of modules that check state. Handlers restart the service on every change.
+
+**How to confirm it.** Run the playbook twice. The second run should report zero changes.
+
+**Going deeper (advanced).** changed_when false hides changes rather than fixing them, so use it only for read-only commands. Check mode with diff shows what would change. Molecule's idempotence step is a cheap guard in CI. In a review, ask how the pipeline would have caught this earlier, and add that check.
+
+**Fix now.** Replace shell tasks with modules like lineinfile or template.
+
+**Fix for good.** Add an idempotence check in CI with Molecule that runs twice and fails on changes.
+
+**Trade-offs.** Modules sometimes lack an option you need. Use creates or changed_when with shell when you must.
+
+> **Say it in an interview.** A playbook should converge. I test idempotence by running twice in CI and expecting no changes.
+
+<a id="ansible-wrong-inventory"></a>
+### Ansible ran against the wrong hosts
+
+*Pipeline console.* GitLab CI, fails at Deploy staging.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.745 Running with gitlab-runner 17.5.2
+  2 09:12:03.963 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:03.988 section_start:deploy_staging
+  4 09:12:04.082 $ ansible-playbook -i inventories/ site.yml --limit web
+  5 09:12:04.738 PLAY RECAP *********************************************************
+  6 09:12:05.551 web-stg-01 : ok=14 changed=3 unreachable=0 failed=0
+  7 09:12:06.308 web-prod-01 : ok=14 changed=3 unreachable=0 failed=0
+  8 09:12:07.127 web-prod-02 : ok=14 changed=3 unreachable=0 failed=0
+  9 09:12:08.035 guard: hosts outside environment "staging" were modified: web-prod-01, web-prod-02
+ 10 09:12:08.695 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The pipeline passed the whole inventories directory so the web group merged staging and prod hosts. The recap includes prod hosts and -i points at the directory.
+- ❌ The prod hosts were mislabelled as staging. Their names and inventory file are prod.
+- ❌ --limit web is wrong. It limited to web, which now spans both environments.
+- ❌ Ansible has a bug. Merging inventories is documented behaviour.
+
+**Fix.**
+
+- ✅ Use one inventory per environment and separate credentials so staging runs cannot reach prod. The wrong target is unreachable.
+- ❌ Rename the prod group. The next shared name causes the same thing.
+- ❌ Add a confirmation prompt. People click yes.
+- ❌ Run playbooks only from laptops. Less control and audit.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Passing the inventory directory instead of one file. | Inventories were merged and credentials allowed access to every environment. | Make the wrong target unreachable, not just unlikely. |
+
+**In plain words.** Ansible's inventory is the list of servers to change. If you give it all the lists at once, a group name like web can include production machines too. A staging run then touches production.
+
+**Step by step.**
+
+1. Inventories live in inventories/staging and inventories/prod
+2. The pipeline passes -i inventories/
+3. Both define a web group
+4. Ansible merges both groups into one
+5. The staging run changes prod web servers
+
+**Key terms.** Inventory: The list of hosts and groups Ansible manages Play recap: The summary of changes per host at the end of a run
+
+**What you see.** A staging playbook run changed production hosts. The inventory group name matched in both files.
+
+**Why it happens.** The pipeline passed a directory of inventories, so the web group included hosts from staging and prod files.
+
+**How to confirm it.** The play recap lists prod host names. ansible-inventory --graph shows merged groups.
+
+**Going deeper (advanced).** Use --limit and assert tasks that check an environment variable on each host. ssh credentials per environment through a vault or certificate authority block cross-environment access. Dry runs with --check --diff in the pipeline make targets visible before changes.
+
+**Fix now.** Stop runs and revert changes on prod hosts.
+
+**Fix for good.** One inventory per environment, separate credentials per environment and a check that refuses if hosts outside the target environment appear.
+
+**Trade-offs.** Separate credentials add setup. They make the wrong-environment mistake impossible.
+
+> **Say it in an interview.** Inventory scope is blast radius. I separate inventories and credentials per environment.
+
+<a id="cfn-update-rollback-failed"></a>
+### CloudFormation stack stuck in UPDATE_ROLLBACK_FAILED
+
+*Pipeline console.* GitHub Actions, fails at Deploy prod.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.613 ##[group]Run aws cloudformation deploy --stack-name orders-api --template-file out.yaml
+  2 09:12:03.876 aws cloudformation deploy --stack-name orders-api --template-file out.yaml
+  3 09:12:04.426 shell: /usr/bin/bash -e {0}
+  4 09:12:05.041 ##[endgroup]
+  5 09:12:05.377 An error occurred (ValidationError) when calling the CreateChangeSet operation: Stack:arn:aws:cloudformation:eu-west-1:111122223333:stack/orders-api is in UPDATE_ROLLBACK_FAILED state and can not be updated.
+  6 09:12:05.944 last events: OrdersFunctionVersion UPDATE_FAILED: Function not found: arn:aws:lambda:...:function:orders-api:41
+  7 09:12:06.286 CloudTrail: DeleteFunction version 41 by user ops-admin (console) 2 days ago
+  8 09:12:06.916 ##[error]Process completed with exit code 254.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The rollback failed because a Lambda version the stack owned was deleted by hand. Rollback cannot find version 41 deleted from the console.
+- ❌ The template is invalid. The deploy was refused because of stack state.
+- ❌ The pipeline role lacks permissions. The error is a state validation error.
+- ❌ CloudFormation is down. It answered with a precise state.
+
+**Fix.**
+
+- ✅ Continue the update rollback, skipping only the deleted version after confirming it is unused, then deploy and block console changes. The stack recovers and drift is prevented.
+- ❌ Delete the whole stack. Deletes the service.
+- ❌ Retry the deploy. The stack state blocks it.
+- ❌ Create a new stack with another name. Two stacks own similar resources.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A failed update on a stack with a manually deleted resource. | Resources owned by the stack were changed outside it. | Infrastructure owned by code should only be changed by code. |
+
+**In plain words.** CloudFormation updates many cloud resources together and undoes them if something fails. If someone changed one of those resources by hand, the undo can fail too. The stack then gets stuck until a person sorts it out.
+
+**Step by step.**
+
+1. Someone deletes a Lambda version by hand
+2. A stack update fails for another reason
+3. CloudFormation tries to roll back to the deleted version
+4. The rollback itself fails
+5. The stack is stuck in UPDATE_ROLLBACK_FAILED
+
+**Key terms.** Stack: A set of resources managed together by CloudFormation Continue update rollback: An operation to finish a stuck rollback
+
+**What you see.** Deploys fail because the stack is in UPDATE_ROLLBACK_FAILED. No update can run.
+
+**Why it happens.** An update failed, CloudFormation tried to roll back, and the rollback itself failed because a resource was changed or deleted outside the stack.
+
+**How to confirm it.** Stack events show the rollback failure and the resource that could not be restored.
+
+**Going deeper (advanced).** ContinueUpdateRollback accepts ResourcesToSkip, which marks resources as rolled back without touching them. Stack policies and SCPs can deny direct changes to stack resources. Drift detection shows manual changes before they cause this.
+
+**Fix now.** Fix or recreate the drifted resource, then continue update rollback, skipping resources only if you understand the effect.
+
+**Fix for good.** Block manual changes to stack resources, run drift detection and keep stacks small.
+
+**Trade-offs.** Skipping resources in continue-rollback gets you unstuck and can leave state out of sync.
+
+> **Say it in an interview.** UPDATE_ROLLBACK_FAILED usually means someone changed a resource by hand. I fix the resource, continue the rollback and stop manual changes.
+
+<a id="packer-ami-fails"></a>
+### Packer AMI build fails on a provisioning step
+
+*Pipeline console.* Jenkins, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.408 [Pipeline] stage
+  2 09:12:03.530 [Pipeline] { (Build)
+  3 09:12:04.084 [Pipeline] sh
+  4 09:12:04.504 + packer build -var-file=prod.pkrvars.hcl base.pkr.hcl
+  5 09:12:04.553 ==> amazon-ebs.base: Provisioning with shell script: scripts/upgrade.sh
+  6 09:12:05.273     amazon-ebs.base: Configuration file '/etc/ssh/sshd_config'
+  7 09:12:06.176     amazon-ebs.base:  ==> Modified (by you or by a script) since installation.
+  8 09:12:06.964    amazon-ebs.base: *** sshd_config (Y/I/N/O/D/Z) [default=N] ? dpkg: error processing package openssh-server (--configure): end of file on stdin at conffile prompt
+  9 09:12:07.691 ==> amazon-ebs.base: Script exited with non-zero exit status: 100
+ 10 09:12:08.478 [Pipeline] }
+ 11 09:12:08.603 ERROR: script returned exit code 1
+ 12 09:12:09.403 Finished: FAILURE
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ apt hit an interactive config prompt for sshd_config and the non-interactive build could not answer. dpkg failed at the conffile prompt.
+- ❌ The AWS credentials expired. The build launched and provisioned the instance.
+- ❌ openssh-server is broken upstream. It needs a config decision, not a fix.
+- ❌ The instance ran out of disk. The error is end of file on stdin.
+
+**Fix.**
+
+- ✅ Set DEBIAN_FRONTEND=noninteractive and dpkg force-confold options in the script. The upgrade completes without prompts.
+- ❌ Remove the upgrade step. Images miss security updates.
+- ❌ Retry nightly until it passes. It prompts every time.
+- ❌ Build images by hand. Loses reproducibility.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| An upstream package that added an interactive prompt. | Provisioning assumed no prompts and the source image was not pinned. | Automation must never wait for a human answer. |
+
+**In plain words.** Packer builds machine images by starting a temporary server, running setup scripts and saving it. If a setup command stops to ask a question, nobody answers, and the build fails.
+
+**Step by step.**
+
+1. Packer starts from the latest base image
+2. The script runs apt-get upgrade
+3. A package asks whether to keep a modified config file
+4. No answer arrives and the step fails
+5. The team sets non-interactive options and pins the base
+
+**Key terms.** Packer: A tool that builds machine images from templates Golden image: A prebuilt machine image used for all servers
+
+**What you see.** The nightly golden image build fails with a provisioner error. Instances launched from the old image are fine.
+
+**Why it happens.** The shell provisioner runs apt-get upgrade non-interactively but a package now asks a configuration question, so the command waits and fails, or the base AMI filter now matches a new image with a different default user.
+
+**How to confirm it.** Read the provisioner output before the failure. Check which source AMI was selected.
+
+**Going deeper (advanced).** DEBIAN_FRONTEND=noninteractive plus dpkg options force-confdef and force-confold handle config prompts. Use source_ami_filter with an owner and exact name or an SSM parameter for a known image. Build images through the same pipeline and promotion rules as containers.
+
+**Fix now.** Set non-interactive frontends and pin the source AMI, then rebuild.
+
+**Fix for good.** Pin source images by ID or owner and name, test images with a smoke launch and keep the last good image available.
+
+**Trade-offs.** Pinned source images need updates. A filter for most recent drifts silently.
+
+> **Say it in an interview.** Golden image builds are pipelines too. I pin sources, make provisioning non-interactive and smoke test the image.
+
+<a id="terraform-state-drift"></a>
+### Real infrastructure drifts away from the Terraform code
+
+*Delivery metrics.* Failure: Console changes leave the real infrastructure different from the code. Fix: Scheduled drift detection with alerts.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A manual change in the cloud console. | Infrastructure could be changed outside the pipeline and nothing compared reality with code. | If the code is the source of truth, check that reality agrees. |
+
+**In plain words.** Infrastructure as code means your servers, networks and settings are described in files. The files are the plan. If someone changes the real thing by hand, the plan and the real thing disagree. The next time the tool runs, it may undo that hand change without warning.
+
+**Step by step.**
+
+1. Infrastructure is managed with Terraform.
+2. During an incident, someone raises a timeout in the console.
+3. The change is never written into the code.
+4. Weeks later, someone applies an unrelated change.
+5. The plan includes resetting the timeout and nobody reads it closely.
+6. The apply runs and the old incident comes back.
+7. The team adds daily drift detection and console guardrails.
+
+**Key terms.** Drift: A difference between the real infrastructure and its code. Plan: Terraform's preview of what an apply would change. Import: Bringing an existing resource under Terraform management.
+
+**What you see.** A routine apply wants to change things nobody touched. A security group rule disappears, a timeout is reset, and a service breaks after an unrelated change.
+
+**Why it happens.** When people change infrastructure in the console or with scripts, the real state no longer matches the code. Terraform sees the difference on the next plan and tries to put things back. If nobody notices, the next apply silently undoes someone's emergency fix or applies an old setting.
+
+**How to confirm it.** Run plan on a schedule with no code changes. Any diff is drift. Cloud audit logs show who changed the resource outside the pipeline.
+
+**Going deeper (advanced).** Terraform's refresh-only plan shows drift without proposing changes. Platforms like Terraform Cloud and open tools can schedule drift checks. Not all attributes are tracked, so drift in unmanaged settings is invisible. Tag resources with the repository that owns them so you can find the code for any resource you see in the console.
+
+**Fix now.** Read the plan carefully. Import or codify the manual change if it should stay, or revert it if it should not.
+
+**Fix for good.** Run drift detection daily and alert on any diff. Restrict console write access in prod. Require that emergency changes get a follow-up pull request within a day.
+
+**Trade-offs.** Locking down the console slows emergency response. Keep a break-glass role with alerts instead of leaving write access open to everyone.
+
+> **Say it in an interview.** Drift means the code is lying. I run plan on a schedule, alert on any diff, restrict console writes and require a pull request for every emergency change.
+
+<a id="terraform-state-lock"></a>
+### A stuck state lock blocks every infrastructure change
+
+*Delivery metrics.* Failure: A crashed apply left the Terraform state locked. Fix: Lock timeouts, a runbook and owned state.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A Terraform run that crashed while holding the lock. | One large state with runs from many places and no runbook for stuck locks. | Every lock needs an owner and a documented way to break it safely. |
+
+**In plain words.** Terraform keeps a file that records what it built, called the state. While it works, it locks the file so nobody else changes it at the same time. If a run crashes, the lock can stay behind like a key left in a door from the inside. Nobody else can get in until someone safely removes it.
+
+**Step by step.**
+
+1. A CI job starts a Terraform apply and takes the state lock.
+2. The runner is killed halfway through.
+3. The lock is never released.
+4. Every later plan and apply fails with a lock error.
+5. An urgent change waits while people argue about force-unlock.
+6. Someone confirms the old job is dead and unlocks.
+7. The team writes a runbook and splits the state.
+
+**Key terms.** State file: Terraform's record of the resources it manages. State lock: A lock that stops two runs from changing state at once. Force-unlock: Removing a lock by hand, safe only when the holder is gone.
+
+**What you see.** Every plan and apply fails with 'error acquiring the state lock'. An urgent infrastructure fix cannot be applied.
+
+**Why it happens.** Terraform locks the state while it works so two runs do not corrupt it. If a run crashes or a runner is killed, the lock may stay. Everyone else waits. People are rightly scared to force-unlock, because if the other run is still alive, state can be corrupted.
+
+**How to confirm it.** Lock errors that name the lock ID, who holds it and when. The holding run is no longer active in CI.
+
+**Going deeper (advanced).** Remote backends such as S3 with a lock table, or a managed backend, hold the lock. Large monolithic states make lock contention and blast radius worse, so split by service and environment. Tools such as Atlantis or managed runners serialise runs per workspace, which removes most lock fights and gives each lock a visible owner.
+
+**Fix now.** Confirm the holding run is dead, then force-unlock with the lock ID. Run a plan to check state is sane.
+
+**Fix for good.** Run Terraform only from CI, not laptops, so every lock has a traceable owner. Set lock timeouts so runs wait a bit instead of failing at once. Write a runbook for stuck locks. Split large states so one lock blocks less.
+
+**Trade-offs.** Force-unlock is dangerous if used casually. The runbook must include checking that the holder is gone.
+
+> **Say it in an interview.** A state lock protects you from corruption, so a stuck one is a safety feature in the wrong place. I run Terraform from CI so locks have owners, keep a runbook for unlocks and split state to shrink the blast radius.
+
+<a id="plan-replaces-resource"></a>
+### A small change in the plan means destroy and recreate
+
+*Delivery metrics.* Failure: Renaming one attribute forces the database to be replaced. Fix: Plan review with a guard that blocks destroy or replace.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A change to an attribute that cannot be updated in place. | Plans were reviewed by eye and nothing machine-checked destructive actions. | Read the plan for what it removes, not just what it adds. |
+
+**In plain words.** Some settings on cloud resources cannot be changed. To change them, Terraform deletes the old resource and makes a new one. For a web server that is fine. For a database it means the data is gone. The preview says so, but in a long preview it is easy to miss.
+
+**Step by step.**
+
+1. An engineer renames a database resource in the code.
+2. The plan shows the database will be replaced.
+3. The line is one among many and the reviewer misses it.
+4. The apply deletes the old database and creates an empty one.
+5. The app fails because its data is gone.
+6. The team restores from backup and adds a destroy guard.
+
+**Key terms.** Forces replacement: Terraform's note that a change needs destroy and recreate. prevent_destroy: A lifecycle setting that makes Terraform refuse to destroy a resource. Stateful resource: A resource that holds data, such as a database or volume.
+
+**What you see.** An apply to rename a database instance runs. The plan said '1 to destroy, 1 to add'. The database is now empty and the app is down.
+
+**Why it happens.** Some attributes cannot be changed in place. Changing them forces Terraform to destroy the resource and create a new one. In a long plan, the replace line is easy to miss. For stateful resources like databases or volumes, replacement means data loss.
+
+**How to confirm it.** Plan output that marks a resource with forces replacement. Cloud events showing deletion of a stateful resource.
+
+**Going deeper (advanced).** Machine-readable plan output can be checked with policy tools such as OPA or Sentinel for delete actions on chosen resource types. The moved block lets you rename resources in code without a replace. create_before_destroy helps for stateless resources but not for unique names or data. Snapshots before risky applies give you a quick restore point.
+
+**Fix now.** Restore from the latest backup or snapshot. Stop further applies.
+
+**Fix for good.** Add a policy that fails any plan which destroys or replaces stateful resources unless explicitly approved. Use prevent destroy lifecycle settings on critical resources. Show a summary of destructive actions at the top of every plan review.
+
+**Trade-offs.** Guards block some legitimate replacements. Use an explicit override with a second reviewer.
+
+> **Say it in an interview.** The scariest line in a plan is 'must be replaced'. I block destroy and replace of stateful resources by policy, add prevent destroy and surface destructive actions at the top of reviews.
+
+<a id="module-upgrade-defaults"></a>
+### A module upgrade quietly changes a default
+
+*Delivery metrics.* Failure: A floating module version changes a default setting. Fix: Pin module and provider versions and read changelogs.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A new module release with a changed default. | Unpinned module versions and reliance on defaults for important settings. | Pin what you depend on and be explicit about what matters. |
+
+**In plain words.** A Terraform module is a reusable recipe for infrastructure. If you always use the newest version, you get whatever the author changed. Sometimes they change a default value, like a timeout. You did not change anything, but your infrastructure does.
+
+**Step by step.**
+
+1. The team uses a public module with no version pin.
+2. The author releases a version with a new default timeout.
+3. The next init downloads the new version.
+4. A plan for an unrelated change also changes the timeout.
+5. The reviewer approves without noticing.
+6. Long-running client calls start failing.
+7. The team pins module versions and sets timeouts explicitly.
+
+**Key terms.** Module: A reusable package of Terraform resources. Provider: A plugin that talks to a cloud or service API. Dependency lockfile: Terraform's record of exact provider versions.
+
+**What you see.** A plan for a tiny change also modifies load balancer timeouts and encryption settings. After apply, some clients fail.
+
+**Why it happens.** If a module is referenced without a pinned version, the next init can fetch a new one. Module authors sometimes change defaults between versions. Every caller that did not set the value explicitly inherits the new default on their next apply.
+
+**How to confirm it.** Plan diffs on attributes nobody changed. A changed module version in the init output or lockfile.
+
+**Going deeper (advanced).** Terraform's lockfile covers providers but not modules, so modules need explicit version constraints. Registry modules support version ranges. Private module registries let a platform team publish vetted modules with changelogs. Run a plan in CI for every module upgrade pull request against each environment before merging.
+
+**Fix now.** Pin the module to the previous version and re-plan.
+
+**Fix for good.** Pin module and provider versions. Commit the dependency lockfile. Upgrade on purpose, read the changelog and review the plan. Set important values explicitly instead of relying on defaults.
+
+**Trade-offs.** Pinning means you must schedule upgrades. A bot that opens upgrade pull requests keeps it manageable.
+
+> **Say it in an interview.** Defaults are part of a module's API. I pin versions, upgrade deliberately and set important values explicitly so a new default cannot surprise me.
+
+<a id="manual-hotfix-overwritten"></a>
+### The next apply overwrites last night's manual hotfix
+
+*Delivery metrics.* Failure: An emergency console fix is reverted by a routine apply. Fix: Detect drift and codify every emergency change.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A routine apply after an emergency manual fix. | The fix lived only in the live system and the code still described the old state. | An emergency fix is not done until it is in the code. |
+
+**In plain words.** In an emergency, someone fixes a setting directly in the cloud console. Terraform does not know about it. The next time anyone runs Terraform, it sees the setting is different from the code and puts it back, so the problem returns.
+
+**Step by step.**
+
+1. An incident is fixed at night by raising a limit in the console.
+2. Everyone goes to bed relieved.
+3. In the morning, another engineer applies an unrelated change.
+4. The plan includes lowering the limit back to the code value.
+5. The apply runs and the incident returns.
+6. The team adds 'fix is in code' to the incident checklist.
+
+**Key terms.** Console change: A change made by hand in the cloud provider's web interface. Reconcile: Make the real state match the desired state. Follow-up: An action item that must be done after an incident.
+
+**What you see.** An incident from last night comes back exactly as before. The fix was a setting changed in the console. This morning someone applied Terraform for an unrelated reason.
+
+**Why it happens.** Terraform makes reality match the code. A fix that lives only in reality is treated as drift and reverted. The person applying had no reason to know about it.
+
+**How to confirm it.** Plan output that reverts a recently changed attribute. Audit logs that show the manual change and then the revert.
+
+**Going deeper (advanced).** Some teams use a lifecycle ignore_changes block for attributes that are tuned at runtime, such as autoscaling desired counts, so Terraform does not fight the autoscaler. Use it narrowly, because ignored attributes are invisible to review. For GitOps systems the same pattern applies, with self-heal undoing manual kubectl edits.
+
+**Fix now.** Reapply the fix in code and apply it through the pipeline.
+
+**Fix for good.** Every manual change gets a pull request within a day. Drift detection alerts on any manual change. Post-incident checklists include 'is the fix in code'.
+
+**Trade-offs.** Writing the change as code during an incident takes longer. Doing it the next morning is a good compromise as long as drift detection guards the gap.
+
+> **Say it in an interview.** A fix that is not in code will be undone by the next apply. I require a follow-up pull request for every console change and alert on drift until it lands.
+
+<a id="count-index-shift"></a>
+### Removing one item from a list recreates everything after it
+
+*Delivery metrics.* Failure: Resources indexed by position shift when an item is removed. Fix: Use for_each with stable keys instead of count.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Removing an item from the middle of a list. | Resource identity depended on list position. | Give things stable names, not seat numbers. |
+
+**In plain words.** Imagine people in a queue known only by their position. If the third person leaves, the fourth becomes third, the fifth becomes fourth, and so on. Terraform's count works like that. Remove one item and everything after it looks like a different item, so Terraform rebuilds them.
+
+**Step by step.**
+
+1. Users are created with count from a list of names.
+2. Someone removes the second name from the list.
+3. Every user after it moves up one index.
+4. The plan shows changes or replacements for most users.
+5. If applied, access keys and permissions are recreated.
+6. The team switches to for_each keyed by name.
+
+**Key terms.** count: A Terraform argument that creates N copies addressed by number. for_each: A Terraform argument that creates one copy per key. moved block: Code that tells Terraform a resource changed address.
+
+**What you see.** An engineer removes one user from a list. The plan wants to destroy and recreate most of the other users and their access.
+
+**Why it happens.** With count, resources are addressed by position in a list. Removing an item shifts the positions of every item after it. Terraform sees different settings at each index and changes or replaces them, which can cut access or break dependent resources.
+
+**How to confirm it.** A plan where a small list change touches many indexed resources. Resource addresses with numeric indexes.
+
+**Going deeper (advanced).** The same issue appears with lists in many tools, such as positional Helm values or ordered config arrays. In Terraform, moved blocks are declarative and reviewable, unlike manual state mv commands. A CI check that fails on plans with many replacements from a small diff catches this class of mistake early.
+
+**Fix now.** Do not apply. Add the item back or use state move commands to fix addresses.
+
+**Fix for good.** Use for_each with stable string keys so each resource has a fixed address. Migrate existing count resources with moved blocks.
+
+**Trade-offs.** Migrating from count to for_each takes careful state moves. Do it once, with a plan that shows no changes at the end.
+
+> **Say it in an interview.** count ties identity to position, so removing an item shifts everything after it. I use for_each with stable keys and moved blocks to migrate.
+
+<a id="destroy-wrong-workspace"></a>
+### Destroy runs in the production workspace by mistake
+
+*Delivery metrics.* Failure: A cleanup meant for a test workspace targets prod. Fix: Policy as code that blocks destroy in prod.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A destroy command run with the wrong workspace selected. | Humans could run destructive commands against prod from a laptop. | Design so the wrong command in the wrong place fails safely. |
+
+**In plain words.** A workspace in Terraform is like a folder for one environment. If you think you are in the test folder but are really in the production folder, a delete command deletes production. The fix is to make that command impossible against production from a normal laptop.
+
+**Step by step.**
+
+1. An engineer wants to clean up a test environment.
+2. Their shell still has the prod workspace selected.
+3. They run destroy and confirm without reading closely.
+4. Production resources start being deleted.
+5. Alerts fire and the run is stopped.
+6. Restoring takes hours.
+7. The team moves applies to CI and adds a destroy policy.
+
+**Key terms.** Workspace: A separate state in Terraform, often one per environment. Policy as code: Rules written as code and checked by machine. Two-person rule: A control that needs two people to approve a risky action.
+
+**What you see.** An engineer tears down a test environment from a laptop. Production resources begin disappearing.
+
+**Why it happens.** Workspaces, profiles and directories look alike. A shell left pointing at prod, a wrong environment variable or a copied command is enough. Destroy does exactly what it is told.
+
+**How to confirm it.** Cloud audit logs showing deletions by a human identity in prod. The terminal history of the person running the command.
+
+**Going deeper (advanced).** Account-level separation is stronger than workspace separation, because prod credentials are simply not available on the laptop. Service control policies can deny deletes on critical resource types except from a pipeline role. Plan files can be signed and only signed plans applied. Compare with the AWS S3 2017 incident, where a mistyped input in an established playbook removed far more capacity than intended.
+
+**Fix now.** Stop the run. Restore from backups and recreate from code.
+
+**Fix for good.** Run applies only from CI. Use separate accounts and credentials for prod. Block destroy in prod by policy, with a two-person override. Show the target environment loudly in prompts and plans.
+
+**Trade-offs.** Removing laptop applies slows down some experiments. Use separate sandbox accounts where people can do anything.
+
+> **Say it in an interview.** Humans will eventually type the right command in the wrong place. I make prod applies CI-only, separate prod credentials and block destroy by policy.
+
+<a id="provider-version-drift"></a>
+### A new provider version changes how a resource is read
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A runner downloads a newer provider. | No committed provider lockfile, so every run could pick a different provider. | Tool versions are inputs. Pin them like dependencies. |
+
+**In plain words.** Terraform uses plugins called providers to talk to clouds. Providers get new versions. If each run grabs the newest, the same code can produce a different plan from one day to the next. Pinning the version keeps runs predictable.
+
+**Step by step.**
+
+1. The repository has no committed provider lockfile.
+2. A new provider version is released.
+3. The next CI run downloads it.
+4. The plan shows many unexpected changes.
+5. Engineers waste time chasing changes they did not make.
+6. The team commits the lockfile and schedules upgrades.
+
+**Key terms.** Provider: A Terraform plugin for a specific API. Lockfile: A file recording exact versions and hashes. Breaking change: A change that requires users to update their code.
+
+**What you see.** Plans that were clean yesterday now show changes on dozens of resources. Nothing in the code changed. The CI runner downloaded a new provider.
+
+**Why it happens.** Providers translate code to cloud API calls. A new provider may read an attribute differently, add new defaults or deprecate fields. Without a lockfile, each run can use a different provider, so plans change between runs.
+
+**How to confirm it.** Provider versions in the init output differ between runs. The dependency lockfile is missing or not committed.
+
+**Going deeper (advanced).** The Terraform lockfile records provider hashes per platform, so runners on different operating systems need all relevant hashes. Provider mirrors make runs independent of the public registry. Major provider upgrades often come with state upgrades that cannot be undone, so back up state before upgrading.
+
+**Fix now.** Pin the provider to the previous version and re-plan.
+
+**Fix for good.** Commit the dependency lockfile. Upgrade providers through pull requests with plans for every environment. Read changelogs for breaking changes.
+
+**Trade-offs.** Pinned providers miss new features and fixes until you upgrade. Schedule regular upgrades so they stay small.
+
+> **Say it in an interview.** Provider upgrades are code changes even if no file changes. I commit the lockfile and upgrade on purpose with a plan per environment.
+
+<a id="secrets-in-state"></a>
+### Secrets sit in plain text in the Terraform state
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A security review or a leak of the state bucket. | State was treated as ordinary config with broad read access. | Know where your secrets really live, not just where you meant to put them. |
+
+**In plain words.** Terraform remembers details about everything it creates, in a file called state. Some of those details are secrets, like database passwords. Hiding them on screen does not remove them from the file. So whoever can read the file can read the passwords.
+
+**Step by step.**
+
+1. Terraform creates a database with a generated password.
+2. The password is saved in the state file.
+3. The state bucket is readable by many engineers and jobs.
+4. A review finds the password in plain text.
+5. The team restricts access and rotates the password.
+6. New databases get passwords from a secret manager instead.
+
+**Key terms.** State: Terraform's record of managed resources and their attributes. Sensitive value: A value hidden from Terraform's output but still stored in state. Secret manager: A service that stores and controls access to secrets.
+
+**What you see.** A security review finds database passwords and private keys readable in the state file. Many people and CI jobs can read the state bucket.
+
+**Why it happens.** Terraform stores resource attributes in state, including sensitive ones like generated passwords. Marking a value sensitive hides it from plan output but not from state. Anyone who can read state can read the secrets.
+
+**How to confirm it.** Search state files for known secret attributes. List who can read the state storage.
+
+**Going deeper (advanced).** Remote backends support encryption at rest and access logging. Splitting state per environment also splits access. Managed identity and IAM database authentication can remove passwords entirely. Some tools encrypt state client-side so even storage admins cannot read it.
+
+**Fix now.** Restrict access to the state storage and rotate exposed secrets.
+
+**Fix for good.** Encrypt state at rest and limit read access to the pipeline. Generate secrets in a secret manager and pass references, not values, where possible. Use ephemeral values in newer Terraform versions that never persist.
+
+**Trade-offs.** Keeping secrets out of state can mean more moving parts. Treat state as a secret store anyway, because some values will always end up there.
+
+> **Say it in an interview.** Terraform state is a secrets file whether you like it or not. I encrypt it, restrict access to the pipeline and keep secret values in a secret manager.
+
+<a id="monolithic-state"></a>
+### One giant state file for everything
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Years of adding resources to one root module. | Nobody designed state boundaries, so everything grew into one root module. | Make it impossible for a small change to touch something big. |
+
+**In plain words.** If all your infrastructure lives in one Terraform file, every change has to look at everything, and a mistake can reach anything. Splitting it into smaller pieces means each change only sees and touches its own part.
+
+**Step by step.**
+
+1. A startup puts all infrastructure in one Terraform project.
+2. It grows to thousands of resources.
+3. Plans get slow and teams wait for each other's locks.
+4. A small change accidentally includes a database setting.
+5. The team realises any change can touch anything.
+6. They split state by service and environment.
+
+**Key terms.** Root module: The top-level Terraform configuration that owns a state. Remote state data: Reading outputs from another state. Lifecycle: How often a resource changes and who changes it.
+
+**What you see.** Every plan takes fifteen minutes and touches hundreds of resources. A typo in a DNS change could in theory modify the production database.
+
+**Why it happens.** Putting all infrastructure in one state means every run reads and can change everything. Plans are slow, locks are contended and the blast radius of every change is the whole estate.
+
+**How to confirm it.** Count resources per state. Measure plan time. Check how many teams share one lock.
+
+**Going deeper (advanced).** Good boundaries follow ownership and change rate: networking changes rarely, app resources often. Tools such as Terragrunt or stacks help orchestrate many states. Moving resources between states needs import and removal steps that should show no real changes when done right.
+
+**Fix now.** Use targeted plans carefully for urgent changes and plan a split.
+
+**Fix for good.** Split state by service, environment and lifecycle. Share data between states through outputs or data sources. Give each state an owner.
+
+**Trade-offs.** Many small states need wiring between them and can drift in how they are managed. Templates and a platform workflow keep them consistent.
+
+> **Say it in an interview.** State boundaries are blast radius boundaries. I split state by service, environment and lifecycle so each change can only touch what it should.
+
+<a id="config-drift"></a>
+### Config drift: every server is a little different
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Years of manual edits on long-lived servers. | Servers were mutable and edits did not flow back to a source of truth. | If servers can be edited by hand, they will be, and they will drift. |
+
+**In plain words.** If people log in to servers and change settings by hand, after a while no two servers are the same. Then a bug happens on one server and not another, and nobody knows why. Building every server from the same recipe, and never editing it by hand, keeps them all alike.
+
+**Step by step.**
+
+1. A team runs long-lived servers.
+2. Engineers fix small issues by editing config on the box.
+3. The edits are not recorded anywhere else.
+4. Years later the fleet has many config variants.
+5. A bug appears only on some servers.
+6. The team rebuilds servers from one template and blocks hand edits.
+
+**Key terms.** Snowflake server: A server with unique, undocumented changes. Immutable infrastructure: Replacing servers instead of changing them. Source of truth: The one place that defines what something should be.
+
+**What you see.** A bug appears on some servers but not others. Comparing them shows different config values, edited by hand over the years.
+
+**Why it happens.** When people edit config on live servers, each server collects its own history. The fleet stops being uniform. Bugs become intermittent and hard to reproduce, and new servers built from the template behave differently from old ones.
+
+**How to confirm it.** Diff config across hosts or pods. Compare live config with the source of truth.
+
+**Going deeper (advanced).** Config management tools such as Ansible or Puppet can enforce state, but drift creeps in through anything they do not manage. Containers and immutable images reduce drift by design, though config maps and environment variables can still differ between clusters. Hash the effective config and expose it as a metric to spot outliers quickly.
+
+**Fix now.** Rebuild the odd servers from the template.
+
+**Fix for good.** Manage config from one source of truth and apply it automatically. Use immutable infrastructure, so changes mean new servers, not edits. Detect and alert on drift.
+
+**Trade-offs.** Immutable servers make quick experiments harder. Use feature flags or a test environment for those.
+
+> **Say it in an interview.** Hand-edited servers drift into unique snowflakes. I manage config from one source and replace servers instead of editing them.
+
+---
+
+## Versioning and release
+
+<a id="duplicate-tag"></a>
+### Release fails: tag already exists
+
+*Pipeline console.* GitHub Actions, fails at Push image.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.779 ##[group]Run git push origin v3.2.0
+  2 09:12:04.355 git push origin v3.2.0
+  3 09:12:04.594 shell: /usr/bin/bash -e {0}
+  4 09:12:04.624 ##[endgroup]
+  5 09:12:05.282 computed next version from v3.1.9 with feat commits -> v3.2.0
+  6 09:12:05.771 To https://github.com/acme/sdk.git
+  7 09:12:06.202  ! [rejected]        v3.2.0 -> v3.2.0 (already exists)
+  8 09:12:07.003 error: failed to push some refs to 'https://github.com/acme/sdk.git'
+  9 09:12:07.226 run #771 pushed v3.2.0 eleven seconds earlier
+ 10 09:12:08.035 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ Two parallel release runs computed the same version and the other one pushed it first. Run 771 pushed v3.2.0 seconds earlier.
+- ❌ The token cannot push tags. Another run pushed successfully with the same token.
+- ❌ Someone tagged by hand. The tag came from run 771.
+- ❌ The version tool is broken. It computed correctly from the state it saw.
+
+**Fix.**
+
+- ✅ Queue release jobs with a concurrency group and rerun this one. Each release sees the latest tag.
+- ❌ Force push the tag. Rewrites a published release.
+- ❌ Delete v3.2.0 and retry. Breaks consumers who already pulled it.
+- ❌ Add a random suffix to versions. Breaks semantic versioning for consumers.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Two merges a minute apart. | Version numbers were computed concurrently from shared state. | Anything that hands out unique numbers needs serialisation. |
+
+**In plain words.** Each release gets a new version number, usually one more than the last. If two releases start at the same moment, both look at the same last number and pick the same next one. Only one can win.
+
+**Step by step.**
+
+1. Two pull requests merge a minute apart
+2. Two release jobs start
+3. Both read v3.1.9 as latest
+4. Both jobs compute v3.2.0
+5. The second push fails with tag already exists
+
+**Key terms.** Release tag: A git tag that marks a released version Concurrency group: A rule that runs jobs with the same key one at a time
+
+**What you see.** The release job fails when pushing tag v3.2.0 because it already exists. Two release runs computed the same version.
+
+**Why it happens.** Two merges triggered release jobs in parallel. Both read the latest tag v3.1.9 and computed v3.2.0. The first pushed it, the second failed.
+
+**How to confirm it.** Two release runs at the same time with the same computed version.
+
+**Going deeper (advanced).** Semantic release tools assume serial runs. Queue the release workflow with cancel-in-progress false. Never move or delete an existing release tag to fix a collision, because consumers may already depend on it.
+
+**Fix now.** Rerun the second release so it computes the next version.
+
+**Fix for good.** Serialise release jobs with a concurrency group that queues, and compute versions inside that serialised job.
+
+**Trade-offs.** Serialised releases are slower when merges are frequent. Correct versions matter more.
+
+> **Say it in an interview.** Version calculation is a race when releases run in parallel. I serialise the release job.
+
+<a id="semver-breaking-minor"></a>
+### A breaking change shipped as a minor version
+
+*Pipeline console.* GitHub Actions, fails at Lint.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.032 ##[group]Run npx api-extractor run --local && semver-guard
+  2 09:12:03.871 npx api-extractor run --local && semver-guard
+  3 09:12:04.468 shell: /usr/bin/bash -e {0}
+  4 09:12:05.309 ##[endgroup]
+  5 09:12:05.951 Error: API report changed: removed function formatCurrency(amount: number): string
+  6 09:12:06.129 semver-guard: public API removal requires a MAJOR bump but next version is 2.4.0 (from commit type feat)
+  7 09:12:06.828 commit 8a1f: "feat: simplify API" (no BREAKING CHANGE footer)
+  8 09:12:07.488 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ A public function was removed but the commit type only triggers a minor bump. The guard reports removal with next version 2.4.0.
+- ❌ api-extractor is misconfigured. It correctly detected a removed function.
+- ❌ Consumers pinned wrong ranges. Caret ranges are standard and trust semver.
+- ❌ The release token is missing. The failure is the API check.
+
+**Fix.**
+
+- ✅ Mark the commit as a breaking change so the release becomes 3.0.0, or keep the function deprecated. The version tells consumers the truth.
+- ❌ Disable the semver guard. The broken minor ships.
+- ❌ Tell consumers to pin exact versions. Pushes the burden onto every user.
+- ❌ Release as a patch. Even more wrong.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A commit message without the breaking change marker. | Version bumps depended on humans labelling commits correctly. | Let tooling verify the promise your version number makes. |
+
+**In plain words.** Version numbers like 2.4.0 have meaning. The first number changes when things break. If a breaking change ships as 2.4.0, everyone who accepts any 2.x update gets broken automatically.
+
+**Step by step.**
+
+1. A maintainer removes a deprecated function
+2. The commit says feat: simplify API
+3. The release tool bumps the minor version to 2.4.0
+4. Consumers with ^2.3.0 upgrade on their next install
+5. Their builds fail on the missing function
+
+**Key terms.** Semantic versioning: MAJOR.MINOR.PATCH where major means breaking Caret range: A dependency range like ^2.3.0 that accepts minor and patch updates
+
+**What you see.** Consumers on a caret range upgrade automatically and their builds break. The library released 2.4.0 with a removed function.
+
+**Why it happens.** Semantic versioning says breaking changes need a new major. The release tool computed a minor because the commit message said feat instead of marking a breaking change.
+
+**How to confirm it.** Diff the public API between versions. Look at the commit messages that drove the version.
+
+**Going deeper (advanced).** Tools such as api-extractor, japicmp, cargo-semver-checks and go apidiff compare public APIs. Conventional commits mark breaking changes with an exclamation mark or a BREAKING CHANGE footer. Deprecate first, remove in the next major.
+
+**Fix now.** Restore the function in 2.4.1 and release the removal as 3.0.0.
+
+**Fix for good.** Run an API compatibility check in CI that fails on removals without a major bump.
+
+**Trade-offs.** Strict API checks slow down some refactors. They protect every consumer.
+
+> **Say it in an interview.** Semver is a promise to consumers. I check the public API in CI so a breaking change cannot ship as a minor.
+
+<a id="hotfix-not-merged-back"></a>
+### Hotfix shipped on the release branch and regressed later
+
+*Pipeline console.* GitLab CI, fails at Smoke tests.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.766 Running with gitlab-runner 17.5.2
+  2 09:12:04.266 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
+  3 09:12:05.109 section_start:smoke_tests
+  4 09:12:05.718 $ npm run smoke -- --env staging
+  5 09:12:06.013 ✗ export large report does not crash (regression test for INC-2231)
+  6 09:12:06.340   Error: RangeError: Maximum call stack size exceeded
+  7 09:12:07.107 git branch -r --contains 5e7a1c0 (hotfix for INC-2231) -> origin/release/4.2
+  8 09:12:07.442 release/4.3 was cut from main
+  9 09:12:07.480 ERROR: Job failed: exit code 1
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The hotfix exists only on release/4.2 and 4.3 was cut from main without it. The fix commit is not on main.
+- ❌ A new bug with the same symptom. The same regression test fails the same way.
+- ❌ Staging data changed. The crash is a code bug fixed in 4.2.1.
+- ❌ The test is flaky. It fails deterministically.
+
+**Fix.**
+
+- ✅ Cherry-pick the hotfix to main, ship 4.3.1 and automate merge-back pull requests. The fix lives on main and future releases keep it.
+- ❌ Re-apply the fix only on release/4.3. The same mistake repeats for 4.4.
+- ❌ Skip the regression test. The crash ships.
+- ❌ Roll back to 4.2.1. Loses the new release's features.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| An urgent fix applied only to the release branch. | No process ensured fixes reached the main line. | A fix that is not on main is a fix with an expiry date. |
+
+**In plain words.** Teams sometimes fix a bug on the branch that is live, to ship quickly. If they forget to copy the fix to the main branch, the next release, which comes from main, brings the bug back.
+
+**Step by step.**
+
+1. A crash is found in release 4.2
+2. The fix lands only on release/4.2
+3. 4.2.1 ships with the fix
+4. 4.3 is cut from main without it
+5. The crash returns in 4.3
+
+**Key terms.** Release branch: A branch for stabilising and patching one release Cherry-pick: Copying a commit onto another branch
+
+**What you see.** A bug fixed by a hotfix two weeks ago is back in the new release.
+
+**Why it happens.** The hotfix was committed only to the release branch. main never got it, so the next release cut from main reintroduced the bug.
+
+**How to confirm it.** git branch --contains on the hotfix commit shows it is not on main.
+
+**Going deeper (advanced).** Trunk-based teams avoid this by fixing on main and cherry-picking down. Bots can open merge-back pull requests automatically when a release branch gets a commit. A test for the bug is the best guard, because it fails on main until the fix arrives.
+
+**Fix now.** Cherry-pick the hotfix to main and ship a patch.
+
+**Fix for good.** Land fixes on main first and cherry-pick to release branches, or automate merge-back pull requests and block releases until they merge.
+
+**Trade-offs.** Fix-forward on main first can be slower in an emergency. An automated merge-back keeps speed and safety.
+
+> **Say it in an interview.** Hotfixes must flow back to main. I fix on main and cherry-pick, or automate the merge-back.
+
+<a id="build-number-collision"></a>
+### Two pipelines produce the same build number
+
+*Pipeline console.* GitHub Actions, fails at Push image.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.541 ##[group]Run docker push registry.example.com/api:1.8.0-build.512
+  2 09:12:03.719 docker push registry.example.com/api:1.8.0-build.512
+  3 09:12:04.138 shell: /usr/bin/bash -e {0}
+  4 09:12:04.333 ##[endgroup]
+  5 09:12:05.217 tag 1.8.0-build.512 is immutable and already exists with digest sha256:77ad... (pushed 2025-06-02 by jenkins)
+  6 09:12:05.999 this build digest: sha256:e19c...  commit 4c1e9a2
+  7 09:12:06.352 github.run_number = 512 (counter started at 1 after CI migration)
+  8 09:12:06.788 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The new CI's run counter restarted so build 512 collides with an old Jenkins build. The existing tag is from Jenkins and run_number restarted.
+- ❌ The registry is broken. Immutability correctly refused an overwrite.
+- ❌ The image is identical. The two digests are different.
+- ❌ Docker login failed. The registry answered with an immutability error.
+
+**Fix.**
+
+- ✅ Include the commit SHA in the build identifier and keep tags immutable. Every build label is unique and traceable.
+- ❌ Turn off tag immutability. The old build gets overwritten silently.
+- ❌ Add 1000 to the run number. Collisions just move.
+- ❌ Retry the push. The tag still exists.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Migrating CI systems, which reset the run counter. | Identifiers depended on a counter that was not globally unique. | Identifiers must be unique across everything that can produce them. |
+
+**In plain words.** Many teams label builds with a running number. If the counter starts over, for example after moving to a new CI system, new builds reuse old numbers. Two different builds end up with the same label.
+
+**Step by step.**
+
+1. The team moves from Jenkins to GitHub Actions
+2. The run counter starts at 1 again
+3. Build 512 now exists twice
+4. A deploy references build 512
+5. The old artifact is deployed
+
+**Key terms.** Build number: A label identifying one build Immutable tag: A tag that cannot be overwritten in the registry
+
+**What you see.** Two different builds are both labelled 1.8.0-build.512. A deploy picked the wrong one.
+
+**Why it happens.** Build numbers come from a per-pipeline counter. Two pipelines in different projects, or a reset counter after a migration, produce the same numbers for the same version.
+
+**How to confirm it.** Compare artifact digests and commits for the same build label.
+
+**Going deeper (advanced).** A format like 1.8.0+build.512.sha.4c1e9a2 stays readable and unique. Registry immutability settings refuse a second push of the same tag, which turns a silent overwrite into a visible failure. In a review, ask how the pipeline would have caught this earlier, and add that check.
+
+**Fix now.** Deploy by digest and retag one build uniquely.
+
+**Fix for good.** Include the commit SHA in build identifiers and make artifact tags immutable.
+
+**Trade-offs.** SHA based versions are less pretty. They are unique.
+
+> **Say it in an interview.** Build numbers should be unique and traceable. I include the commit SHA and make tags immutable.
+
+<a id="release-branch-drift"></a>
+### Release branch drifted far from main
+
+*Pipeline console.* GitHub Actions, fails at Checkout.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.287 ##[group]Run git cherry-pick 9f3e2a1
+  2 09:12:03.894 git cherry-pick 9f3e2a1
+  3 09:12:04.491 shell: /usr/bin/bash -e {0}
+  4 09:12:04.904 ##[endgroup]
+  5 09:12:05.491 branch release/3.x: 412 commits behind main, created 9 months ago
+  6 09:12:05.890 CONFLICT (content): Merge conflict in src/auth/session.ts
+  7 09:12:06.176 CONFLICT (modify/delete): src/auth/legacy-token.ts deleted in HEAD and modified in 9f3e2a1
+  8 09:12:06.615 error: could not apply 9f3e2a1... fix: validate session expiry
+  9 09:12:06.982 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The release branch is 9 months and 412 commits behind main so the fix does not apply cleanly. Conflicts in files that changed on both sides.
+- ❌ git is corrupted. git reported normal conflicts.
+- ❌ The fix commit is broken. It applies cleanly to main.
+- ❌ Permissions block the cherry-pick. Conflicts are local.
+
+**Fix.**
+
+- ✅ Backport by hand with tests now, then shorten release branch life and limit supported versions. The fix ships and drift shrinks.
+- ❌ Merge main into release/3.x. Ships months of unreleased features to a patch release.
+- ❌ Skip the security fix on 3.x. Leaves supported customers vulnerable.
+- ❌ Use git cherry-pick --strategy ours. Silently drops the fix.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Keeping an old release branch alive for a large customer. | Release branches lived for months with independent changes. | Every long-lived branch is a second product to maintain. |
+
+**In plain words.** A release branch is a copy of the code for one version. The longer it lives, the more it differs from the main code. After a while, copying a fix from main to the old branch means rewriting it.
+
+**Step by step.**
+
+1. Release 3.x is branched off main
+2. Months of refactors land on main
+3. 3.x gets its own small fixes
+4. A security fix on main must go to 3.x
+5. The cherry-pick conflicts everywhere
+
+**Key terms.** Backport: Applying a fix to an older version Divergence: The amount two branches differ
+
+**What you see.** A small fix cannot be cherry-picked to the release branch without many conflicts. The release branch is months old.
+
+**Why it happens.** Long-lived release branches accumulate their own fixes and main moves on. The code diverges until changes no longer apply cleanly in either direction.
+
+**How to confirm it.** Count commits between the branch point and main. Cherry-picks produce conflicts in files changed on both sides.
+
+**Going deeper (advanced).** Measure branch age and number of backports. Publish a support policy with how many versions get fixes and for how long. Feature flags let one main line serve customers who need different behaviour, reducing the need for branches.
+
+**Fix now.** Backport the fix by hand and test it on the release branch.
+
+**Fix for good.** Keep release branches short-lived, release from main often and support fewer old versions.
+
+**Trade-offs.** Supporting old versions is sometimes required. Limit the number of active release branches.
+
+> **Say it in an interview.** Long-lived release branches diverge and make every fix expensive. I keep them short and release from main often.
+
+---
+
+## Git workflows
+
+<a id="lockfile-merge-conflict"></a>
+### Merge conflict in package-lock.json
+
+*Pipeline console.* GitHub Actions, fails at Install deps.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.597 ##[group]Run npm ci
+  2 09:12:04.480 npm ci
+  3 09:12:04.932 shell: /usr/bin/bash -e {0}
+  4 09:12:05.420 ##[endgroup]
+  5 09:12:06.165 npm ERR! code EINTEGRITY
+  6 09:12:06.882 npm ERR! sha512-Q8k2... integrity checksum failed when using sha512: wanted sha512-Q8k2... but got sha512-7Zt9... (4183 bytes)
+  7 09:12:07.792 git log -1: "resolve conflicts" (package-lock.json edited by hand)
+  8 09:12:08.207 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The lockfile was hand-merged and now has a wrong integrity hash. EINTEGRITY right after a manual conflict resolution.
+- ❌ The registry served a tampered package. The mismatch came from the edited lockfile.
+- ❌ npm cache corruption. CI starts with a clean cache.
+- ❌ Node version mismatch. Integrity is independent of Node.
+
+**Fix.**
+
+- ✅ Take main's lockfile, rerun npm install and commit the regenerated file. The lockfile is consistent.
+- ❌ Delete integrity fields. Removes tamper protection.
+- ❌ Use npm install in CI. Hides the broken lockfile.
+- ❌ Clear the cache and retry. The file is still wrong.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Two pull requests that both changed dependencies. | A machine-generated file was merged by hand. | Regenerate generated files, do not merge them. |
+
+**In plain words.** A lockfile is written by a tool, not by people. When two changes touch it, git shows a conflict. Editing it by hand usually breaks it. The safe way is to take one version and let the tool rebuild it.
+
+**Step by step.**
+
+1. Two branches add different dependencies
+2. Rebasing produces lockfile conflicts
+3. A developer edits the conflict markers by hand
+4. The lockfile has a mismatched integrity hash
+5. npm ci fails in the CI install step
+
+**Key terms.** Conflict markers: The lines git inserts to show both versions of a conflict Integrity hash: A checksum in the lockfile for each package
+
+**What you see.** Every rebase hits conflicts in package-lock.json. Someone resolved one by hand and npm ci now fails.
+
+**Why it happens.** Lockfiles change in many places when dependencies change. Hand-merging the conflict markers produces an invalid or inconsistent file.
+
+**How to confirm it.** npm ci fails with invalid JSON or integrity errors after a conflict resolution.
+
+**Going deeper (advanced).** npm can resolve lockfile conflicts automatically when you run npm install with conflict markers present. Yarn and pnpm have similar behaviour. A .gitattributes merge driver can do it during merges. In a review, ask how the pipeline would have caught this earlier, and add that check.
+
+**Fix now.** Take the main version of the lockfile and rerun npm install to re-apply your package.json changes.
+
+**Fix for good.** Never hand-edit lockfile conflicts. Configure a merge driver or regenerate. Keep dependency changes in small, separate pull requests.
+
+**Trade-offs.** Regenerating may update transitive versions slightly. Review the diff.
+
+> **Say it in an interview.** Never resolve lockfile conflicts by hand. Take one side and regenerate.
+
+<a id="rebase-gone-wrong"></a>
+### A rebase dropped commits from a feature branch
+
+*Pipeline console.* GitHub Actions, fails at Build.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.706 ##[group]Run go build ./...
+  2 09:12:04.164 go build ./...
+  3 09:12:04.771 shell: /usr/bin/bash -e {0}
+  4 09:12:05.019 ##[endgroup]
+  5 09:12:05.050 internal/billing/invoice.go:12:2: no required module provides package example.com/shop/internal/tax; to add it:
+  6 09:12:05.245 git log --oneline origin/feature/invoices -5 (after force push): 3 commits, previously 5
+  7 09:12:05.469 reflog: HEAD@{3}: rebase -i (start)  HEAD@{4}: commit: add tax package
+  8 09:12:05.643 ##[error]Process completed with exit code 2.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The interactive rebase dropped the commit that added the tax package. The branch lost two commits and the reflog shows add tax package before the rebase.
+- ❌ Go modules are misconfigured. The package is local and missing.
+- ❌ main removed the tax package. The package was added on this branch.
+- ❌ CI checked out the wrong branch. It is the branch after the force push.
+
+**Fix.**
+
+- ✅ Reset to the pre-rebase head from the reflog, redo the rebase and push with force-with-lease. The commits are back.
+- ❌ Rewrite the tax package from memory. Wastes time and may differ.
+- ❌ Delete the branch and start over. Loses work that the reflog can recover.
+- ❌ Rerun the CI workflow. The dropped code is still missing.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| An interactive rebase with dropped lines. | History rewriting on a branch without checking the result. | Git rarely loses data. The reflog remembers. |
+
+**In plain words.** Rebasing rewrites the list of changes on a branch. If you remove a line by mistake during it, that change disappears from the branch. Git keeps a private log of where branches pointed, so you can usually get it back.
+
+**Step by step.**
+
+1. A developer runs an interactive rebase to tidy commits
+2. They delete lines they think are duplicates
+3. Two real commits are dropped
+4. They force push the branch
+5. CI fails because a file from the dropped commits is missing
+
+**Key terms.** Interactive rebase: Editing, reordering or dropping commits on a branch Reflog: Git's local record of where references pointed
+
+**What you see.** After an interactive rebase and force push, two days of commits are missing from the pull request. CI fails on a missing file.
+
+**Why it happens.** During interactive rebase the developer deleted lines they thought were duplicates. Those commits are gone from the branch, though git still keeps them in the reflog.
+
+**How to confirm it.** Compare the pull request commit list before and after. git reflog shows the old branch head.
+
+**Going deeper (advanced).** git reflog and git reset --hard to the previous head recovers locally. On the server, platform events or another clone have the old commits. force-with-lease refuses to overwrite if the remote moved, which protects collaborators.
+
+**Fix now.** Reset the branch to the old head from the reflog, then rebase carefully.
+
+**Fix for good.** Prefer merge or simple rebase for shared branches. Use force-with-lease. Keep branches short.
+
+**Trade-offs.** Rebasing keeps history clean and is easy to get wrong. Choose per team and protect shared branches.
+
+> **Say it in an interview.** Lost commits after a rebase are almost always in the reflog. I recover from there and use force-with-lease.
+
+<a id="protected-branch-blocks"></a>
+### Bot cannot push to a protected branch
+
+*Pipeline console.* GitHub Actions, fails at Push image.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.535 ##[group]Run git push origin HEAD:main
+  2 09:12:04.252 git push origin HEAD:main
+  3 09:12:05.068 shell: /usr/bin/bash -e {0}
+  4 09:12:05.472 ##[endgroup]
+  5 09:12:05.861 remote: error: GH006: Protected branch update failed for refs/heads/main.
+  6 09:12:05.897 remote: error: Changes must be made through a pull request. 2 of 2 required status checks are expected.
+  7 09:12:06.668 ! [remote rejected] HEAD -> main (protected branch hook declined)
+  8 09:12:06.782 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The bot pushes straight to main, which now requires pull requests and checks. GH006 says changes must be made through a pull request.
+- ❌ The bot token expired. That gives authentication errors.
+- ❌ There is a merge conflict. The rejection is from protection rules.
+- ❌ GitHub is down. It returned a specific rule error.
+
+**Fix.**
+
+- ✅ Make the bot open a pull request and enable auto-merge when checks pass. Automation follows the same gates.
+- ❌ Remove protection from main. Humans can skip review too.
+- ❌ Give the bot an admin personal token. Broad, long-lived power.
+- ❌ Retry the push. The rule still applies.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Enabling branch protection on main. | The automation assumed it had direct push rights on main. | Automation should follow the same path as humans. |
+
+**In plain words.** Branch protection stops anyone from changing the main branch without a review and passing checks. A robot that used to write directly to main is now stopped too.
+
+**Step by step.**
+
+1. The team protects main with required checks
+2. A version bump bot pushes directly
+3. GitHub rejects the push
+4. The release process stalls
+5. The bot is changed to open pull requests with auto-merge
+
+**Key terms.** Protected branch: A branch with rules for pushes and merges Bypass list: Identities allowed to skip protection
+
+**What you see.** An automation that bumps versions on main fails with protected branch hook declined.
+
+**Why it happens.** main requires pull requests and status checks. The bot pushes directly. Protection applies to it too.
+
+**How to confirm it.** The push error mentions protected branch rules.
+
+**Going deeper (advanced).** GitHub Apps can be granted bypass in rulesets with fine scope, which is safer than a personal token with admin rights. Signed bot commits and required checks on bot pull requests keep the audit trail clean.
+
+**Fix now.** Have the bot open a pull request instead, or grant a narrow bypass to a dedicated app identity.
+
+**Fix for good.** Design automation to go through pull requests with checks. Keep bypass lists short and audited.
+
+**Trade-offs.** Pull requests from bots add noise. Auto-merge on green keeps it cheap.
+
+> **Say it in an interview.** Branch protection should apply to bots too. I make automation open pull requests and auto-merge on green.
+
+<a id="signed-commits-required"></a>
+### Merge blocked: commits must be signed
+
+*Pipeline console.* GitHub Actions, fails at Checkout.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.040 ##[group]Run branch protection
+  2 09:12:03.113 branch protection
+  3 09:12:03.875 shell: /usr/bin/bash -e {0}
+  4 09:12:04.126 ##[endgroup]
+  5 09:12:04.861 Merging is blocked: Commits must have verified signatures.
+  6 09:12:05.188 3 commits: 2 Unverified (no signature), 1 Verified
+  7 09:12:05.662 git log --show-signature -2 -> No signature
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ Two commits were made without a signing key and the branch requires signatures. The commits show no signature.
+- ❌ The key expired. There is no signature at all.
+- ❌ CI checks failed on the pull request. The block is a signature rule.
+- ❌ The reviewer did not approve. The message is about signatures.
+
+**Fix.**
+
+- ✅ Configure signing and re-sign the commits with a rebase. All commits verify and merge is allowed.
+- ❌ Ask an admin to bypass. Defeats the rule.
+- ❌ Disable signature requirement. Weakens provenance for everyone.
+- ❌ Open a new pull request with the same commits. They are still unsigned.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Committing from a new machine. | Signing was required by the server and not configured on the client. | Make required setup part of onboarding, not discovery. |
+
+**In plain words.** Signing a commit is like signing a letter. It proves the change came from you. Some repositories only accept signed changes. A new laptop without your signing key makes unsigned changes, which are refused.
+
+**Step by step.**
+
+1. The repository requires signed commits
+2. A developer gets a new laptop
+3. They commit without configuring signing
+4. The pull request shows unverified commits
+5. Merge is blocked until they re-sign
+
+**Key terms.** Commit signing: Attaching a cryptographic signature to a commit Unverified: The platform cannot confirm the commit's signature
+
+**What you see.** A pull request cannot merge because some commits are unverified. The developer's new laptop has no signing key.
+
+**Why it happens.** The repository requires signed commits. Commits from the new machine were not signed, so the platform marks them unverified.
+
+**How to confirm it.** The pull request commits show Unverified. git log --show-signature shows no signature.
+
+**Going deeper (advanced).** git rebase --exec 'git commit --amend --no-edit -S' re-signs a range. SSH signing uses existing SSH keys and is easier than GPG. Squash merges create a new commit signed by the platform, which some teams rely on.
+
+**Fix now.** Set up signing on the laptop and re-sign the commits with a rebase.
+
+**Fix for good.** Document signing setup in onboarding, support SSH signing and verify locally with a hook.
+
+**Trade-offs.** Signing adds setup. It ties commits to a verified identity.
+
+> **Say it in an interview.** Required signing proves who made a commit. When it blocks, I set up a key and re-sign with a rebase.
+
+<a id="large-file-rejected"></a>
+### Push rejected: file exceeds the size limit
+
+*Pipeline console.* GitHub Actions, fails at Checkout.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.916 ##[group]Run git push origin feature/report-export
+  2 09:12:04.711 git push origin feature/report-export
+  3 09:12:05.516 shell: /usr/bin/bash -e {0}
+  4 09:12:05.933 ##[endgroup]
+  5 09:12:06.206 remote: error: File data/export-2026-01.sql is 412.37 MB; this exceeds GitHub's file size limit of 100.00 MB
+  6 09:12:06.654 remote: error: GH001: Large files detected. You may want to try Git Large File Storage - https://git-lfs.github.com.
+  7 09:12:07.417 ! [remote rejected] feature/report-export -> feature/report-export (pre-receive hook declined)
+  8 09:12:07.639 local log: a91e add export dump, c3d0 remove export dump
+  9 09:12:07.700 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ The dump is still in an earlier unpushed commit even though a later commit deleted it. Log shows add then remove, and the server sees the file.
+- ❌ The remote is down. It ran a pre-receive hook.
+- ❌ The branch is protected. The hook complains about file size.
+- ❌ LFS is misconfigured. The file was never in LFS.
+
+**Fix.**
+
+- ✅ Rewrite the unpushed commits to drop the dump and add a large file pre-commit hook. The push contains no large object.
+- ❌ Delete the file again. History still has it.
+- ❌ Zip the file and push. Still too big and still in history.
+- ❌ Force push the branch. The size limit applies to force pushes too.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Committing a dataset by accident. | There was no local guard against committing large files. | Catch big files before they enter history. |
+
+**In plain words.** Code hosts refuse very large files. If you added a big file and then deleted it in a later commit, the big file is still in the earlier commit. The push contains both, so it is still refused.
+
+**Step by step.**
+
+1. A developer commits a 400 MB dump
+2. They notice and delete it in a new commit
+3. git push sends both commits
+4. The server rejects the large object
+5. They rewrite the local commits to remove it
+
+**Key terms.** Push: Sending local commits to the remote History rewrite: Changing existing commits, for example to remove a file
+
+**What you see.** git push fails with this exceeds the file size limit of 100 MB. Removing the file in a new commit does not help.
+
+**Why it happens.** The large file is in an earlier commit. The push includes that commit. Deleting it later leaves it in history.
+
+**How to confirm it.** The error names the file and commit. git rev-list with object sizes finds it.
+
+**Going deeper (advanced).** git filter-repo removes files from history. For unpushed commits, an interactive rebase or reset and recommit is simpler. Pre-commit hooks like check-added-large-files stop it at the source. In a review, ask how the pipeline would have caught this earlier, and add that check.
+
+**Fix now.** Rewrite the unpushed commits to remove the file, then move it to LFS or an artifact store.
+
+**Fix for good.** Add a pre-commit size check and track large file types with LFS.
+
+**Trade-offs.** Rewriting pushed history disrupts others. Rewrite only unpushed commits when possible.
+
+> **Say it in an interview.** A large file in any commit blocks the push. I remove it from unpushed history and use LFS for big files.
+
+<a id="pre-receive-secret-block"></a>
+### Push blocked: secret detected by push protection
+
+*Pipeline console.* GitHub Actions, fails at Checkout.
+
+<details><summary>Failing log</summary>
+
+```text
+  1 09:12:03.023 ##[group]Run git push origin feature/webhooks
+  2 09:12:03.503 git push origin feature/webhooks
+  3 09:12:03.878 shell: /usr/bin/bash -e {0}
+  4 09:12:04.597 ##[endgroup]
+  5 09:12:04.740 remote: error: GH013: Repository rule violations found for refs/heads/feature/webhooks.
+  6 09:12:04.874 remote: - GITHUB PUSH PROTECTION
+  7 09:12:05.521 remote:   Push cannot contain secrets
+  8 09:12:06.279 remote:   —— Stripe API Key ——
+  9 09:12:06.381 remote:     locations:
+ 10 09:12:06.543 remote:       - commit: 6be41f0  path: test/fixtures/webhook.json:7
+ 11 09:12:07.414 ##[error]Process completed with exit code 1.
+```
+
+</details>
+
+<details><summary>Diagnosis and fix options (answers)</summary>
+
+**Diagnosis.**
+
+- ✅ A real-format Stripe key is in a test fixture and push protection blocked it. The rule names the key type, file and commit.
+- ❌ The branch is protected. The rule is push protection for secrets.
+- ❌ The fixture is too large. The block is about a secret.
+- ❌ GitHub is misreading JSON. It detected a key pattern.
+
+**Fix.**
+
+- ✅ Remove the key from the commit, use an obviously fake value and revoke the real key. The push succeeds and nothing leaks.
+- ❌ Mark it as a false positive and push. A real key enters history.
+- ❌ Base64 encode the key in the fixture. Hides it from the scanner, not from people.
+- ❌ Push to a different branch. The same rule applies.
+
+</details>
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Copying a real key into a test fixture. | Real credentials were used where fake data belonged. | Test data should look fake on purpose. |
+
+**In plain words.** Many code hosts check every push for things that look like passwords or keys. If they find one, they stop the push before it becomes part of shared history. That gives you a chance to remove it.
+
+**Step by step.**
+
+1. A developer pastes a real API key into a test fixture
+2. They commit the file and push
+3. Push protection detects the key format
+4. The push is blocked by the server
+5. They remove it from the commit and revoke the key
+
+**Key terms.** Push protection: Server-side scanning that blocks pushes containing secrets Revoke: Invalidate a credential so it no longer works
+
+**What you see.** git push fails because push protection found an access key in a test fixture.
+
+**Why it happens.** The platform scans pushed commits for known secret formats and blocks them. A real-looking key was committed in a test file.
+
+**How to confirm it.** The error names the secret type, file and commit.
+
+**Going deeper (advanced).** Even blocked secrets may have been exposed locally or in other tools, so revoke real keys anyway. Allowlisting a detection should need a reason. Tools like gitleaks in pre-commit catch more formats before the push.
+
+**Fix now.** Remove the secret from the unpushed commits. If it is real, revoke it.
+
+**Fix for good.** Use obviously fake values in tests, run secret scanning in pre-commit, and keep real secrets in a secret manager.
+
+**Trade-offs.** Allowing the push as a false positive is possible but should be rare and recorded.
+
+> **Say it in an interview.** Push protection blocking a secret is the system working. I remove it from history and revoke it if it was real.
+
+<a id="long-lived-branches"></a>
+### Long-lived feature branches and merge hell
+
+*Delivery metrics.* Failure: Features live on branches for weeks before they merge. Fix: Trunk-based development with short branches and flags.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A big feature developed on its own branch for weeks. | Integration is delayed, so conflicts and design drift pile up out of sight. There is no habit of small merges or flags for unfinished work. | Integrate early and often. The pain of merging grows faster than the size of the branch. |
+
+**In plain words.** A branch is a private copy of the code where you can work without disturbing others. The longer you stay on it, the more the main code moves on without you. When you finally come back, your work and everyone else's work no longer fit, and fixing that takes days. Merging small pieces every day keeps the gap tiny.
+
+**Step by step.**
+
+1. A team starts a large feature on a new branch.
+2. Other teams keep merging changes to main every day.
+3. After three weeks the branch is hundreds of commits behind.
+4. The merge shows dozens of conflicts and a huge diff.
+5. Reviewers skim because the change is too big to read carefully.
+6. The merge lands and a logic conflict breaks a feature in production.
+7. The team spends days untangling which change caused what.
+
+**Key terms.** Trunk: The main branch that everyone integrates into, often called main. Merge conflict: Two changes touch the same lines and git cannot combine them on its own. Feature flag: A switch in the code that hides unfinished work from users.
+
+**What you see.** Every merge to main is a fight. Pull requests have hundreds of files and take days to review. Lead time is measured in weeks and the release after a big merge often breaks.
+
+**Why it happens.** A branch that lives for weeks drifts away from main. Every day it stays open, other people change the same code. The merge then has many conflicts, and the conflicts that git does not flag are the dangerous ones, where both sides compile but the logic no longer fits. Review quality drops as the diff grows, so bugs slip through in the biggest and riskiest changes.
+
+**How to confirm it.** Measure branch age and pull request size. Look at the time from first commit to merge. Count merge conflicts and the share of incidents that follow a large merge. A lead time chart with long flat waits and sudden jumps is the signature.
+
+**Going deeper (advanced).** DORA research links trunk-based development with better delivery performance. The mechanism is batch size. Small batches have fewer interactions, shorter review and an obvious suspect when something fails. Semantic conflicts, where both sides merge cleanly but the result is wrong, are the real risk, and only tests on the merged result catch them. A merge queue tests each change on top of the latest main before it lands. Branch by abstraction lets you replace a large component on trunk without a long branch.
+
+**Fix now.** Break the open branch into smaller pull requests that can merge on their own. Merge main into it daily until it lands.
+
+**Fix for good.** Move to trunk-based development. Branches live a day or two. Unfinished work merges behind a feature flag that is off. Keep pull requests small and review them the same day. Use a merge queue so main stays green.
+
+**Trade-offs.** Trunk-based work needs good tests and feature flags, and flags add their own complexity. Some regulated teams need release branches. Those can still be short and cut from a healthy trunk.
+
+> **Say it in an interview.** Long-lived branches hide integration risk until the worst moment. I keep branches to a day or two, put unfinished work behind flags, and keep pull requests small so review is real and lead time is short.
+
+<a id="force-push-main"></a>
+### A force push wipes history on main
+
+*Delivery metrics.* Failure: Someone force pushes an old local branch over main. Fix: Branch protection: no force push, required checks.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A developer force pushes to the wrong branch from an old local copy. | The branch that everyone depends on had no protection, so one command could rewrite shared history. | Guardrails beat good intentions. Make the dangerous command impossible on shared branches. |
+
+**In plain words.** Git keeps a history of every change. Normally you only add to that history. A force push says 'replace what is on the server with what I have'. If what you have is old, you just erased other people's work from the shared branch. Branch protection is a setting that refuses this command on important branches.
+
+**Step by step.**
+
+1. A developer has an old copy of main on their laptop.
+2. They rebase some work and run git push with the force flag.
+3. The remote main now points at their old history.
+4. Two days of merged commits disappear from main.
+5. Pipelines and deploys that reference those commits fail.
+6. The team freezes merges and searches for the correct last commit.
+7. Someone restores main from a CI log and turns on branch protection.
+
+**Key terms.** Force push: A push that overwrites the remote branch even if it loses commits. Branch protection: Repository rules that block risky actions on chosen branches. Reflog: Git's local record of where branches pointed, useful for recovery.
+
+**What you see.** Commits from the last two days vanish from main. CI is confused, deploys fail because the commit they reference no longer exists, and people are rebasing in panic.
+
+**Why it happens.** A force push replaces the remote branch with your local copy. If your local copy is old, every commit made since then disappears from the branch. Nothing is deleted from the server right away, but nobody can see those commits on main, and every pipeline that pointed at them breaks. The pipeline stops while people work out what the correct history is.
+
+**How to confirm it.** The repository audit log shows a forced update on main. Commit counts drop. Pipelines fail with unknown revision errors. Developers report that their merged work is gone.
+
+**Going deeper (advanced).** Force-with-lease is safer than force because it refuses to overwrite commits you have not seen, but it is still a footgun on shared branches. Hosting platforms keep unreachable commits for a while and expose push events in the audit log, which is the fastest recovery source. Signed commits and required linear history make tampering visible. Rulesets can apply protection across all repositories in an organization so new repositories are safe by default.
+
+**Fix now.** Freeze merges. Find the last good commit from the audit log, a CI log or anyone's local clone, and push it back. Re-apply any commits that landed after.
+
+**Fix for good.** Protect main and release branches. Block force pushes and deletion. Require pull requests and passing checks. Limit who can bypass and log every bypass.
+
+**Trade-offs.** Protection slows down emergency fixes a little. Keep a documented break-glass path with an audit trail instead of leaving the branch open.
+
+> **Say it in an interview.** Main is a shared production asset, so I protect it like one. No force push, no deletion, required checks and a logged break-glass path.
+
+<a id="codeowners-bottleneck"></a>
+### One code owner blocks every merge
+
+*Delivery metrics.* Failure: One person must approve every change to a shared folder. Fix: Review rotation, wider owners and a review SLA.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| The single owner of a shared folder goes on holiday. | Ownership was assigned to a person, not a team, and nobody measured review wait time. | Any required step with one human in it is a single point of failure for delivery. |
+
+**In plain words.** Many teams require an expert to approve changes to important code. That is good for quality. But if only one person can approve, all changes wait for them. It is like a shop with one cashier. When the cashier takes a break, the line goes out the door.
+
+**Step by step.**
+
+1. A shared library has one named code owner.
+2. Every service team changes that library now and then.
+3. The owner reviews in batches when they find time.
+4. The owner goes on leave for a week.
+5. Pull requests pile up with peer approval but no owner approval.
+6. Teams start copying the library to avoid the wait.
+7. The team adds a second owner group and a rotation.
+
+**Key terms.** CODEOWNERS: A file that maps paths in a repository to required reviewers. Review SLA: A target for how fast a pull request gets its first review. Lead time: Time from a commit to that commit running in production.
+
+**What you see.** Pull requests sit approved by peers but waiting for one specific person. When that person is on leave, nothing in that part of the code ships for a week.
+
+**Why it happens.** A CODEOWNERS file makes a named person or team a required reviewer for some paths. If only one human owns a busy path, every change waits in their queue. Their review time becomes the lead time for everyone. The bottleneck is invisible until that person is busy, sick or on holiday.
+
+**How to confirm it.** Look at time waiting for review per reviewer. One name with a long queue is the sign. Check CODEOWNERS for paths owned by a single person and for very broad patterns like the whole repository.
+
+**Going deeper (advanced).** Little's law applies to review. The queue length equals arrival rate times wait time, so one slow reviewer creates a long queue fast. Copying code to avoid a slow owner is a signal that ownership is hurting more than helping. Use ownership for accountability and knowledge sharing, and use automated checks for the rules that do not need a human. Some platforms can auto-assign from a team with load balancing, which spreads the work.
+
+**Fix now.** Add a second owner for the busy paths today. Ask the owner to clear the queue or delegate.
+
+**Fix for good.** Owners are teams, not individuals. Teams run a review rotation with a target time to first review. Narrow the patterns so owners only gate code they really own. Track review wait time as a delivery metric.
+
+**Trade-offs.** More owners can mean less deep knowledge per review. Pair the rotation with good docs and tests so any owner can judge a change.
+
+> **Say it in an interview.** Review is a queue. If one person owns a busy path, their calendar becomes your lead time. I make teams the owners, run a rotation and measure time to first review.
+
+<a id="monorepo-build-all"></a>
+### The monorepo builds and tests everything on every change
+
+*Delivery metrics.* Failure: Every commit triggers a full build of the whole repository. Fix: Build and test only what the change affects.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| The repository grows past the point where a full build fits between commits. | The pipeline treats the repository as one unit and has no knowledge of the dependency graph. | CI time should be proportional to what changed. If it is proportional to the repository, it will only get worse. |
+
+**In plain words.** A monorepo is one big repository that holds many apps and libraries. It makes sharing code easy. But if the build system tests every app every time anyone changes anything, a tiny fix waits behind a giant test run. Smart build tools work out which parts your change can affect and test only those.
+
+**Step by step.**
+
+1. The company moves many services into one repository.
+2. The pipeline is a simple script that builds everything.
+3. As the repository grows, a full run goes from ten minutes to ninety.
+4. Commits arrive faster than runs finish, so a queue forms.
+5. Engineers wait hours for a green build on tiny changes.
+6. Some start skipping CI or batching unrelated work together.
+7. The team adopts affected-target builds and the queue drains.
+
+**Key terms.** Monorepo: One repository that holds many projects. Affected targets: The projects whose inputs changed and so must be rebuilt and retested. Remote cache: A shared store of build outputs keyed by their inputs.
+
+**What you see.** A one-line change to a README takes an hour and a half to get through CI. The queue grows all day and engineers wait for green builds instead of shipping.
+
+**Why it happens.** A monorepo holds many projects in one repository. A naive pipeline rebuilds and retests every project on every commit. Pipeline time grows with the size of the whole repository, not the size of the change. Once one run takes longer than the gap between commits, the queue never empties.
+
+**How to confirm it.** Compare pipeline duration with the number of files changed. If small changes take as long as big ones, the pipeline is not using the dependency graph. Queue length that grows through the working day is the second sign.
+
+**Going deeper (advanced).** Tools such as Bazel, Nx, Pants and Turborepo model the build as a graph of targets with declared inputs. Hashing inputs gives a cache key, so a target with unchanged inputs is fetched, not rebuilt. The weak point is undeclared inputs like environment variables or files read at runtime. Hermetic builds close that gap. The blast radius of a shared library change is a separate problem: many targets are affected at once, so plan those changes and run them through a merge queue.
+
+**Fix now.** Add path filters so pipelines for unrelated folders do not run. Give the pipeline more runners while you fix it.
+
+**Fix for good.** Use a build tool that knows the dependency graph and can compute affected targets. Cache results remotely so unchanged targets are reused. Run the full suite on a schedule instead of on every commit.
+
+**Trade-offs.** Affected-only builds depend on a correct graph. A missing dependency edge means a broken project is not tested. Keep a nightly full run as a safety net.
+
+> **Say it in an interview.** In a monorepo the pipeline must scale with the change, not with the repository. I use the dependency graph to build only affected targets, cache remotely and keep a nightly full run.
+
+<a id="large-binary-git"></a>
+### Large binaries committed to git slow every clone
+
+*Delivery metrics.* Failure: Datasets and build outputs are committed to the repository. Fix: Move large files to LFS or an artifact store.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| Someone commits a large dataset or build output. | No size limit and no agreed home for large files, so git became the default storage. | Every byte in git history is paid for by every clone, forever. |
+
+**In plain words.** Git remembers every version of every file. For text files that is cheap because it stores only the differences. For big files like videos, models or zip files it stores a full copy each time they change. Soon the repository is huge, and every new download is slow.
+
+**Step by step.**
+
+1. A developer commits a 500 MB test dataset.
+2. The dataset is updated a few times over the next months.
+3. Repository size grows by gigabytes.
+4. Every CI job clones the full history before building.
+5. Pipeline duration grows and the queue starts to back up.
+6. The team moves the files to LFS and adds a size check.
+
+**Key terms.** Git LFS: An extension that keeps large files outside the main git history. Shallow clone: A clone that fetches only recent commits. Blob: Git's stored copy of a file's content.
+
+**What you see.** Clones take many minutes and the repository is gigabytes in size. Every CI job spends most of its time downloading history before it even starts building.
+
+**Why it happens.** Git stores every version of every file forever. A large binary changed ten times is stored ten times, and git cannot diff binaries well. Every fresh clone downloads the whole history. CI runners usually start from a fresh clone, so the cost is paid on every job.
+
+**How to confirm it.** Check repository size and the largest objects in history with git tooling. Look at the clone step duration in CI logs. A clone step that dominates the job is the sign.
+
+**Going deeper (advanced).** Partial clone and sparse checkout reduce what a client downloads, and many hosts support them. A history rewrite with git filter-repo can remove old large blobs but changes every commit hash after the point of the change, so signed tags and references in tickets break. Pre-receive hooks or platform push rules can reject large files at the server, which is stronger than a CI check because it stops the file from entering history at all.
+
+**Fix now.** Use shallow clones in CI to fetch only the latest commit. Cache the repository on runners.
+
+**Fix for good.** Move large files to Git LFS or an artifact store and keep only pointers in git. Add a size check in CI that blocks new large files. If history is already huge, plan a careful history rewrite with everyone informed.
+
+**Trade-offs.** History rewrites break every existing clone and every open pull request. LFS adds a second storage system to manage and pay for.
+
+> **Say it in an interview.** Git is for source, not for big binaries. I keep large files in LFS or an artifact store, block them with a size check, and use shallow clones in CI.
+
+<a id="monorepo-shared-lib-blast"></a>
+### A shared library change breaks forty services at once
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A small behaviour change in a widely used library. | Consumers pick up library changes immediately and nothing tests them against the change before it lands. | Before changing shared code, ask who depends on it and test them too. |
+
+**In plain words.** Teams often share common code like logging or authentication helpers. That saves effort. But when you change shared code, you change it for everyone at once. A change that is fine for your service can break another team's service that used it differently.
+
+**Step by step.**
+
+1. A team changes how a shared logger formats errors.
+2. Their own tests pass and the change merges.
+3. Every service rebuilds with the new library on its next commit.
+4. Services that parse log lines for alerts stop matching.
+5. Some services fail at startup because of a changed default.
+6. Teams across the company open incidents at the same time.
+7. The library change is reverted and consumer tests are added.
+
+**Key terms.** Reverse dependency: A project that depends on the one you are changing. Blast radius: How much breaks when one change goes wrong. Deprecation: Marking something as going away before you remove it.
+
+**What you see.** A small change to a common logging library merges. Within the hour, deploys of many unrelated services start failing or behaving oddly.
+
+**Why it happens.** In a monorepo, or with internal libraries pinned to latest, every consumer picks up the change on its next build. The author tested their own use. Other consumers relied on behaviour the author did not know about. The blast radius of the change is every service that depends on the library.
+
+**How to confirm it.** Failures across many services that share one dependency. The first failing build of each service includes the same library commit.
+
+**Going deeper (advanced).** Hyrum's law says every observable behaviour of an API will be relied on by somebody, given enough users. That is why shared library changes surprise authors. Large monorepo shops run global presubmits for core libraries using the dependency graph and large-scale change tooling. For polyrepos, a dependency bot with consumer test runs gives similar safety at lower cost.
+
+**Fix now.** Revert the library change. Rebuild the affected services.
+
+**Fix for good.** Know the reverse dependency graph and run consumer tests when a shared library changes. Version shared libraries and roll changes out to consumers in waves. Keep library APIs small and deprecate before removing.
+
+**Trade-offs.** Versioning slows the spread of fixes as well as bugs. Running every consumer's tests is expensive. Pick the trade-off per library based on how many depend on it.
+
+> **Say it in an interview.** A shared library has the blast radius of all its consumers. I test reverse dependencies and roll out library changes in waves.
+
 ---
 
 ## Supply chain and security
@@ -800,7 +9329,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="unpinned-action-compromised"></a>
 ### A third-party CI action is compromised and your pipeline runs it
 
-*Runnable.* Failure: A popular action's version tag now points to malicious code. Fix: Pin actions to a full commit SHA and review updates.
+*Delivery metrics.* Failure: A popular action's version tag now points to malicious code. Fix: Pin actions to a full commit SHA and review updates.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -839,7 +9368,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="typosquatting"></a>
 ### A typosquatted package sneaks into the build
 
-*Runnable.* Failure: A developer installs a package with a name one letter off. Fix: Dependency review and an allowlist for new packages.
+*Delivery metrics.* Failure: A developer installs a package with a name one letter off. Fix: Dependency review and an allowlist for new packages.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -878,7 +9407,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="secret-committed"></a>
 ### A cloud key is committed to the repository
 
-*Runnable.* Failure: A developer commits a long-lived cloud access key. Fix: Secret scanning in pre-commit, CI and push protection.
+*Delivery metrics.* Failure: A developer commits a long-lived cloud access key. Fix: Secret scanning in pre-commit, CI and push protection.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -917,7 +9446,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="secrets-in-ci-logs"></a>
 ### A debug step prints secrets into CI logs
 
-*Runnable.* Failure: A script echoes its environment into the job log. Fix: Register secrets for masking and never print the environment.
+*Delivery metrics.* Failure: A script echoes its environment into the job log. Fix: Register secrets for masking and never print the environment.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -955,7 +9484,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="overly-broad-ci-token"></a>
 ### The CI token can do anything
 
-*Runnable.* Failure: Every job gets an admin token for the cloud and the repository. Fix: Least-privilege, short-lived tokens per job.
+*Delivery metrics.* Failure: Every job gets an admin token for the cloud and the repository. Fix: Least-privilege, short-lived tokens per job.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -993,7 +9522,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="self-hosted-runner-compromise"></a>
 ### A persistent self-hosted runner is backdoored
 
-*Runnable.* Failure: A job leaves a backdoor on a long-lived runner that later jobs use. Fix: Ephemeral runners, one fresh machine per job.
+*Delivery metrics.* Failure: A job leaves a backdoor on a long-lived runner that later jobs use. Fix: Ephemeral runners, one fresh machine per job.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -1032,7 +9561,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="unsigned-artifacts"></a>
 ### Nobody can prove an image came from your pipeline
 
-*Runnable.* Failure: Images are pushed by many people and tools without signatures. Fix: Sign images in CI and verify signatures at admission.
+*Delivery metrics.* Failure: Images are pushed by many people and tools without signatures. Fix: Sign images in CI and verify signatures at admission.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -1070,7 +9599,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="base-image-cves"></a>
 ### Old base images carry hundreds of known vulnerabilities
 
-*Runnable.* Failure: Services build on base images that have not been updated in a year. Fix: Scan images and rebuild on patched bases automatically.
+*Delivery metrics.* Failure: Services build on base images that have not been updated in a year. Fix: Scan images and rebuild on patched bases automatically.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -1222,1333 +9751,12 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 ---
 
-## Artifacts and registries
-
-<a id="image-tag-mutation"></a>
-### Someone re-pushed the same tag with different code
-
-*Runnable.* Failure: A tag is overwritten, so pods run different code under one name. Fix: Deploy by immutable digest and make tags immutable.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A rebuild pushed with an existing tag. | Deploys referenced mutable tags and the registry allowed overwrites. | If a name can point to different content, it is not a version. |
-
-**In plain words.** An image tag like v1.2 is a sticky note on an image. You can peel it off and stick it on a different image. If you deploy by sticky note, you do not really know which image you will get. A digest is a fingerprint of the image itself and can never point to anything else.
-
-**Step by step.**
-
-1. CI builds an image and tags it v1.2.
-2. Staging tests v1.2 and it passes.
-3. A developer rebuilds with a small change and pushes v1.2 again.
-4. New prod pods pull the new image, old pods keep the old one.
-5. Users see inconsistent behaviour across pods.
-6. Rolling back to v1.1 works but v1.2 can never be reproduced.
-7. The team switches to digests and immutable tags.
-
-**Key terms.** Tag: A human-readable label on an image that can be moved. Digest: A sha256 hash that identifies exact image content. Immutable tag: A registry setting that blocks overwriting a tag.
-
-**What you see.** Two pods with the same image tag behave differently. A rollback to the previous tag does not bring back the old behaviour. Staging tested one image and prod runs another.
-
-**Why it happens.** A tag is a label that can be moved to a different image. If someone pushes a new build with an existing tag, nodes that pull later get the new image and nodes with a cached copy keep the old one. Rollback by tag is meaningless because the tag no longer points at the old bits.
-
-**How to confirm it.** Compare image digests across pods of the same deployment. Check registry history for the tag. A difference in digest with the same tag confirms it.
-
-**Going deeper (advanced).** Kubernetes pull policy interacts with this. IfNotPresent keeps a cached old image under the same tag, Always pulls the new one, so a fleet can run a mix. Admission policies can require digests. GitOps tools can resolve tags to digests and commit the digest. Signing also binds to the digest, which is one more reason to use it.
-
-**Fix now.** Find the digest of the last good image and deploy it by digest.
-
-**Fix for good.** Reference images by digest in manifests. Turn on immutable tags in the registry. Use unique tags per build, such as the commit SHA. Never reuse tags like latest for deploys.
-
-**Trade-offs.** Digests are unreadable for humans. Keep a readable tag for people and the digest for machines, and record both.
-
-> **Say it in an interview.** A tag is a pointer, a digest is the content. I deploy by digest, make tags immutable and use one tag per build so what we test is what we run.
-
-<a id="registry-outage"></a>
-### The container registry is down and nothing can deploy
-
-*Runnable.* Failure: The external registry is unreachable. Fix: Pull through a regional mirror you run.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| An outage at the registry provider. | A single registry with no mirror sat in the path of every build and every pod start. | List what a deploy needs to work. Every item is a dependency you must plan for. |
-
-**In plain words.** A container registry is the warehouse where finished images are stored. Builds put images there, and servers fetch them before they run. If the warehouse closes, nothing can be put in or taken out. Keeping a second warehouse close by keeps work moving.
-
-**Step by step.**
-
-1. All pipelines push to and pull from one external registry.
-2. The registry has an outage.
-3. Builds fail when they pull base images.
-4. Deploys fail when new pods try to pull.
-5. An urgent fix waits with nowhere to go.
-6. The team adds a regional mirror and a pull-through cache.
-
-**Key terms.** Container registry: A server that stores and serves container images. Pull-through cache: A registry that fetches from upstream and keeps a copy. ImagePullBackOff: A Kubernetes state where a pod keeps failing to pull its image.
-
-**What you see.** Every pipeline fails at push or pull. New pods are stuck in ImagePullBackOff. An urgent fix is ready but cannot ship.
-
-**Why it happens.** If the registry is the only place images live, its outage stops builds, deploys and scale-out at the same time. Many teams depend on a public registry for base images too, so even builds of internal code fail.
-
-**How to confirm it.** Pull and push errors across all pipelines. Provider status page. Pod events showing pull failures on new nodes.
-
-**Going deeper (advanced).** Registry replication across regions helps with regional outages but not with an account or provider outage. Some teams keep a secondary registry with a different provider for the most critical images. Node images with pre-pulled images make autoscaling independent of the registry. Containerd and similar runtimes support mirror configuration so clusters fall back automatically.
-
-**Fix now.** Switch pipelines and clusters to a mirror if you have one. Build from cached base images. Avoid draining nodes that already hold the images you need.
-
-**Fix for good.** Mirror base images and your own images to a registry in each region you run in. Use pull-through caches. Pre-pull critical images onto node images. Test a registry outage in a game day.
-
-**Trade-offs.** Mirrors cost storage and need syncing. They can serve stale images if the sync stops, so monitor the sync.
-
-> **Say it in an interview.** The registry is a tier-0 dependency of delivery and of scale-out. I mirror per region, pull through a cache and test the outage.
-
-<a id="registry-rate-limit"></a>
-### Public registry rate limits throttle CI
-
-*Runnable.* Failure: Anonymous pulls from a public registry hit the rate limit. Fix: Authenticate and pull through your own cache.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| Busy CI hours exceed the anonymous pull allowance. | CI depended on anonymous pulls from a rate-limited public service. | Free external services come with limits. Find them before they find you. |
-
-**In plain words.** Public image stores allow only so many downloads per hour from one address without an account. Your CI machines often share one address, so together they hit the limit fast. After that, downloads fail until the limit resets.
-
-**Step by step.**
-
-1. Many CI jobs pull the same public base image.
-2. All runners share one outbound IP address.
-3. The registry counts all pulls against that address.
-4. The limit is reached in the busiest hour.
-5. Builds fail with too many requests errors.
-6. Reruns make it worse, and the team adds a pull-through cache.
-
-**Key terms.** Rate limit: A cap on how many requests a client can make in a time window. HTTP 429: The status code for too many requests. NAT: Network address translation, which makes many machines share one public address.
-
-**What you see.** Builds fail at random with 'too many requests' while pulling base images. It is worse at busy times. All runners share one outbound address.
-
-**Why it happens.** Public registries limit anonymous pulls per address. CI runners behind one NAT share one address, so the team uses the whole allowance quickly. Each failed pull fails a job, and reruns use even more of the allowance.
-
-**How to confirm it.** HTTP 429 errors in pull logs. Failures that cluster at busy hours. Registry headers that show remaining allowance.
-
-**Going deeper (advanced).** The fix also removes a hidden variability: base images pulled by tag can change between jobs. Pulling by digest through a cache makes builds both faster and more reproducible. For Kubernetes nodes, the same limits apply to image pulls during scale-out, which can turn a CI annoyance into a production capacity problem.
-
-**Fix now.** Authenticate pulls with an account that has a higher limit. Cache base images on runners.
-
-**Fix for good.** Pull public images through your own caching registry. Mirror the base images you use. Pin base images by digest so cache hits are reliable.
-
-**Trade-offs.** A cache adds a component to run. It also gives you a place to scan and approve images, which is a bonus.
-
-> **Say it in an interview.** Shared NAT plus anonymous pulls means you share one small allowance. I authenticate and pull through a cache so public limits do not decide my deploy speed.
-
-<a id="image-bloat"></a>
-### Bloated images slow every build and every pod start
-
-*Runnable.* Failure: Images carry compilers, caches and test data. Fix: Multi-stage builds and slim base images.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| Features and tools added to the image over time. | No size budget and a single-stage build that ships build tools to production. | Ship only what runs. Everything else is cost and attack surface. |
-
-**In plain words.** An image should hold only what your app needs to run. Often it also holds the tools used to build it, test files and caches. That makes it many times bigger. Bigger images take longer to upload and download, so builds and deploys are slower.
-
-**Step by step.**
-
-1. The Dockerfile installs build tools and compiles the app.
-2. Everything stays in the final image.
-3. Image size grows past several gigabytes.
-4. CI spends minutes pushing layers.
-5. New nodes spend minutes pulling before pods start.
-6. The team moves to a multi-stage build with a slim base.
-
-**Key terms.** Layer: One step of an image build, stored and transferred separately. Multi-stage build: A build that uses one stage to compile and copies only the result into a small final stage. dockerignore: A file that keeps local files out of the build context.
-
-**What you see.** Images are several gigabytes. Push and pull take minutes. Deploys and autoscaling are slow and the registry bill keeps growing.
-
-**Why it happens.** A single-stage build keeps the compiler, package caches, test files and build tools in the final image. Every layer must be pushed by CI and pulled by every node. Pipeline time and pod start time grow with image size.
-
-**How to confirm it.** Image size by layer with registry or image tooling. Time spent in push and pull steps. Pod start time on fresh nodes.
-
-**Going deeper (advanced).** Layer ordering matters for caching. Copy the dependency manifest and install dependencies before copying source code, so code changes do not invalidate the dependency layer. Lazy-loading image formats and image streaming can start containers before the full image arrives. Smaller images also have fewer packages to scan and patch.
-
-**Fix now.** Clean package caches in the same layer that creates them. Add a dockerignore file.
-
-**Fix for good.** Use multi-stage builds so only runtime files reach the final image. Use slim or distroless bases. Order layers so dependencies cache well. Set a size budget checked in CI.
-
-**Trade-offs.** Very minimal images have no shell for debugging. Use ephemeral debug containers instead of shipping tools in every image.
-
-> **Say it in an interview.** Image size is paid on every push and every pull. I use multi-stage builds, slim bases and a size budget, and debug with ephemeral containers.
-
-<a id="rebuild-per-environment"></a>
-### Prod runs a different build from the one staging tested
-
-*Runnable.* Failure: Each environment rebuilds the app from source. Fix: Build once and promote the same artifact.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A dependency or base image changes between the staging and prod builds. | The pipeline rebuilt per environment, so tests validated a different artifact. | Test the thing you ship, not a copy of it. |
-
-**In plain words.** Imagine baking a cake, having a friend taste it, and then baking a new one for the party. The new cake might come out different. Building software again for production is the same. The safe way is to ship the very same build that was tested.
-
-**Step by step.**
-
-1. The pipeline builds the app for staging and runs tests.
-2. Tests pass and the team approves the release.
-3. The prod job builds the app again from the same commit.
-4. A dependency has a new version since the staging build.
-5. The prod build behaves differently and fails.
-6. The team switches to promoting one artifact by digest.
-
-**Key terms.** Promotion: Moving the same artifact from one environment to the next. Artifact: The built output of the pipeline, such as an image or package. Configuration injection: Supplying environment-specific settings at deploy time.
-
-**What you see.** Staging passed. The prod deploy of the same commit fails. The difference turns out to be a dependency version resolved at build time.
-
-**Why it happens.** If the pipeline builds again for each environment, the prod artifact is not the one you tested. Floating dependencies, a new base image or a different build flag make the two builds differ. Testing in staging then proves nothing about prod.
-
-**How to confirm it.** Compare artifact digests between staging and prod for the same commit. If they differ, you rebuild per environment.
-
-**Going deeper (advanced).** The twelve-factor app pattern of config in the environment makes promotion natural. Compiled-in feature flags or environment names break promotion. Record provenance at each promotion so audits can trace a prod digest back to its tests. Promotion can also be a registry operation, copying a digest to a prod repository with tighter access.
-
-**Fix now.** Deploy the exact staging artifact to prod by digest.
-
-**Fix for good.** Build once per commit. Promote the same artifact through environments by changing only configuration. Record the digest at each stage.
-
-**Trade-offs.** Promotion needs environment-specific config to live outside the artifact. That is good design anyway, but it can take refactoring.
-
-> **Say it in an interview.** Build once, promote many. The artifact that passed staging is the one that goes to prod, identified by digest, with config injected per environment.
-
-<a id="registry-cleanup-in-use"></a>
-### A cleanup job deletes images that are still running
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A retention policy run. | Cleanup rules based on age alone, with no link to what is running. | Delete based on use, not on age. |
-
-**In plain words.** Registries fill up, so teams set rules to delete old images. But old does not mean unused. A quiet service might still run an image from last year. If the rule deletes it, the next time that service needs a new copy, there is nothing to download.
-
-**Step by step.**
-
-1. Storage costs grow and the team adds a retention rule.
-2. The rule keeps only images from the last thirty days.
-3. A stable service has not deployed for two months.
-4. The rule deletes its running image.
-5. A node fails and the pod moves to a new node.
-6. The new node cannot pull the image and the pod fails to start.
-
-**Key terms.** Retention policy: Rules for how long to keep data. Manifest unknown: The error a registry returns for a missing image. Dry run: Running a change in report-only mode to see what it would do.
-
-**What you see.** Pods on new nodes fail to start with 'manifest unknown'. Existing pods are fine. A retention policy ran the night before.
-
-**Why it happens.** Retention rules often delete images older than some number of days or keep only the last few tags. A stable service that has not deployed in a while is still running an old image. When it scales or reschedules, the image is gone.
-
-**How to confirm it.** Pull errors that say the manifest is not found. Registry audit logs showing deletions. Running image digests that no longer exist in the registry.
-
-**Going deeper (advanced).** Some registries support rules that keep images pulled recently, which is a useful proxy for in use. A better source of truth is the cluster inventory plus the GitOps repository. Tools can export all running digests to a keep list that the cleanup job reads. Also protect images needed for rollback, not just the current one.
-
-**Fix now.** Rebuild and push the image, or restore it from a mirror, then redeploy by digest.
-
-**Fix for good.** Make retention aware of what is deployed. Never delete digests referenced by running workloads or GitOps manifests. Keep a grace period and a dry run report.
-
-**Trade-offs.** Smarter retention keeps more images and costs more storage. It is much cheaper than an outage.
-
-> **Say it in an interview.** Retention must know what is in use. I exclude digests referenced by clusters and manifests and always run cleanup in report mode first.
-
----
-
-## Deploys and releases
-
-<a id="big-bang-deploy"></a>
-### Big-bang deploy: a bad release hits the whole fleet at once
-
-*Runnable.* Failure: A buggy release goes to 100 percent of the fleet in one step. Fix: Canary to 5 percent first and compare with the baseline.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A release with a bug that tests did not catch. | Every release went to every server at once with manual detection and manual rollback. | Assume some releases will be bad and design deploys so a bad one is small and short. |
-
-**In plain words.** A canary is a small test group. Instead of giving the new version to everyone, you give it to a few servers and watch. If those servers start failing, you stop and go back, and most users never notice. Shipping to everyone at once means everyone feels every mistake.
-
-**Step by step.**
-
-1. A release with a hidden bug passes CI and staging.
-2. The deploy job replaces every server in one step.
-3. Errors jump for all users within a minute.
-4. On-call sees the spike and links it to the deploy.
-5. Rollback starts and takes several minutes to reach every server.
-6. The team adds a canary stage with automated analysis.
-
-**Key terms.** Canary: A small slice of the fleet that gets a new version first. Blast radius: How many users or servers a failure affects. Baseline: The current version running next to the canary, used for comparison.
-
-**What you see.** Right after a deploy, errors jump for every user. The rollback takes fifteen minutes because the old version must be redeployed everywhere.
-
-**Why it happens.** When a release goes to every server at once, a bug reaches every user at once. Detection and rollback both take time, and the whole fleet is broken for all of it. The blast radius is 100 percent by design.
-
-**How to confirm it.** Error rate jumps at the exact time of the deploy across all hosts. Deploy markers on the dashboard line up with the step change.
-
-**Going deeper (advanced).** Good canary analysis compares the canary with a baseline started at the same time, not with the old fleet, so warm caches and time of day do not bias it. Use user-facing signals such as error rate and latency per endpoint, and require a minimum sample size. Tools like Argo Rollouts, Flagger and Spinnaker Kayenta automate this. Ring deployments extend the idea across regions and customer groups.
-
-**Fix now.** Roll back to the previous version. If a feature flag covers the change, turn it off.
-
-**Fix for good.** Deploy progressively. Send a small share of traffic to the new version first, compare its error rate and latency with the baseline automatically, and only continue when it is healthy. Automate rollback when the analysis fails.
-
-**Trade-offs.** Canaries add time to every deploy and need enough traffic for the comparison to mean something. Low-traffic services need longer bake times or synthetic traffic.
-
-> **Say it in an interview.** A deploy should not be a bet on the whole fleet. I canary to a small share, compare with the baseline on user-facing signals and roll back automatically, so a bad release hurts a few percent for a few minutes.
-
-<a id="no-automated-rollback"></a>
-### The canary catches it and then waits for a human
-
-*Runnable.* Failure: The canary is failing but rollback needs a person. Fix: Roll back automatically when analysis fails.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A canary failure at a time when nobody is watching. | Rollback was a manual step, so mitigation depended on a person being available. | Make the safe action automatic and the risky action manual. |
-
-**In plain words.** A canary that finds a problem should pull back right away, like a smoke detector that also opens the windows. If it only beeps and waits, the small group of users on the bad version keep having a bad time until a person wakes up.
-
-**Step by step.**
-
-1. A bad release goes to the canary group.
-2. Analysis sees errors rise and marks the canary as failed.
-3. The deploy tool pauses and waits for approval.
-4. The page goes to an engineer who is asleep.
-5. Canary users keep failing for most of an hour.
-6. The team enables automatic rollback on failed analysis.
-
-**Key terms.** Automated rollback: Reverting a deploy without a human when health checks fail. Canary analysis: Comparing canary and baseline metrics to pass or fail a release. Roll forward: Fixing a problem by shipping a new version instead of reverting.
-
-**What you see.** The canary has been failing for forty minutes. The alert fired, but the on-call engineer was asleep and the deploy tool waited politely for approval.
-
-**Why it happens.** A canary limits blast radius, but if rollback is manual, the bad version keeps serving its share of users until someone acts. At night or during a busy incident that can be a long time. Detection without action is only half a safety net.
-
-**How to confirm it.** Canary analysis status failed while the canary stays in service. Time from analysis failure to rollback in deploy history.
-
-**Going deeper (advanced).** Rollback is only safe if the previous version is compatible with current data and config. Expand and contract migrations and backward compatible APIs keep rollback available. Store the last known good version explicitly so rollback does not depend on a human picking the right tag. Measure time to rollback as part of time to restore.
-
-**Fix now.** Roll back the canary now.
-
-**Fix for good.** Make rollback automatic when analysis fails. Treat rollback as the default safe action and require a human only to roll forward. Test the rollback path regularly.
-
-**Trade-offs.** Automatic rollback can flap if analysis is noisy. Tune thresholds and require several failing intervals before acting.
-
-> **Say it in an interview.** Detection without action is half a control. When canary analysis fails, the system rolls back on its own and a human decides later whether to try again.
-
-<a id="canary-wrong-metric"></a>
-### The canary watches CPU while users get errors
-
-*Runnable.* Failure: Canary analysis checks CPU and memory, not request success. Fix: Judge the canary on user-facing success and latency.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A bug that returns errors without using more CPU. | Canary analysis measured resource health instead of user experience. | Measure what users feel. Machines can be healthy while users suffer. |
-
-**In plain words.** A canary test is only useful if you look at the right thing. Checking whether the server is busy tells you little. Checking whether user requests succeed tells you what matters. A server can be calm and still give every user an error.
-
-**Step by step.**
-
-1. The canary analysis is set up to check CPU and memory.
-2. A release has a bug that rejects some valid requests quickly.
-3. CPU and memory stay normal on the canary.
-4. Analysis passes and the rollout continues in steps.
-5. Soon the whole fleet returns errors for those requests.
-6. Users report it and the team rolls back by hand.
-7. Request success rate is added to the analysis.
-
-**Key terms.** SLI: Service level indicator, a measure of what users experience. False negative: A check that passes when something is actually wrong. Rollout step: One increase in the share of traffic on the new version.
-
-**What you see.** The canary passed and the rollout continued to the whole fleet. Checkout requests failed for a share of users the whole time. CPU and memory looked perfect.
-
-**Why it happens.** A canary is only as good as the signal it watches. Many bugs do not change CPU or memory. They return wrong answers or errors quickly. If analysis looks only at resource metrics, the canary passes a broken release and the rollout carries it everywhere.
-
-**How to confirm it.** Compare the analysis metrics with the incident symptoms. If users saw errors that the analysis did not measure, the canary was blind.
-
-**Going deeper (advanced).** Per-endpoint metrics matter because an error on a rare endpoint is invisible in the global average. Weighting by business value helps. Some failures need longer bake times, such as memory leaks or nightly jobs. Combine short automated analysis with longer soak periods for risky changes. Treat each escaped defect as a test of the canary, not only of the code.
-
-**Fix now.** Roll back manually. Add request success rate to the analysis before the next deploy.
-
-**Fix for good.** Base canary analysis on service level indicators: success rate and latency per important endpoint, and business signals like checkouts per minute. Include log error rates. Review the analysis after every escaped bug.
-
-**Trade-offs.** More metrics mean more chances of false failures. Pick a few strong SLIs and require consistent failure over time.
-
-> **Say it in an interview.** A canary that watches the wrong metric gives false confidence. I judge canaries on the SLIs users feel, success rate and latency per endpoint, plus a business signal.
-
-<a id="bad-readiness-probe"></a>
-### A rolling update sends traffic to pods that are not ready
-
-*Runnable.* Failure: Readiness only checks that the port is open. Fix: Readiness checks what a request needs, with a warm-up.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| Any rollout of a service with slow startup. | The readiness probe reported ready before the app could serve. | A health check that always says yes is not a health check. |
-
-**In plain words.** When you replace servers one by one, the system needs to know when a new server is truly ready. A readiness check answers that question. If the check says ready as soon as the server switches on, users get sent to a server that is still getting dressed.
-
-**Step by step.**
-
-1. A new version starts and opens its port right away.
-2. The readiness probe sees the port and marks the pod ready.
-3. The load balancer starts sending traffic to it.
-4. The app is still loading config and fails those requests.
-5. The rollout removes an old pod and starts the next new one.
-6. Errors continue for the length of the rollout.
-7. The team fixes the probe and adds min ready seconds.
-
-**Key terms.** Readiness probe: A check that decides whether a pod should receive traffic. Startup probe: A check that gives a slow-starting app time before other probes begin. Max surge: How many extra pods a rolling update may create at once.
-
-**What you see.** Every rollout causes a few minutes of errors. New pods report ready instantly, then fail their first requests while they load config and warm caches.
-
-**Why it happens.** Kubernetes sends traffic to a pod as soon as its readiness probe passes. If the probe only checks that a port is open, the pod is marked ready before it can serve. During a rolling update, old pods are removed as new ones become ready, so traffic shifts to pods that cannot handle it yet.
-
-**How to confirm it.** Errors that line up with every rollout. Error logs from new pods in their first seconds. A readiness endpoint that returns success before startup work finishes.
-
-**Going deeper (advanced).** maxUnavailable and maxSurge decide the pace and safety of a rolling update. minReadySeconds makes Kubernetes wait after readiness before counting a pod as available. Connection draining on the old pods matters too, with a preStop pause so endpoints update before the process exits. Probes that hit dependencies can cause cascading unreadiness, which is worse than the original problem.
-
-**Fix now.** Slow the rollout with a lower max surge and a min ready seconds setting. Roll back if errors are high.
-
-**Fix for good.** Make readiness reflect real ability to serve: config loaded, connections open, caches warm. Add a startup probe for slow starts. Set min ready seconds. Keep liveness cheap and separate from readiness.
-
-**Trade-offs.** A readiness check that calls dependencies can mark all pods unready if a dependency blips. Check local readiness, not the health of the whole world.
-
-> **Say it in an interview.** Readiness should mean 'I can serve a request now'. I check what the request path needs locally, add a startup probe for slow boots and slow rollouts with min ready seconds.
-
-<a id="partial-deploy"></a>
-### The deploy missed one server and old code woke up
-
-*Runnable.* Failure: One server still runs the old binary when the new flag turns on. Fix: Verify every host runs the same version before enabling.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A deploy step silently fails on one host. | No post-deploy version check and a flag reused for a new meaning while old code still listened. | Check that the deploy actually happened everywhere before you rely on it. |
-
-**In plain words.** When you update many servers, it is easy to miss one. Usually that is a small problem. But if the new version uses an old switch for a new purpose, the forgotten server still thinks the switch means the old thing, and does the old thing. One server can then do a lot of damage.
-
-**Step by step.**
-
-1. A team prepares a release that reuses an old configuration flag.
-2. A technician deploys the new code to the servers.
-3. One server is missed and keeps the old code.
-4. The flag is switched on for the new feature.
-5. The old code on the missed server runs a retired behaviour.
-6. That server causes damage until someone finds it.
-7. The team adds fleet-wide version checks and removes dead code.
-
-**Key terms.** Partial deploy: A deploy that reached only some of the servers. Immutable infrastructure: Replacing servers with new ones instead of changing them in place. Dead code: Code that should no longer run but is still in the program.
-
-**What you see.** A new feature is enabled and most servers behave correctly. One server behaves in a completely unexpected way and causes a large share of the damage.
-
-**Why it happens.** Manual or script-based deploys can silently skip a host. If the new release reuses a flag or message that used to mean something else, the old code on the skipped host reacts to it in the old way. The fleet now runs two versions with different meanings for the same signal.
-
-**How to confirm it.** Version reported by each host does not match. Errors concentrated on one host. Deploy logs with a failed or missing step.
-
-**Going deeper (advanced).** This is the pattern behind the Knight Capital loss in 2012, covered in the famous incidents section. Version skew is normal during any rolling deploy, so new and old versions must be compatible in both directions while both run. Feature activation should be a separate step from code rollout, gated on a fleet-wide version check.
-
-**Fix now.** Turn the feature off. Take the odd host out of service. Then deploy it properly.
-
-**Fix for good.** Verify every host after deploy and refuse to enable features until versions match. Use immutable infrastructure so hosts are replaced, not updated. Never reuse flags or message types for new meanings. Remove dead code.
-
-**Trade-offs.** Verification adds a step and can block a rollout because of one broken host. That is the desired behaviour.
-
-> **Say it in an interview.** Mixed versions plus a reused flag is a classic disaster. I verify versions across the fleet before enabling anything, replace hosts instead of patching them and never reuse a flag for a new meaning.
-
-<a id="flag-without-kill-switch"></a>
-### The new feature has a flag but no way to turn it off fast
-
-*Runnable.* Failure: A feature is on for everyone and the only way back is a redeploy. Fix: Wrap risky paths in a runtime kill switch.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A new feature that misbehaves under real traffic. | The flag was evaluated at startup, so it could not act as an emergency brake. | Every risky launch needs an off switch that works in seconds. |
-
-**In plain words.** A feature flag is a switch in your code. A kill switch is a flag you can flip while the app is running, so a bad feature turns off right away. If the switch only works after a restart, it is too slow to stop an emergency.
-
-**Step by step.**
-
-1. A team launches a new feature behind a flag.
-2. The flag is read from a file when the app starts.
-3. The feature is turned on for everyone.
-4. It overloads a backend and errors climb.
-5. Turning the flag off needs a new deploy of every pod.
-6. Impact lasts as long as the redeploy takes.
-7. The team moves to runtime flag evaluation with a tested off path.
-
-**Key terms.** Feature flag: A switch that controls whether code runs. Kill switch: A flag designed to disable a feature instantly in an emergency. Safe default: The behaviour used when the flag service cannot be reached.
-
-**What you see.** A new recommendation feature overloads a backend. The team knows exactly what to disable, but the flag is read at startup, so turning it off needs a full redeploy.
-
-**Why it happens.** Flags read once at start, or baked into config files, cannot act as an emergency brake. When the new path misbehaves, every minute spent redeploying is a minute of impact. A kill switch only works if it changes behaviour at runtime, everywhere, in seconds.
-
-**How to confirm it.** Look at how flags are evaluated. If changes need a restart or deploy, they are not kill switches. Time a flag change from click to effect.
-
-**Going deeper (advanced).** Flag SDKs cache rules locally and stream updates, so evaluation is fast and survives a flag service outage. The default value in code must be the safe one, usually the old behaviour. A flag SDK that has never been initialised in production is itself a risky new path, so turn on the SDK separately and watch it before relying on it. Flag debt is real, so give every flag an owner and a removal date.
-
-**Fix now.** Redeploy with the feature disabled, or block the endpoint at the edge.
-
-**Fix for good.** Evaluate flags at runtime from a flag service with streaming updates and a safe default if the service is down. Wrap every risky new path in a kill switch. Test turning it off before launch.
-
-**Trade-offs.** Runtime flags add a dependency and code paths. Clean up flags after launch so they do not pile up as debt.
-
-> **Say it in an interview.** A flag that needs a redeploy is not a kill switch. I evaluate flags at runtime with safe defaults, wrap risky paths and rehearse turning them off before launch.
-
-<a id="hotfix-bypasses-pipeline"></a>
-### The hotfix skipped the pipeline and broke something else
-
-*Runnable.* Failure: An urgent fix is copied to prod by hand with no tests. Fix: A fast lane that runs critical tests in minutes.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| An incident with pressure to fix fast. | The only safe path was slow, so the unsafe path won under pressure. | Make the safe way the fastest way, especially in emergencies. |
-
-**In plain words.** In an emergency it is tempting to skip checks and fix things directly. But checks exist because rushed fixes are often wrong. A good team has a quick emergency route that still runs the most important checks, so nobody has to choose between fast and safe.
-
-**Step by step.**
-
-1. Prod is failing and a fix is ready.
-2. The full pipeline takes forty minutes.
-3. An engineer copies the fix to prod servers by hand.
-4. The fix has a typo in an unrelated code path.
-5. A second feature breaks and a second incident starts.
-6. The team builds a hotfix fast lane with critical tests.
-
-**Key terms.** Hotfix: An urgent fix shipped outside the normal release cycle. Fast lane: A short, still-gated pipeline for urgent changes. Break glass: An audited emergency path that bypasses normal controls.
-
-**What you see.** During an incident, someone pushed a fix straight to prod to save time. The original bug is gone, but a new one appeared in another feature.
-
-**Why it happens.** Under pressure, the normal pipeline feels too slow, so people skip it. The skipped steps were there for a reason. A fix made in a hurry, without tests or review, has a higher chance of being wrong. Now there are two incidents.
-
-**How to confirm it.** Production changes with no matching pipeline run. Artifacts in prod with no build record. A new failure right after a manual change.
-
-**Going deeper (advanced).** A fast lane is a different selection of the same pipeline steps: build, critical tests, a short canary and an automatic rollback. It keeps provenance and audit trails, which a manual copy loses. Track how often break-glass is used, since frequent use means the normal path is too slow.
-
-**Fix now.** Roll the manual change back through the pipeline or ship a proper fix through it.
-
-**Fix for good.** Build a fast lane for hotfixes that runs the critical tests and a canary in minutes. Make the fast lane faster than the manual path, so nobody needs to bypass. Block direct prod changes and keep an audited break-glass path.
-
-**Trade-offs.** A fast lane runs fewer tests, so it carries more risk than the full pipeline. It still carries far less risk than no pipeline.
-
-> **Say it in an interview.** If the pipeline is too slow for an emergency, people will bypass it. I build a fast lane that keeps the critical checks and is faster than doing it by hand.
-
-<a id="big-batch-release"></a>
-### A quarterly release ships three months of changes at once
-
-*Runnable.* Failure: Hundreds of changes ship together in one release. Fix: Small batches shipped continuously.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A scheduled release of many weeks of work. | Infrequent releases caused by fear, which makes each release bigger and riskier. | If it hurts, do it more often, in smaller pieces. |
-
-**In plain words.** If you ship one change and something breaks, you know what to blame. If you ship three hundred changes together and something breaks, you have three hundred suspects. Small, frequent releases are less scary than big, rare ones.
-
-**Step by step.**
-
-1. The team releases once a quarter.
-2. Hundreds of commits pile up between releases.
-3. Release day ships them all together.
-4. Several things break in ways that interact.
-5. Nobody can quickly tell which change is to blame.
-6. Rollback removes every new feature and angers stakeholders.
-7. The team moves toward weekly, then daily releases.
-
-**Key terms.** Batch size: How many changes ship together. Deploy versus release: Deploy puts code in prod, release turns it on for users. Bisect: Search for a bad change by testing halves of a range.
-
-**What you see.** Release day is a war room. Something always breaks and nobody can tell which of the hundreds of changes caused it. Rolling back undoes every feature at once.
-
-**Why it happens.** Risk grows with batch size. More changes mean more interactions, and when something fails, the search space is huge. Rollback is all or nothing. Teams then fear releases, so they release less often, which makes the next batch bigger.
-
-**How to confirm it.** Count changes per release and incidents per release. A high change failure rate with infrequent deploys is the pattern.
-
-**Going deeper (advanced).** DORA metrics show that elite performers deploy often with low change failure rates, which contradicts the intuition that speed costs stability. The link is batch size. Smaller batches also make code review effective and shorten feedback loops. Release trains are a middle ground for teams that need a schedule, as long as the train leaves often.
-
-**Fix now.** Bisect the release with feature flags or partial reverts to find the culprit.
-
-**Fix for good.** Ship small changes continuously. Each deploy has a few changes, so failures have one or two suspects and rollback is cheap. Use flags to separate deploy from release.
-
-**Trade-offs.** Continuous delivery needs automated tests and deploys you trust. Building that takes investment, but it removes the release day crunch.
-
-> **Say it in an interview.** Big batches make every failure a mystery and every rollback a loss. I ship small batches often and separate deploy from release with flags.
-
-<a id="friday-deploys"></a>
-### Should we deploy on Friday afternoon?
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A late-week deploy with a hidden bug. | Recovery depended on the author being present and on manual rollback. | Fear of a day is a symptom. Fix the deploy so any day is safe. |
-
-**In plain words.** Many teams say never deploy on Friday. The idea is that if something breaks, nobody is around to fix it. That is true, but the better fix is to make deploys so small and so easy to undo that a problem is fixed in minutes, by a machine, any day of the week.
-
-**Step by step.**
-
-1. A developer deploys a change late on Friday.
-2. They log off for the weekend.
-3. A bug appears two hours later.
-4. On-call does not know the change or the feature.
-5. Diagnosis takes a long time without the author.
-6. The team adds automatic rollback and deploy-aware alert routing.
-
-**Key terms.** Freeze: A period when changes are not allowed. Time to restore: How long it takes to recover from a failure. Deploy-aware routing: Sending alerts about a recent change to the person who made it.
-
-**What you see.** A change ships at 5 PM on Friday. It breaks at 7 PM. The author is offline and on-call does not know the change.
-
-**Why it happens.** Deploying is not riskier on Friday. Responding is harder, because fewer people are around and context is gone. A 'no Friday deploys' rule treats the symptom. The real question is whether your deploys are small, observable and easy to roll back.
-
-**How to confirm it.** Look at incidents by deploy time and by time to restore. If late deploys take longer to fix, the issue is response capacity and rollback, not the day of the week.
-
-**Going deeper (advanced).** Data from your own incidents beats folklore. If incidents after late deploys are not more frequent but take longer to fix, invest in rollback and observability. If they are more frequent, look at what kind of changes ship late, often rushed work before a deadline. Freezes before holidays are reasonable when on-call capacity is truly lower, but they cause a burst of risky changes right after.
-
-**Fix now.** Roll back first and debug on Monday.
-
-**Fix for good.** Make deploys small, automatically verified and automatically rolled back. Route alerts for a deploy to its author for the first hour. Prefer to deploy when the author is around for a while after.
-
-**Trade-offs.** A Friday freeze can be a fine local rule while you build confidence. As a permanent rule it hides weak delivery practices and pushes risk into Monday.
-
-> **Say it in an interview.** The question is not the day, it is the blast radius and time to recover. I make deploys small and automatically reversible, and I deploy when the author can watch.
-
-<a id="deployment-freeze-tradeoffs"></a>
-### A long freeze ends with a flood of risky changes
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| The end of a long change freeze. | The freeze stopped delivery but not work, creating a large batch. | Plan the end of a freeze as carefully as the start. |
-
-**In plain words.** A freeze is a pause on changes, often before a big event or holiday. It feels safe. But all the work done during the pause has to ship eventually. If it all ships on the first day back, that day becomes the riskiest day of the year.
-
-**Step by step.**
-
-1. The company freezes changes for the holidays.
-2. Engineers keep writing code during the freeze.
-3. Dozens of pull requests wait to merge.
-4. The freeze ends and everything ships the same morning.
-5. Interacting changes cause several incidents.
-6. The team plans a staged thaw for the next freeze.
-
-**Key terms.** Change freeze: A period when changes to production are stopped. Thaw: The return to normal changes after a freeze. Guardrail: An automated check that allows safe changes without a human gate.
-
-**What you see.** A two-week holiday freeze ends. On the first day back, dozens of queued changes ship and several incidents follow.
-
-**Why it happens.** A freeze stops changes but not work. Changes pile up, so the batch after the freeze is huge. Engineers rush to ship what waited. The freeze reduced risk during the holiday but moved and concentrated it into the days after.
-
-**How to confirm it.** Deploy count and incident count by day around freezes. A spike in both right after the freeze ends is the signature.
-
-**Going deeper (advanced).** Measure the change failure rate in the week after each freeze and compare it with normal weeks. Exempt changes that reduce risk, such as security patches, through a fast path. Some teams run a soft freeze where only changes that pass a full canary and have a kill switch can ship, which keeps flow without the batch effect.
-
-**Fix now.** Release the queued changes in a controlled order over several days instead of all at once.
-
-**Fix for good.** Keep freezes short and targeted at the services that matter for the event. Allow low-risk changes through automated guardrails. Plan the thaw as a schedule, not a free-for-all.
-
-**Trade-offs.** No freeze at all may be too risky when on-call is thin. A targeted freeze with a planned thaw keeps most of the benefit.
-
-> **Say it in an interview.** A freeze moves risk, it does not remove it. I keep freezes short and targeted, let low-risk changes through guardrails and plan the thaw.
-
-<a id="dark-launch"></a>
-### Dark launches: test with real traffic before users see it
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A launch of a new backend tested only with synthetic traffic. | No exposure to real traffic before users depended on the new path. | Real traffic is the best test data. Use it before your users do. |
-
-**In plain words.** A dark launch is like a dress rehearsal with a real audience who cannot see the stage. The new system gets a copy of real requests, but users still get answers from the old system. You see how the new one behaves before anyone depends on it.
-
-**Step by step.**
-
-1. A team builds a new backend for a key feature.
-2. They mirror a share of real requests to it.
-3. Responses from the new backend are compared and discarded.
-4. Load and mismatches reveal problems early.
-5. The team fixes them without user impact.
-6. Users are switched over with a flag in small steps.
-
-**Key terms.** Dark launch: Running new code on real traffic without showing results to users. Traffic mirroring: Copying live requests to a second destination. Shadow mode: Running a new path in parallel and comparing results.
-
-**What you see.** A new search backend passes every test but falls over on launch day. Real queries were longer and stranger than test data.
-
-**Why it happens.** Test traffic rarely matches production in volume, shape or edge cases. Launching to users is the first real test, so failures happen in front of them. A dark launch sends copies of real traffic to the new path and throws away the results, so you learn without users noticing.
-
-**How to confirm it.** Compare the shape of test traffic with production: request sizes, rates, rare parameters. Large gaps mean your tests are optimistic.
-
-**Going deeper (advanced).** Service meshes and proxies can mirror traffic at a percentage. Comparison tools diff responses and ignore expected differences such as timestamps. Writes are the hard part, since shadow writes can double charges or messages. Use idempotency keys, a separate data store or turn writes into no-ops in shadow mode.
-
-**Fix now.** Roll back the launch and mirror real traffic to the new backend while you fix it.
-
-**Fix for good.** Dark launch risky components. Mirror or shadow a share of real requests, compare results with the old path and watch load. Only then switch users over with a flag.
-
-**Trade-offs.** Shadow traffic doubles load on shared dependencies and can cause side effects if the new path writes data. Mirror only read paths, or stub writes.
-
-> **Say it in an interview.** For risky backends I dark launch: shadow real traffic, compare results and load, then flip users with a flag. The first real test should not be the launch.
-
-<a id="progressive-delivery"></a>
-### Progressive delivery: rings, percentages and automatic gates
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A desire to ship faster without breaking things. | A binary deploy model with no intermediate stages. | Expose a little, watch, then expose more. |
-
-**In plain words.** Progressive delivery means giving a new version to more people step by step. First the team itself, then a few customers, then a region, then everyone. At each step a machine checks that things look good before taking the next step.
-
-**Step by step.**
-
-1. A change is deployed to internal users first.
-2. Automated checks look at errors and latency.
-3. The change goes to 5 percent of traffic.
-4. After a bake time with good metrics, it goes to one region.
-5. Then it goes to all regions.
-6. If any check fails, it rolls back automatically.
-
-**Key terms.** Ring: A group of users or servers that gets a change at the same stage. Bake time: Time spent watching a stage before moving on. Traffic shifting: Moving a share of requests from one version to another.
-
-**What you see.** A team wants to ship daily but is afraid of breaking big customers. Every release is either all users or none.
-
-**Why it happens.** Without steps between zero and everyone, every deploy carries the full blast radius. Progressive delivery adds stages: internal users, a small share of traffic, a region, then everyone, with automated checks between each stage. Each stage exposes a bit more and gives the system a chance to say stop.
-
-**How to confirm it.** Look at the deploy strategy. If there is no stage smaller than the full fleet, you do not have progressive delivery.
-
-**Going deeper (advanced).** Combine code rollout and feature rollout. Code goes out with flags off through rings, then features are turned on through their own percentages. Cells, where each cell is an isolated copy of the stack serving a subset of customers, make rings natural and limit blast radius by design. Global config and control planes need the same treatment, because they bypass code rings.
-
-**Fix now.** Add one canary stage with a manual check while you automate.
-
-**Fix for good.** Define rings: internal, small percentage, one region or cell, everyone. Gate each ring on automated SLI checks and bake time. Use flags for feature exposure and traffic shifting for code rollout.
-
-**Trade-offs.** Each ring adds time. Tune bake time per risk level. Low-risk changes can move fast, risky ones wait longer.
-
-> **Say it in an interview.** Progressive delivery turns every deploy into a series of small bets. I use rings with automated gates and bake time sized to the risk of the change.
-
-<a id="rollback-blocked-by-migration"></a>
-### Rollback fails because the migration already changed the schema
-
-*Runnable.* Failure: A release drops a column the old version still reads. Fix: Expand and contract so every step stays compatible.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A bad release that also ran a destructive migration. | The migration and the code change were coupled, and the migration was not backward compatible. | Never make a change that the previous version cannot live with. |
-
-**In plain words.** Rolling back means going back to the old version of the code. But the database does not roll back with it. If the new version deleted a column the old version needs, going back makes things worse. Splitting the change into small, compatible steps keeps every version working with the data.
-
-**Step by step.**
-
-1. A release renames a column and updates the code.
-2. The migration runs and the old column is gone.
-3. The new code has a bug and errors rise.
-4. Automation rolls back to the previous version.
-5. The previous version reads the old column and fails.
-6. The team rolls forward under pressure.
-7. Future schema changes use expand and contract.
-
-**Key terms.** Expand and contract: A pattern that adds new schema first and removes old schema last. Backward compatible: Working with the previous version as well as the new one. Roll forward: Fixing by shipping a newer version.
-
-**What you see.** The release is bad, so automation rolls back. The old version now fails too, because the column it reads was dropped by the new version's migration.
-
-**Why it happens.** Code can be rolled back, data cannot. If a migration removes or renames something the previous version needs, rollback brings back code that no longer matches the schema. Your safety net has a hole exactly when you need it.
-
-**How to confirm it.** Errors after rollback that mention missing columns or tables. A migration in the release that drops or renames.
-
-**Going deeper (advanced).** The pattern is sometimes called parallel change. Dual writes need care for consistency, and a backfill moves old data. Feature flags let you switch reads between old and new columns without a deploy. Schema change tooling can lint migrations for destructive operations and require a separate approval for them.
-
-**Fix now.** Roll forward with a fix, or restore the column if the data still exists.
-
-**Fix for good.** Use expand and contract. First add the new schema, deploy code that writes both, migrate data, deploy code that reads the new one, and only much later drop the old schema. Every step is compatible with the version before it.
-
-**Trade-offs.** Expand and contract takes several releases for one change. It keeps rollback possible at every step.
-
-> **Say it in an interview.** Code rolls back, data does not. I make every schema step compatible with the previous app version so rollback always works, and drop old schema only after it is truly unused.
-
----
-
-## Database changes
-
-<a id="locking-migration"></a>
-### A schema migration locks a busy table
-
-*Runnable.* Failure: An ALTER TABLE takes a lock on the busiest table at peak. Fix: Online, lock-safe expand and contract migration.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A migration on a large table during normal traffic. | The migration was not designed to be lock-safe and ran coupled to a deploy at peak. | A one-line schema change can be the most dangerous line in a release. |
-
-**In plain words.** A database lock is like closing a road while workers fix it. Some table changes close the road for every query until they finish. On a big table that can take a long time. Meanwhile every request that needs that table waits, and the app looks broken.
-
-**Step by step.**
-
-1. A release includes a migration that alters a large table.
-2. The deploy runs the migration before starting new pods.
-3. The migration takes a strong lock on the table.
-4. Every query on that table waits behind the lock.
-5. Connections fill up and requests time out.
-6. On-call cancels the migration and traffic recovers.
-7. The team rewrites it as an online, step-by-step migration.
-
-**Key terms.** DDL: Data definition language, statements that change the schema. Lock timeout: A limit on how long a statement waits for a lock. Online migration: A schema change designed to run without blocking traffic.
-
-**What you see.** The deploy starts and almost all requests time out. The database shows dozens of queries waiting on a lock. The migration step of the deploy is still running.
-
-**Why it happens.** Some schema changes take a lock that blocks reads or writes while they run. On a big table that can take minutes. Worse, a migration waiting for a lock can block every query queued behind it. The app keeps sending queries, connections fill up and the service fails.
-
-**How to confirm it.** Database lock views show one DDL statement holding or waiting for a lock and many queries blocked behind it. Errors start exactly at the migration step.
-
-**Going deeper (advanced).** In PostgreSQL, even a fast ALTER needs an access exclusive lock briefly, and if it waits behind a long transaction, every new query queues behind it. Setting lock_timeout to a few seconds makes it fail fast instead. CREATE INDEX CONCURRENTLY avoids blocking writes. MySQL has online DDL and tools such as gh-ost and pt-online-schema-change that copy tables in the background. Test migrations against production-sized data.
-
-**Fix now.** Cancel the migration. Requests recover as the lock is released.
-
-**Fix for good.** Use online migration patterns: add columns without defaults that rewrite, build indexes concurrently, set a short lock timeout and retry. Separate migrations from app deploys. Use expand and contract so each step is small and compatible.
-
-**Trade-offs.** Online migrations take longer and need more steps. They avoid the outage, which is the point.
-
-> **Say it in an interview.** I treat schema changes as risky deploys. I set lock timeouts, build indexes concurrently, run migrations separately from the app and use expand and contract.
-
-<a id="backfill-overloads-primary"></a>
-### A data backfill overloads the primary database
-
-*Runnable.* Failure: A backfill updates millions of rows as fast as it can. Fix: Throttle the backfill in small batches with pauses.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A data migration script run at full speed. | No rate limit or feedback loop on bulk writes to a shared database. | Bulk jobs need brakes that react to the health of the system. |
-
-**In plain words.** A backfill fills in data for old rows, for example a new column. If you try to update millions of rows at once, the database spends all its effort on that and has nothing left for your users. Doing it in small bites with breaks lets users keep working.
-
-**Step by step.**
-
-1. A new column is added and needs values for old rows.
-2. An engineer writes a script that updates all rows quickly.
-3. The script runs during business hours.
-4. Database CPU and I/O hit the limit.
-5. Replicas fall behind and user requests slow down.
-6. On-call kills the script and the team rewrites it with throttling.
-
-**Key terms.** Backfill: Filling data for existing rows after a schema change. Replica lag: How far a replica is behind the primary. Resumable: Able to stop and continue from where it left off.
-
-**What you see.** Latency rises across the whole app. Database CPU and I/O are at the limit. A one-off script to fill a new column started an hour ago.
-
-**Why it happens.** A backfill that updates rows in huge batches competes with production traffic for CPU, I/O, locks and replication. Replicas fall behind. Users wait. Because it is a one-off script, it often runs with no rate limit and no monitoring.
-
-**How to confirm it.** Top queries show the backfill. Database load jumps when the script starts. Replica lag grows.
-
-**Going deeper (advanced).** Batch by primary key range, not by offset, so each batch is cheap. Commit each batch so locks and transaction logs stay small. A controller that adjusts batch size based on replica lag keeps the impact bounded. Long transactions also block vacuum in PostgreSQL and bloat tables, so short transactions help twice.
-
-**Fix now.** Pause or kill the backfill.
-
-**Fix for good.** Run backfills in small batches with a pause between, and stop automatically if latency or replica lag rises. Run them off-peak. Make them resumable so stopping is cheap.
-
-**Trade-offs.** Throttled backfills take much longer. Start earlier and plan for days, not minutes.
-
-> **Say it in an interview.** A backfill is production load. I batch it, throttle it on replica lag and latency, and make it resumable so it can always stop safely.
-
-<a id="blue-green-shared-db"></a>
-### Blue/green deploy with one shared database
-
-*Runnable.* Failure: Green migrates the shared schema while blue still serves traffic. Fix: Make schema changes compatible with both colours.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A migration run as part of the green deploy. | The shared database was treated as if it belonged to one colour. | Two copies of the app still means one copy of the data. |
-
-**In plain words.** Blue/green means running two copies of your app, one live and one idle. You update the idle one and switch traffic to it. If something goes wrong, you switch back. That works for the app, but both copies usually use the same database. If the new copy changes the database, the old copy may stop working.
-
-**Step by step.**
-
-1. Blue serves traffic and green is idle.
-2. Green is deployed with a new version and a migration.
-3. The migration changes the shared schema.
-4. Blue starts failing because the schema no longer matches.
-5. The team switches to green, which has a bug.
-6. Switching back to blue fails too.
-7. The team adopts compatible schema changes for both colours.
-
-**Key terms.** Blue/green deploy: Two environments, one live and one idle, swapped on release. Shared state: Data used by more than one version or service. Cutover: The moment traffic moves from one environment to another.
-
-**What you see.** The team switches traffic from blue to green. Moments before, the green migration ran and blue started failing. Switching back to blue does not help.
-
-**Why it happens.** Blue/green promises instant rollback by keeping the old environment ready. But both colours usually share one database. A migration for green changes the schema under blue. Blue is no longer a safe fallback.
-
-**How to confirm it.** Errors on the idle or old colour right after a migration. Schema versions that only match one colour.
-
-**Going deeper (advanced).** The same applies to queues, caches and external APIs that both colours use. Message formats must be readable by both versions. Caches may hold objects in a format only one colour understands. Treat everything outside the stateless app as shared and design changes to it for both colours at once.
-
-**Fix now.** Roll forward on green, or restore the schema change if possible.
-
-**Fix for good.** Treat the database as shared state that both colours must support. Use expand and contract so the schema works for both. Run migrations as their own step before the switch.
-
-**Trade-offs.** This removes some of the simplicity that made blue/green attractive. The alternative, a database per colour, needs data sync and is much harder.
-
-> **Say it in an interview.** Blue/green gives fast rollback for stateless parts only. The shared database must stay compatible with both colours, so I use expand and contract.
-
-<a id="schema-drift-envs"></a>
-### Staging and prod schemas have drifted apart
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A manual hotfix in the prod database. | Schema changes could bypass the migration system. | If a change does not go through the pipeline, the pipeline cannot be trusted. |
-
-**In plain words.** Ideally staging and production databases have the same structure. If someone changes production by hand, the two drift apart. Then a change tested in staging may fail in production because production is not what you think.
-
-**Step by step.**
-
-1. During an incident, someone adds an index in prod by hand.
-2. The change is never written as a migration.
-3. Months later a migration adds the same index.
-4. It runs fine in staging, where the index does not exist.
-5. In prod it fails because the index already exists.
-6. The team adds schema diffing and blocks manual DDL.
-
-**Key terms.** Schema: The structure of a database: tables, columns and indexes. Migration: A versioned script that changes the schema. Schema diff: A comparison of two schemas that lists differences.
-
-**What you see.** A migration runs fine in staging and fails in prod with 'column already exists'. Someone added it by hand in prod months ago.
-
-**Why it happens.** When people fix things directly in a database, environments drift. Migrations assume a starting state that is no longer true. Tests in staging then prove little about prod.
-
-**How to confirm it.** Diff the schemas of each environment with a tool. Compare migration history tables. Look for objects that no migration created.
-
-**Going deeper (advanced).** Declarative schema tools compute the migration from a desired schema, which handles drift better than ordered scripts but needs careful review of destructive diffs. Migration history tables only record what the tool did, not manual changes, so diff the live schema, not the history.
-
-**Fix now.** Write a migration that is safe for both states, for example with if-not-exists checks, and reconcile the difference.
-
-**Fix for good.** Apply all schema changes through migrations. Block manual DDL in prod except through break-glass. Run a scheduled schema diff and alert on drift.
-
-**Trade-offs.** Strict migration discipline slows emergency fixes. Allow break-glass, but require a follow-up migration that records the change.
-
-> **Say it in an interview.** Schema drift makes staging a lie. I apply every change through migrations, block manual DDL and diff schemas on a schedule.
-
-<a id="migration-coupled-to-deploy"></a>
-### Every deploy runs migrations at startup
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A rollout of many replicas with a new migration. | Schema changes were coupled to app startup. | One change, one place to run it. |
-
-**In plain words.** Some apps change the database structure every time they start. That is fine with one copy. With ten copies starting together, all ten try to make the same change at once. They get in each other's way and the release gets stuck.
-
-**Step by step.**
-
-1. The app runs pending migrations on startup.
-2. A deploy starts ten new pods together.
-3. All ten try to apply the same migration.
-4. Some wait on locks and some fail.
-5. Readiness probes fail and the rollout stalls.
-6. The team moves migrations into a separate pre-deploy job.
-
-**Key terms.** Startup path: The code that runs when an app starts. Race condition: A bug where the result depends on which of several actions happens first. Pre-deploy job: A task that runs once before the main rollout.
-
-**What you see.** Ten new pods start at once and all try to run the same migration. Some fail, some deadlock, and the deploy stalls.
-
-**Why it happens.** Running migrations in the app's startup path means every replica tries to change the schema. Without a lock, they race. With a lock, startup waits. A slow migration then blocks every pod from becoming ready, and a failed one blocks the deploy.
-
-**How to confirm it.** Migration logs from many pods at the same time. Readiness failures during migrations. Lock waits on the migration history table.
-
-**Going deeper (advanced).** Kubernetes jobs or Helm hooks can run migrations once per release. Argo CD sync waves and Flux dependencies can order the job before the deployment. The app should check that the schema is at least the version it needs and refuse to start otherwise, which turns a confusing runtime error into a clear startup one.
-
-**Fix now.** Scale to one pod, let the migration finish, then scale up.
-
-**Fix for good.** Run migrations as a separate pipeline step or a one-off job before the app rollout. Make migrations backward compatible so app and schema can change in either order.
-
-**Trade-offs.** A separate step adds pipeline complexity. It makes failures clearer and keeps startup fast.
-
-> **Say it in an interview.** Migrations are a deploy step, not a startup task. I run them once, before the rollout, and keep them compatible with the running version.
-
----
-
-## Infrastructure as code
-
-<a id="terraform-state-drift"></a>
-### Real infrastructure drifts away from the Terraform code
-
-*Runnable.* Failure: Console changes leave the real infrastructure different from the code. Fix: Scheduled drift detection with alerts.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A manual change in the cloud console. | Infrastructure could be changed outside the pipeline and nothing compared reality with code. | If the code is the source of truth, check that reality agrees. |
-
-**In plain words.** Infrastructure as code means your servers, networks and settings are described in files. The files are the plan. If someone changes the real thing by hand, the plan and the real thing disagree. The next time the tool runs, it may undo that hand change without warning.
-
-**Step by step.**
-
-1. Infrastructure is managed with Terraform.
-2. During an incident, someone raises a timeout in the console.
-3. The change is never written into the code.
-4. Weeks later, someone applies an unrelated change.
-5. The plan includes resetting the timeout and nobody reads it closely.
-6. The apply runs and the old incident comes back.
-7. The team adds daily drift detection and console guardrails.
-
-**Key terms.** Drift: A difference between the real infrastructure and its code. Plan: Terraform's preview of what an apply would change. Import: Bringing an existing resource under Terraform management.
-
-**What you see.** A routine apply wants to change things nobody touched. A security group rule disappears, a timeout is reset, and a service breaks after an unrelated change.
-
-**Why it happens.** When people change infrastructure in the console or with scripts, the real state no longer matches the code. Terraform sees the difference on the next plan and tries to put things back. If nobody notices, the next apply silently undoes someone's emergency fix or applies an old setting.
-
-**How to confirm it.** Run plan on a schedule with no code changes. Any diff is drift. Cloud audit logs show who changed the resource outside the pipeline.
-
-**Going deeper (advanced).** Terraform's refresh-only plan shows drift without proposing changes. Platforms like Terraform Cloud and open tools can schedule drift checks. Not all attributes are tracked, so drift in unmanaged settings is invisible. Tag resources with the repository that owns them so you can find the code for any resource you see in the console.
-
-**Fix now.** Read the plan carefully. Import or codify the manual change if it should stay, or revert it if it should not.
-
-**Fix for good.** Run drift detection daily and alert on any diff. Restrict console write access in prod. Require that emergency changes get a follow-up pull request within a day.
-
-**Trade-offs.** Locking down the console slows emergency response. Keep a break-glass role with alerts instead of leaving write access open to everyone.
-
-> **Say it in an interview.** Drift means the code is lying. I run plan on a schedule, alert on any diff, restrict console writes and require a pull request for every emergency change.
-
-<a id="terraform-state-lock"></a>
-### A stuck state lock blocks every infrastructure change
-
-*Runnable.* Failure: A crashed apply left the Terraform state locked. Fix: Lock timeouts, a runbook and owned state.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A Terraform run that crashed while holding the lock. | One large state with runs from many places and no runbook for stuck locks. | Every lock needs an owner and a documented way to break it safely. |
-
-**In plain words.** Terraform keeps a file that records what it built, called the state. While it works, it locks the file so nobody else changes it at the same time. If a run crashes, the lock can stay behind like a key left in a door from the inside. Nobody else can get in until someone safely removes it.
-
-**Step by step.**
-
-1. A CI job starts a Terraform apply and takes the state lock.
-2. The runner is killed halfway through.
-3. The lock is never released.
-4. Every later plan and apply fails with a lock error.
-5. An urgent change waits while people argue about force-unlock.
-6. Someone confirms the old job is dead and unlocks.
-7. The team writes a runbook and splits the state.
-
-**Key terms.** State file: Terraform's record of the resources it manages. State lock: A lock that stops two runs from changing state at once. Force-unlock: Removing a lock by hand, safe only when the holder is gone.
-
-**What you see.** Every plan and apply fails with 'error acquiring the state lock'. An urgent infrastructure fix cannot be applied.
-
-**Why it happens.** Terraform locks the state while it works so two runs do not corrupt it. If a run crashes or a runner is killed, the lock may stay. Everyone else waits. People are rightly scared to force-unlock, because if the other run is still alive, state can be corrupted.
-
-**How to confirm it.** Lock errors that name the lock ID, who holds it and when. The holding run is no longer active in CI.
-
-**Going deeper (advanced).** Remote backends such as S3 with a lock table, or a managed backend, hold the lock. Large monolithic states make lock contention and blast radius worse, so split by service and environment. Tools such as Atlantis or managed runners serialise runs per workspace, which removes most lock fights and gives each lock a visible owner.
-
-**Fix now.** Confirm the holding run is dead, then force-unlock with the lock ID. Run a plan to check state is sane.
-
-**Fix for good.** Run Terraform only from CI, not laptops, so every lock has a traceable owner. Set lock timeouts so runs wait a bit instead of failing at once. Write a runbook for stuck locks. Split large states so one lock blocks less.
-
-**Trade-offs.** Force-unlock is dangerous if used casually. The runbook must include checking that the holder is gone.
-
-> **Say it in an interview.** A state lock protects you from corruption, so a stuck one is a safety feature in the wrong place. I run Terraform from CI so locks have owners, keep a runbook for unlocks and split state to shrink the blast radius.
-
-<a id="plan-replaces-resource"></a>
-### A small change in the plan means destroy and recreate
-
-*Runnable.* Failure: Renaming one attribute forces the database to be replaced. Fix: Plan review with a guard that blocks destroy or replace.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A change to an attribute that cannot be updated in place. | Plans were reviewed by eye and nothing machine-checked destructive actions. | Read the plan for what it removes, not just what it adds. |
-
-**In plain words.** Some settings on cloud resources cannot be changed. To change them, Terraform deletes the old resource and makes a new one. For a web server that is fine. For a database it means the data is gone. The preview says so, but in a long preview it is easy to miss.
-
-**Step by step.**
-
-1. An engineer renames a database resource in the code.
-2. The plan shows the database will be replaced.
-3. The line is one among many and the reviewer misses it.
-4. The apply deletes the old database and creates an empty one.
-5. The app fails because its data is gone.
-6. The team restores from backup and adds a destroy guard.
-
-**Key terms.** Forces replacement: Terraform's note that a change needs destroy and recreate. prevent_destroy: A lifecycle setting that makes Terraform refuse to destroy a resource. Stateful resource: A resource that holds data, such as a database or volume.
-
-**What you see.** An apply to rename a database instance runs. The plan said '1 to destroy, 1 to add'. The database is now empty and the app is down.
-
-**Why it happens.** Some attributes cannot be changed in place. Changing them forces Terraform to destroy the resource and create a new one. In a long plan, the replace line is easy to miss. For stateful resources like databases or volumes, replacement means data loss.
-
-**How to confirm it.** Plan output that marks a resource with forces replacement. Cloud events showing deletion of a stateful resource.
-
-**Going deeper (advanced).** Machine-readable plan output can be checked with policy tools such as OPA or Sentinel for delete actions on chosen resource types. The moved block lets you rename resources in code without a replace. create_before_destroy helps for stateless resources but not for unique names or data. Snapshots before risky applies give you a quick restore point.
-
-**Fix now.** Restore from the latest backup or snapshot. Stop further applies.
-
-**Fix for good.** Add a policy that fails any plan which destroys or replaces stateful resources unless explicitly approved. Use prevent destroy lifecycle settings on critical resources. Show a summary of destructive actions at the top of every plan review.
-
-**Trade-offs.** Guards block some legitimate replacements. Use an explicit override with a second reviewer.
-
-> **Say it in an interview.** The scariest line in a plan is 'must be replaced'. I block destroy and replace of stateful resources by policy, add prevent destroy and surface destructive actions at the top of reviews.
-
-<a id="module-upgrade-defaults"></a>
-### A module upgrade quietly changes a default
-
-*Runnable.* Failure: A floating module version changes a default setting. Fix: Pin module and provider versions and read changelogs.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A new module release with a changed default. | Unpinned module versions and reliance on defaults for important settings. | Pin what you depend on and be explicit about what matters. |
-
-**In plain words.** A Terraform module is a reusable recipe for infrastructure. If you always use the newest version, you get whatever the author changed. Sometimes they change a default value, like a timeout. You did not change anything, but your infrastructure does.
-
-**Step by step.**
-
-1. The team uses a public module with no version pin.
-2. The author releases a version with a new default timeout.
-3. The next init downloads the new version.
-4. A plan for an unrelated change also changes the timeout.
-5. The reviewer approves without noticing.
-6. Long-running client calls start failing.
-7. The team pins module versions and sets timeouts explicitly.
-
-**Key terms.** Module: A reusable package of Terraform resources. Provider: A plugin that talks to a cloud or service API. Dependency lockfile: Terraform's record of exact provider versions.
-
-**What you see.** A plan for a tiny change also modifies load balancer timeouts and encryption settings. After apply, some clients fail.
-
-**Why it happens.** If a module is referenced without a pinned version, the next init can fetch a new one. Module authors sometimes change defaults between versions. Every caller that did not set the value explicitly inherits the new default on their next apply.
-
-**How to confirm it.** Plan diffs on attributes nobody changed. A changed module version in the init output or lockfile.
-
-**Going deeper (advanced).** Terraform's lockfile covers providers but not modules, so modules need explicit version constraints. Registry modules support version ranges. Private module registries let a platform team publish vetted modules with changelogs. Run a plan in CI for every module upgrade pull request against each environment before merging.
-
-**Fix now.** Pin the module to the previous version and re-plan.
-
-**Fix for good.** Pin module and provider versions. Commit the dependency lockfile. Upgrade on purpose, read the changelog and review the plan. Set important values explicitly instead of relying on defaults.
-
-**Trade-offs.** Pinning means you must schedule upgrades. A bot that opens upgrade pull requests keeps it manageable.
-
-> **Say it in an interview.** Defaults are part of a module's API. I pin versions, upgrade deliberately and set important values explicitly so a new default cannot surprise me.
-
-<a id="manual-hotfix-overwritten"></a>
-### The next apply overwrites last night's manual hotfix
-
-*Runnable.* Failure: An emergency console fix is reverted by a routine apply. Fix: Detect drift and codify every emergency change.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A routine apply after an emergency manual fix. | The fix lived only in the live system and the code still described the old state. | An emergency fix is not done until it is in the code. |
-
-**In plain words.** In an emergency, someone fixes a setting directly in the cloud console. Terraform does not know about it. The next time anyone runs Terraform, it sees the setting is different from the code and puts it back, so the problem returns.
-
-**Step by step.**
-
-1. An incident is fixed at night by raising a limit in the console.
-2. Everyone goes to bed relieved.
-3. In the morning, another engineer applies an unrelated change.
-4. The plan includes lowering the limit back to the code value.
-5. The apply runs and the incident returns.
-6. The team adds 'fix is in code' to the incident checklist.
-
-**Key terms.** Console change: A change made by hand in the cloud provider's web interface. Reconcile: Make the real state match the desired state. Follow-up: An action item that must be done after an incident.
-
-**What you see.** An incident from last night comes back exactly as before. The fix was a setting changed in the console. This morning someone applied Terraform for an unrelated reason.
-
-**Why it happens.** Terraform makes reality match the code. A fix that lives only in reality is treated as drift and reverted. The person applying had no reason to know about it.
-
-**How to confirm it.** Plan output that reverts a recently changed attribute. Audit logs that show the manual change and then the revert.
-
-**Going deeper (advanced).** Some teams use a lifecycle ignore_changes block for attributes that are tuned at runtime, such as autoscaling desired counts, so Terraform does not fight the autoscaler. Use it narrowly, because ignored attributes are invisible to review. For GitOps systems the same pattern applies, with self-heal undoing manual kubectl edits.
-
-**Fix now.** Reapply the fix in code and apply it through the pipeline.
-
-**Fix for good.** Every manual change gets a pull request within a day. Drift detection alerts on any manual change. Post-incident checklists include 'is the fix in code'.
-
-**Trade-offs.** Writing the change as code during an incident takes longer. Doing it the next morning is a good compromise as long as drift detection guards the gap.
-
-> **Say it in an interview.** A fix that is not in code will be undone by the next apply. I require a follow-up pull request for every console change and alert on drift until it lands.
-
-<a id="count-index-shift"></a>
-### Removing one item from a list recreates everything after it
-
-*Runnable.* Failure: Resources indexed by position shift when an item is removed. Fix: Use for_each with stable keys instead of count.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| Removing an item from the middle of a list. | Resource identity depended on list position. | Give things stable names, not seat numbers. |
-
-**In plain words.** Imagine people in a queue known only by their position. If the third person leaves, the fourth becomes third, the fifth becomes fourth, and so on. Terraform's count works like that. Remove one item and everything after it looks like a different item, so Terraform rebuilds them.
-
-**Step by step.**
-
-1. Users are created with count from a list of names.
-2. Someone removes the second name from the list.
-3. Every user after it moves up one index.
-4. The plan shows changes or replacements for most users.
-5. If applied, access keys and permissions are recreated.
-6. The team switches to for_each keyed by name.
-
-**Key terms.** count: A Terraform argument that creates N copies addressed by number. for_each: A Terraform argument that creates one copy per key. moved block: Code that tells Terraform a resource changed address.
-
-**What you see.** An engineer removes one user from a list. The plan wants to destroy and recreate most of the other users and their access.
-
-**Why it happens.** With count, resources are addressed by position in a list. Removing an item shifts the positions of every item after it. Terraform sees different settings at each index and changes or replaces them, which can cut access or break dependent resources.
-
-**How to confirm it.** A plan where a small list change touches many indexed resources. Resource addresses with numeric indexes.
-
-**Going deeper (advanced).** The same issue appears with lists in many tools, such as positional Helm values or ordered config arrays. In Terraform, moved blocks are declarative and reviewable, unlike manual state mv commands. A CI check that fails on plans with many replacements from a small diff catches this class of mistake early.
-
-**Fix now.** Do not apply. Add the item back or use state move commands to fix addresses.
-
-**Fix for good.** Use for_each with stable string keys so each resource has a fixed address. Migrate existing count resources with moved blocks.
-
-**Trade-offs.** Migrating from count to for_each takes careful state moves. Do it once, with a plan that shows no changes at the end.
-
-> **Say it in an interview.** count ties identity to position, so removing an item shifts everything after it. I use for_each with stable keys and moved blocks to migrate.
-
-<a id="destroy-wrong-workspace"></a>
-### Destroy runs in the production workspace by mistake
-
-*Runnable.* Failure: A cleanup meant for a test workspace targets prod. Fix: Policy as code that blocks destroy in prod.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A destroy command run with the wrong workspace selected. | Humans could run destructive commands against prod from a laptop. | Design so the wrong command in the wrong place fails safely. |
-
-**In plain words.** A workspace in Terraform is like a folder for one environment. If you think you are in the test folder but are really in the production folder, a delete command deletes production. The fix is to make that command impossible against production from a normal laptop.
-
-**Step by step.**
-
-1. An engineer wants to clean up a test environment.
-2. Their shell still has the prod workspace selected.
-3. They run destroy and confirm without reading closely.
-4. Production resources start being deleted.
-5. Alerts fire and the run is stopped.
-6. Restoring takes hours.
-7. The team moves applies to CI and adds a destroy policy.
-
-**Key terms.** Workspace: A separate state in Terraform, often one per environment. Policy as code: Rules written as code and checked by machine. Two-person rule: A control that needs two people to approve a risky action.
-
-**What you see.** An engineer tears down a test environment from a laptop. Production resources begin disappearing.
-
-**Why it happens.** Workspaces, profiles and directories look alike. A shell left pointing at prod, a wrong environment variable or a copied command is enough. Destroy does exactly what it is told.
-
-**How to confirm it.** Cloud audit logs showing deletions by a human identity in prod. The terminal history of the person running the command.
-
-**Going deeper (advanced).** Account-level separation is stronger than workspace separation, because prod credentials are simply not available on the laptop. Service control policies can deny deletes on critical resource types except from a pipeline role. Plan files can be signed and only signed plans applied. Compare with the AWS S3 2017 incident, where a mistyped input in an established playbook removed far more capacity than intended.
-
-**Fix now.** Stop the run. Restore from backups and recreate from code.
-
-**Fix for good.** Run applies only from CI. Use separate accounts and credentials for prod. Block destroy in prod by policy, with a two-person override. Show the target environment loudly in prompts and plans.
-
-**Trade-offs.** Removing laptop applies slows down some experiments. Use separate sandbox accounts where people can do anything.
-
-> **Say it in an interview.** Humans will eventually type the right command in the wrong place. I make prod applies CI-only, separate prod credentials and block destroy by policy.
-
-<a id="provider-version-drift"></a>
-### A new provider version changes how a resource is read
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A runner downloads a newer provider. | No committed provider lockfile, so every run could pick a different provider. | Tool versions are inputs. Pin them like dependencies. |
-
-**In plain words.** Terraform uses plugins called providers to talk to clouds. Providers get new versions. If each run grabs the newest, the same code can produce a different plan from one day to the next. Pinning the version keeps runs predictable.
-
-**Step by step.**
-
-1. The repository has no committed provider lockfile.
-2. A new provider version is released.
-3. The next CI run downloads it.
-4. The plan shows many unexpected changes.
-5. Engineers waste time chasing changes they did not make.
-6. The team commits the lockfile and schedules upgrades.
-
-**Key terms.** Provider: A Terraform plugin for a specific API. Lockfile: A file recording exact versions and hashes. Breaking change: A change that requires users to update their code.
-
-**What you see.** Plans that were clean yesterday now show changes on dozens of resources. Nothing in the code changed. The CI runner downloaded a new provider.
-
-**Why it happens.** Providers translate code to cloud API calls. A new provider may read an attribute differently, add new defaults or deprecate fields. Without a lockfile, each run can use a different provider, so plans change between runs.
-
-**How to confirm it.** Provider versions in the init output differ between runs. The dependency lockfile is missing or not committed.
-
-**Going deeper (advanced).** The Terraform lockfile records provider hashes per platform, so runners on different operating systems need all relevant hashes. Provider mirrors make runs independent of the public registry. Major provider upgrades often come with state upgrades that cannot be undone, so back up state before upgrading.
-
-**Fix now.** Pin the provider to the previous version and re-plan.
-
-**Fix for good.** Commit the dependency lockfile. Upgrade providers through pull requests with plans for every environment. Read changelogs for breaking changes.
-
-**Trade-offs.** Pinned providers miss new features and fixes until you upgrade. Schedule regular upgrades so they stay small.
-
-> **Say it in an interview.** Provider upgrades are code changes even if no file changes. I commit the lockfile and upgrade on purpose with a plan per environment.
-
-<a id="secrets-in-state"></a>
-### Secrets sit in plain text in the Terraform state
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A security review or a leak of the state bucket. | State was treated as ordinary config with broad read access. | Know where your secrets really live, not just where you meant to put them. |
-
-**In plain words.** Terraform remembers details about everything it creates, in a file called state. Some of those details are secrets, like database passwords. Hiding them on screen does not remove them from the file. So whoever can read the file can read the passwords.
-
-**Step by step.**
-
-1. Terraform creates a database with a generated password.
-2. The password is saved in the state file.
-3. The state bucket is readable by many engineers and jobs.
-4. A review finds the password in plain text.
-5. The team restricts access and rotates the password.
-6. New databases get passwords from a secret manager instead.
-
-**Key terms.** State: Terraform's record of managed resources and their attributes. Sensitive value: A value hidden from Terraform's output but still stored in state. Secret manager: A service that stores and controls access to secrets.
-
-**What you see.** A security review finds database passwords and private keys readable in the state file. Many people and CI jobs can read the state bucket.
-
-**Why it happens.** Terraform stores resource attributes in state, including sensitive ones like generated passwords. Marking a value sensitive hides it from plan output but not from state. Anyone who can read state can read the secrets.
-
-**How to confirm it.** Search state files for known secret attributes. List who can read the state storage.
-
-**Going deeper (advanced).** Remote backends support encryption at rest and access logging. Splitting state per environment also splits access. Managed identity and IAM database authentication can remove passwords entirely. Some tools encrypt state client-side so even storage admins cannot read it.
-
-**Fix now.** Restrict access to the state storage and rotate exposed secrets.
-
-**Fix for good.** Encrypt state at rest and limit read access to the pipeline. Generate secrets in a secret manager and pass references, not values, where possible. Use ephemeral values in newer Terraform versions that never persist.
-
-**Trade-offs.** Keeping secrets out of state can mean more moving parts. Treat state as a secret store anyway, because some values will always end up there.
-
-> **Say it in an interview.** Terraform state is a secrets file whether you like it or not. I encrypt it, restrict access to the pipeline and keep secret values in a secret manager.
-
-<a id="monolithic-state"></a>
-### One giant state file for everything
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| Years of adding resources to one root module. | Nobody designed state boundaries, so everything grew into one root module. | Make it impossible for a small change to touch something big. |
-
-**In plain words.** If all your infrastructure lives in one Terraform file, every change has to look at everything, and a mistake can reach anything. Splitting it into smaller pieces means each change only sees and touches its own part.
-
-**Step by step.**
-
-1. A startup puts all infrastructure in one Terraform project.
-2. It grows to thousands of resources.
-3. Plans get slow and teams wait for each other's locks.
-4. A small change accidentally includes a database setting.
-5. The team realises any change can touch anything.
-6. They split state by service and environment.
-
-**Key terms.** Root module: The top-level Terraform configuration that owns a state. Remote state data: Reading outputs from another state. Lifecycle: How often a resource changes and who changes it.
-
-**What you see.** Every plan takes fifteen minutes and touches hundreds of resources. A typo in a DNS change could in theory modify the production database.
-
-**Why it happens.** Putting all infrastructure in one state means every run reads and can change everything. Plans are slow, locks are contended and the blast radius of every change is the whole estate.
-
-**How to confirm it.** Count resources per state. Measure plan time. Check how many teams share one lock.
-
-**Going deeper (advanced).** Good boundaries follow ownership and change rate: networking changes rarely, app resources often. Tools such as Terragrunt or stacks help orchestrate many states. Moving resources between states needs import and removal steps that should show no real changes when done right.
-
-**Fix now.** Use targeted plans carefully for urgent changes and plan a split.
-
-**Fix for good.** Split state by service, environment and lifecycle. Share data between states through outputs or data sources. Give each state an owner.
-
-**Trade-offs.** Many small states need wiring between them and can drift in how they are managed. Templates and a platform workflow keep them consistent.
-
-> **Say it in an interview.** State boundaries are blast radius boundaries. I split state by service, environment and lifecycle so each change can only touch what it should.
-
----
-
 ## GitOps and Kubernetes delivery
 
 <a id="gitops-broken-manifest"></a>
 ### GitOps syncs a broken manifest to every cluster at once
 
-*Runnable.* Failure: A bad change in the shared base syncs to all clusters. Fix: Sync one cluster first, check health, then the rest.
+*Delivery metrics.* Failure: A bad change in the shared base syncs to all clusters. Fix: Sync one cluster first, check health, then the rest.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -2587,7 +9795,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="helm-values-drift"></a>
 ### Helm values in prod drift from staging
 
-*Runnable.* Failure: Prod has extra values nobody remembers adding. Fix: One chart, one values base, small explicit overlays.
+*Delivery metrics.* Failure: Prod has extra values nobody remembers adding. Fix: One chart, one values base, small explicit overlays.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -2625,7 +9833,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="admission-webhook-blocks-deploys"></a>
 ### A failing admission webhook blocks every deploy
 
-*Runnable.* Failure: The policy webhook is down and set to fail closed. Fix: Fail open for non-critical webhooks, with a short timeout.
+*Delivery metrics.* Failure: The policy webhook is down and set to fail closed. Fix: Fail open for non-critical webhooks, with a short timeout.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -2664,7 +9872,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="crd-upgrade-ordering"></a>
 ### Custom resources are applied before their CRD exists
 
-*Runnable.* Failure: Manifests using a new CRD version sync before the CRD. Fix: Apply CRDs in an earlier wave than their users.
+*Delivery metrics.* Failure: Manifests using a new CRD version sync before the CRD. Fix: Apply CRDs in an earlier wave than their users.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -2702,7 +9910,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="k8s-upgrade-removed-api"></a>
 ### A cluster upgrade removes an API your manifests still use
 
-*Runnable.* Failure: The upgraded cluster no longer serves an old API version. Fix: Scan for deprecated APIs and migrate before upgrading.
+*Delivery metrics.* Failure: The upgraded cluster no longer serves an old API version. Fix: Scan for deprecated APIs and migrate before upgrading.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -2736,45 +9944,6 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Upgrade prep takes time every few months. Skipping it turns a routine upgrade into an incident.
 
 > **Say it in an interview.** Kubernetes upgrades are delivery changes. I scan for removed APIs, read the changelog for behaviour changes and upgrade a non-prod cluster first with real deploys running.
-
-<a id="standby-cluster-drift"></a>
-### The standby cluster has drifted from active
-
-*Runnable.* Failure: Traffic fails over to a standby with old images and config. Fix: Deploy every change to standby too and test it.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A failover to the standby cluster. | Deploys and config changes targeted only the active cluster. | Untested failover is a plan, not a capability. |
-
-**In plain words.** Some teams run a second copy of their system, ready to take over if the first fails. If updates only go to the first copy, the second one gets old. When you finally need it, it is not the same system anymore, and it breaks.
-
-**Step by step.**
-
-1. The team runs an active cluster and a standby cluster.
-2. Urgent deploys go only to active to save time.
-3. Config tweaks are made only where the traffic is.
-4. Weeks pass and standby falls far behind.
-5. Active has a problem and traffic fails over.
-6. Standby fails because it runs old versions.
-7. The team syncs both clusters on every deploy.
-
-**Key terms.** Active and standby: One cluster serves traffic, another waits to take over. Version skew: Different versions running in places that should match. Failover: Moving traffic from a failed system to a backup.
-
-**What you see.** The active cluster has a problem, so traffic moves to the standby. The standby runs images and config from weeks ago and fails in new ways.
-
-**Why it happens.** Standby clusters get less attention. Deploys sometimes go only to active. Config tweaks are made where the traffic is. Over weeks, standby becomes a different system. It is only tested when it is needed.
-
-**How to confirm it.** Diff image tags and config between active and standby. Track the last successful deploy time per cluster.
-
-**Going deeper (advanced).** Blue/green clusters behave the same way. The idle colour must get every change, including secrets and CRDs. A scheduled job that diffs image tags across clusters and opens a sync pull request is a simple control. Better still, use the same GitOps source for both, with only explicit differences in an overlay.
-
-**Fix now.** Move traffic back if active is usable. Otherwise deploy current versions to standby before shifting more traffic.
-
-**Fix for good.** Deploy every change to all clusters, active and standby, through the same pipeline. Alert on version skew between them. Send a small share of real traffic to standby or switch roles regularly.
-
-**Trade-offs.** Keeping standby current costs deploy time and some capacity. A standby you cannot trust is worse than none, because it gives false confidence.
-
-> **Say it in an interview.** A standby is only a standby if it is current and tested. I deploy to it every time, alert on skew and switch roles regularly.
 
 <a id="kustomize-overlay-mistake"></a>
 ### A kustomize patch silently applies to the wrong objects
@@ -2893,363 +10062,362 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 ---
 
-## Config and secrets
+## Deploys and releases
 
-<a id="config-push-everywhere"></a>
-### A config change goes everywhere at once
+<a id="no-automated-rollback"></a>
+### The canary catches it and then waits for a human
 
-*Runnable.* Failure: A bad config value is pushed to every server in seconds. Fix: Validate config and roll it out in stages like code.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A config push with a wrong or malformed value. | Config had a global, instant delivery path with none of the checks that code deploys had. | Every path to production needs a canary, not just the code path. |
-
-**In plain words.** Config is the set of settings that tell software how to behave. Teams often change config without a full deploy, so it is fast. But fast and global means a mistake reaches every server at once. Rolling config out step by step, and checking it first, gives the same protection code gets.
-
-**Step by step.**
-
-1. A team has careful canaries for code deploys.
-2. Config is pushed through a separate fast system.
-3. An engineer changes a value with a typo.
-4. The fast system sends it to every server within seconds.
-5. Every server fails to handle the bad value.
-6. Code rollback does nothing because the code did not change.
-7. The config is reverted and staged config rollout is added.
-
-**Key terms.** Config: Settings that change behaviour without changing code. Last known good: The most recent config that worked, kept as a fallback. Ring rollout: Releasing to growing groups in order.
-
-**What you see.** Code deploys go through a canary, but this outage came from a config change. It reached every server in seconds and the canary never saw it.
-
-**Why it happens.** Many systems push config through a separate, fast path so changes take effect quickly. That path often skips the tests, canaries and staged rollout that code gets. A wrong value, a malformed file or an unexpected size reaches the whole fleet before anyone can react. App rollback does not help because the app did not change.
-
-**How to confirm it.** The outage starts at the time of a config change, not a deploy. Config service audit logs show the push. Code deploy history shows nothing.
-
-**Going deeper (advanced).** Many of the largest public outages were config or data pushes rather than code: global WAF rules, feature files, policy data and content updates. Common fixes in their post-mortems were staged rollout, stronger validation, size limits and safer parsing that fails closed to the old config instead of crashing. Separate config schema changes from value changes, and test new config against the running binary before pushing.
-
-**Fix now.** Revert the config to the last known good version. If the config service is part of the problem, use the local cached copy.
-
-**Fix for good.** Treat config as code. Validate schema, size and meaning in a pipeline. Roll out config in rings with health checks between them. Keep a last known good copy on every server and fall back to it if a new one fails to load.
-
-**Trade-offs.** Staged config is slower, which hurts when config is used for urgent changes like blocking an attacker. Keep a separate, audited fast path for those few cases.
-
-> **Say it in an interview.** Config is production code with a faster deploy path, so it needs the same guardrails. I validate it, roll it out in rings and keep a last known good fallback on every node.
-
-<a id="secret-rotation-breaks-clients"></a>
-### A secret rotation breaks every client
-
-*Runnable.* Failure: The old password stops working the moment the new one is set. Fix: Overlap old and new secrets and reload clients.
+*Delivery metrics.* Failure: The canary is failing but rollback needs a person. Fix: Roll back automatically when analysis fails.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| A scheduled secret rotation. | Rotation cut over instantly and clients could not reload secrets at runtime. | Never remove the old key until you know nobody holds it. |
+| A canary failure at a time when nobody is watching. | Rollback was a manual step, so mitigation depended on a person being available. | Make the safe action automatic and the risky action manual. |
 
-**In plain words.** Changing passwords regularly is good security. But if you change the lock before handing out new keys, everyone is locked out. Safe rotation means both old and new keys work for a while, everyone switches to the new key, and only then the old one is retired.
+**In plain words.** A canary that finds a problem should pull back right away, like a smoke detector that also opens the windows. If it only beeps and waits, the small group of users on the bad version keep having a bad time until a person wakes up.
 
 **Step by step.**
 
-1. A rotation job creates a new database password.
-2. It immediately disables the old one.
-3. Running apps still use the old password from startup.
-4. New connections fail authentication.
-5. Services fail until they are restarted one by one.
-6. The team changes rotation to overlap the two passwords.
+1. A bad release goes to the canary group.
+2. Analysis sees errors rise and marks the canary as failed.
+3. The deploy tool pauses and waits for approval.
+4. The page goes to an engineer who is asleep.
+5. Canary users keep failing for most of an hour.
+6. The team enables automatic rollback on failed analysis.
 
-**Key terms.** Rotation: Replacing a credential with a new one on a schedule. Overlap window: A period when old and new credentials both work. Hot reload: Loading new config or secrets without restarting.
+**Key terms.** Automated rollback: Reverting a deploy without a human when health checks fail. Canary analysis: Comparing canary and baseline metrics to pass or fail a release. Roll forward: Fixing a problem by shipping a new version instead of reverting.
 
-**What you see.** A scheduled rotation runs. Half the services start failing authentication to the database. Restarting them fixes it one by one.
+**What you see.** The canary has been failing for forty minutes. The alert fired, but the on-call engineer was asleep and the deploy tool waited politely for approval.
 
-**Why it happens.** If a rotation disables the old secret as soon as the new one exists, every client still holding the old one fails. Apps that read secrets only at startup do not see the new value until they restart.
+**Why it happens.** A canary limits blast radius, but if rollback is manual, the bad version keeps serving its share of users until someone acts. At night or during a busy incident that can be a long time. Detection without action is only half a safety net.
 
-**How to confirm it.** Authentication errors that start at the rotation time. Services that recover only after a restart.
+**How to confirm it.** Canary analysis status failed while the canary stays in service. Time from analysis failure to rollback in deploy history.
 
-**Going deeper (advanced).** Many databases support two active passwords per user or two users that alternate. Secret managers with rotation lambdas can follow a create, set, test, finish flow. CSI secret store drivers and sidecars can refresh mounted secrets, but the app must re-read them. Connection pools may hold old connections that keep working, which hides the problem until they recycle.
+**Going deeper (advanced).** Rollback is only safe if the previous version is compatible with current data and config. Expand and contract migrations and backward compatible APIs keep rollback available. Store the last known good version explicitly so rollback does not depend on a human picking the right tag. Measure time to rollback as part of time to restore.
 
-**Fix now.** Re-enable the old secret if possible, or roll restart the clients.
+**Fix now.** Roll back the canary now.
 
-**Fix for good.** Rotate with an overlap: create the new secret, roll clients to it, confirm, then disable the old one. Make apps reload secrets without restart. Monitor which credential each client uses.
+**Fix for good.** Make rollback automatic when analysis fails. Treat rollback as the default safe action and require a human only to roll forward. Test the rollback path regularly.
 
-**Trade-offs.** Overlap means two valid secrets for a while. Keep the window short and audited.
+**Trade-offs.** Automatic rollback can flap if analysis is noisy. Tune thresholds and require several failing intervals before acting.
 
-> **Say it in an interview.** Rotation is a deploy. I overlap old and new credentials, roll clients, confirm nobody uses the old one and only then disable it.
+> **Say it in an interview.** Detection without action is half a control. When canary analysis fails, the system rolls back on its own and a human decides later whether to try again.
 
-<a id="expired-ci-credentials"></a>
-### A long-lived CI credential expires and nothing deploys
+<a id="canary-wrong-metric"></a>
+### The canary watches CPU while users get errors
 
-*Runnable.* Failure: The deploy key created two years ago reaches its expiry date. Fix: Short-lived OIDC credentials issued per job.
+*Delivery metrics.* Failure: Canary analysis checks CPU and memory, not request success. Fix: Judge the canary on user-facing success and latency.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| A stored credential reaches its expiry date. | Pipelines depended on a long-lived, untracked credential tied to a person. | Every credential needs an owner, an expiry and an alert. |
+| A bug that returns errors without using more CPU. | Canary analysis measured resource health instead of user experience. | Measure what users feel. Machines can be healthy while users suffer. |
 
-**In plain words.** A pipeline needs a key to deploy. If that key was made long ago and has an end date, one day it stops working, and every deploy stops with it. Modern pipelines get a fresh short-lived key for each run, so there is no old key to expire.
+**In plain words.** A canary test is only useful if you look at the right thing. Checking whether the server is busy tells you little. Checking whether user requests succeed tells you what matters. A server can be calm and still give every user an error.
 
 **Step by step.**
 
-1. Years ago an engineer created a deploy key and stored it in CI.
-2. The engineer leaves and nobody knows about the key.
-3. The key reaches its expiry date.
-4. Every deploy fails with an authentication error.
-5. Urgent fixes cannot ship.
-6. The team issues a new key, then moves to OIDC federation.
+1. The canary analysis is set up to check CPU and memory.
+2. A release has a bug that rejects some valid requests quickly.
+3. CPU and memory stay normal on the canary.
+4. Analysis passes and the rollout continues in steps.
+5. Soon the whole fleet returns errors for those requests.
+6. Users report it and the team rolls back by hand.
+7. Request success rate is added to the analysis.
 
-**Key terms.** Static credential: A long-lived key or password stored for later use. OIDC federation: Getting short-lived cloud credentials from a CI identity token. Service account: An identity for a machine or pipeline, not a person.
+**Key terms.** SLI: Service level indicator, a measure of what users experience. False negative: A check that passes when something is actually wrong. Rollout step: One increase in the share of traffic on the new version.
 
-**What you see.** Every deploy job fails with an authentication error. The key in the CI secrets was created by someone who left the company.
+**What you see.** The canary passed and the rollout continued to the whole fleet. Checkout requests failed for a share of users the whole time. CPU and memory looked perfect.
 
-**Why it happens.** Static credentials stored in CI have an end date or get revoked when their owner leaves. Nobody tracks them. When one expires, every pipeline that uses it stops at once.
+**Why it happens.** A canary is only as good as the signal it watches. Many bugs do not change CPU or memory. They return wrong answers or errors quickly. If analysis looks only at resource metrics, the canary passes a broken release and the rollout carries it everywhere.
 
-**How to confirm it.** Authentication errors in deploy jobs that all started at the same time. The credential's creation date and owner in the identity system.
+**How to confirm it.** Compare the analysis metrics with the incident symptoms. If users saw errors that the analysis did not measure, the canary was blind.
 
-**Going deeper (advanced).** Personal tokens used by pipelines are a common audit finding, because the pipeline breaks or keeps access when the person leaves. Inventory every CI secret with its owner and expiry. Some platforms show secret age, which helps prioritise. Federation trust policies should be narrow, see the scenario on over-broad OIDC trust.
+**Going deeper (advanced).** Per-endpoint metrics matter because an error on a rare endpoint is invisible in the global average. Weighting by business value helps. Some failures need longer bake times, such as memory leaks or nightly jobs. Combine short automated analysis with longer soak periods for risky changes. Treat each escaped defect as a test of the canary, not only of the code.
 
-**Fix now.** Issue a new credential from a service account, store it and rerun the deploys.
+**Fix now.** Roll back manually. Add request success rate to the analysis before the next deploy.
 
-**Fix for good.** Replace stored keys with OIDC federation so each job gets short-lived credentials. If you must keep static keys, tie them to service accounts, track expiry and alert well before.
+**Fix for good.** Base canary analysis on service level indicators: success rate and latency per important endpoint, and business signals like checkouts per minute. Include log error rates. Review the analysis after every escaped bug.
 
-**Trade-offs.** Federation needs trust policies configured carefully. It removes a whole class of expiry and leak problems.
+**Trade-offs.** More metrics mean more chances of false failures. Pick a few strong SLIs and require consistent failure over time.
 
-> **Say it in an interview.** Static CI keys expire, leak and outlive their owners. I use per-job federated credentials, and where I cannot, I track expiry and alert early.
+> **Say it in an interview.** A canary that watches the wrong metric gives false confidence. I judge canaries on the SLIs users feel, success rate and latency per endpoint, plus a business signal.
 
-<a id="expired-cert-pipeline"></a>
-### An expired certificate stops the pipeline
+<a id="partial-deploy"></a>
+### The deploy missed one server and old code woke up
 
-*Runnable.* Failure: The internal artifact server's TLS certificate expires. Fix: Automated renewal with expiry alerts.
+*Delivery metrics.* Failure: One server still runs the old binary when the new flag turns on. Fix: Verify every host runs the same version before enabling.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| A certificate reaches its end date. | Manual renewal with no inventory or expiry alerts. | Certain events need certain alerts. Expiry is always certain. |
+| A deploy step silently fails on one host. | No post-deploy version check and a flag reused for a new meaning while old code still listened. | Check that the deploy actually happened everywhere before you rely on it. |
 
-**In plain words.** Secure connections use certificates, and certificates have end dates. When one expires, computers refuse to connect. If the expired one belongs to a server your pipeline needs, every build stops until someone renews it.
+**In plain words.** When you update many servers, it is easy to miss one. Usually that is a small problem. But if the new version uses an old switch for a new purpose, the forgotten server still thinks the switch means the old thing, and does the old thing. One server can then do a lot of damage.
 
 **Step by step.**
 
-1. An internal artifact server uses a certificate renewed by hand.
-2. The person who renewed it last year has moved teams.
-3. The certificate expires on a weekend.
-4. Every build fails to download dependencies.
-5. Someone suggests turning off TLS checks.
-6. The team renews it properly and automates renewal.
+1. A team prepares a release that reuses an old configuration flag.
+2. A technician deploys the new code to the servers.
+3. One server is missed and keeps the old code.
+4. The flag is switched on for the new feature.
+5. The old code on the missed server runs a retired behaviour.
+6. That server causes damage until someone finds it.
+7. The team adds fleet-wide version checks and removes dead code.
 
-**Key terms.** TLS certificate: A file that proves a server's identity and enables encryption. ACME: A protocol for automatic certificate issuance and renewal. Blackbox probe: A check from outside that tests what clients see.
+**Key terms.** Partial deploy: A deploy that reached only some of the servers. Immutable infrastructure: Replacing servers with new ones instead of changing them in place. Dead code: Code that should no longer run but is still in the program.
 
-**What you see.** Builds fail with TLS errors when they download from the internal artifact server. Browsers show a certificate expired warning.
+**What you see.** A new feature is enabled and most servers behave correctly. One server behaves in a completely unexpected way and causes a large share of the damage.
 
-**Why it happens.** Internal services often use certificates renewed by hand. When one expires, every client that checks TLS refuses to connect. In delivery, the artifact server, the registry or the Git server failing TLS stops every build.
+**Why it happens.** Manual or script-based deploys can silently skip a host. If the new release reuses a flag or message that used to mean something else, the old code on the skipped host reacts to it in the old way. The fleet now runs two versions with different meanings for the same signal.
 
-**How to confirm it.** TLS errors that mention expiry. The certificate's end date. A blackbox probe of the endpoint.
+**How to confirm it.** Version reported by each host does not match. Errors concentrated on one host. Deploy logs with a failed or missing step.
 
-**Going deeper (advanced).** Turning off TLS verification in CI to get unblocked is a common and dangerous shortcut, because it often stays. Shorter certificate lifetimes push everyone toward automation. Watch for intermediate certificate and root changes too, which break clients with old trust stores.
+**Going deeper (advanced).** This is the pattern behind the Knight Capital loss in 2012, covered in the famous incidents section. Version skew is normal during any rolling deploy, so new and old versions must be compatible in both directions while both run. Feature activation should be a separate step from code rollout, gated on a fleet-wide version check.
 
-**Fix now.** Renew and install the certificate. Do not turn off TLS checks in the pipeline.
+**Fix now.** Turn the feature off. Take the odd host out of service. Then deploy it properly.
 
-**Fix for good.** Automate renewal with a tool such as cert-manager or ACME. Alert at thirty, fourteen and seven days. Keep an inventory of certificates used by delivery systems.
+**Fix for good.** Verify every host after deploy and refuse to enable features until versions match. Use immutable infrastructure so hosts are replaced, not updated. Never reuse flags or message types for new meanings. Remove dead code.
 
-**Trade-offs.** Automated renewal can fail silently too. Monitor the expiry date, not just the renewal job.
+**Trade-offs.** Verification adds a step and can block a rollout because of one broken host. That is the desired behaviour.
 
-> **Say it in an interview.** Certificate expiry is a scheduled outage. I automate renewal, alert on days left from outside and keep an inventory.
+> **Say it in an interview.** Mixed versions plus a reused flag is a classic disaster. I verify versions across the fleet before enabling anything, replace hosts instead of patching them and never reuse a flag for a new meaning.
 
-<a id="config-drift"></a>
-### Config drift: every server is a little different
+<a id="flag-without-kill-switch"></a>
+### The new feature has a flag but no way to turn it off fast
+
+*Delivery metrics.* Failure: A feature is on for everyone and the only way back is a redeploy. Fix: Wrap risky paths in a runtime kill switch.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A new feature that misbehaves under real traffic. | The flag was evaluated at startup, so it could not act as an emergency brake. | Every risky launch needs an off switch that works in seconds. |
+
+**In plain words.** A feature flag is a switch in your code. A kill switch is a flag you can flip while the app is running, so a bad feature turns off right away. If the switch only works after a restart, it is too slow to stop an emergency.
+
+**Step by step.**
+
+1. A team launches a new feature behind a flag.
+2. The flag is read from a file when the app starts.
+3. The feature is turned on for everyone.
+4. It overloads a backend and errors climb.
+5. Turning the flag off needs a new deploy of every pod.
+6. Impact lasts as long as the redeploy takes.
+7. The team moves to runtime flag evaluation with a tested off path.
+
+**Key terms.** Feature flag: A switch that controls whether code runs. Kill switch: A flag designed to disable a feature instantly in an emergency. Safe default: The behaviour used when the flag service cannot be reached.
+
+**What you see.** A new recommendation feature overloads a backend. The team knows exactly what to disable, but the flag is read at startup, so turning it off needs a full redeploy.
+
+**Why it happens.** Flags read once at start, or baked into config files, cannot act as an emergency brake. When the new path misbehaves, every minute spent redeploying is a minute of impact. A kill switch only works if it changes behaviour at runtime, everywhere, in seconds.
+
+**How to confirm it.** Look at how flags are evaluated. If changes need a restart or deploy, they are not kill switches. Time a flag change from click to effect.
+
+**Going deeper (advanced).** Flag SDKs cache rules locally and stream updates, so evaluation is fast and survives a flag service outage. The default value in code must be the safe one, usually the old behaviour. A flag SDK that has never been initialised in production is itself a risky new path, so turn on the SDK separately and watch it before relying on it. Flag debt is real, so give every flag an owner and a removal date.
+
+**Fix now.** Redeploy with the feature disabled, or block the endpoint at the edge.
+
+**Fix for good.** Evaluate flags at runtime from a flag service with streaming updates and a safe default if the service is down. Wrap every risky new path in a kill switch. Test turning it off before launch.
+
+**Trade-offs.** Runtime flags add a dependency and code paths. Clean up flags after launch so they do not pile up as debt.
+
+> **Say it in an interview.** A flag that needs a redeploy is not a kill switch. I evaluate flags at runtime with safe defaults, wrap risky paths and rehearse turning them off before launch.
+
+<a id="hotfix-bypasses-pipeline"></a>
+### The hotfix skipped the pipeline and broke something else
+
+*Delivery metrics.* Failure: An urgent fix is copied to prod by hand with no tests. Fix: A fast lane that runs critical tests in minutes.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| An incident with pressure to fix fast. | The only safe path was slow, so the unsafe path won under pressure. | Make the safe way the fastest way, especially in emergencies. |
+
+**In plain words.** In an emergency it is tempting to skip checks and fix things directly. But checks exist because rushed fixes are often wrong. A good team has a quick emergency route that still runs the most important checks, so nobody has to choose between fast and safe.
+
+**Step by step.**
+
+1. Prod is failing and a fix is ready.
+2. The full pipeline takes forty minutes.
+3. An engineer copies the fix to prod servers by hand.
+4. The fix has a typo in an unrelated code path.
+5. A second feature breaks and a second incident starts.
+6. The team builds a hotfix fast lane with critical tests.
+
+**Key terms.** Hotfix: An urgent fix shipped outside the normal release cycle. Fast lane: A short, still-gated pipeline for urgent changes. Break glass: An audited emergency path that bypasses normal controls.
+
+**What you see.** During an incident, someone pushed a fix straight to prod to save time. The original bug is gone, but a new one appeared in another feature.
+
+**Why it happens.** Under pressure, the normal pipeline feels too slow, so people skip it. The skipped steps were there for a reason. A fix made in a hurry, without tests or review, has a higher chance of being wrong. Now there are two incidents.
+
+**How to confirm it.** Production changes with no matching pipeline run. Artifacts in prod with no build record. A new failure right after a manual change.
+
+**Going deeper (advanced).** A fast lane is a different selection of the same pipeline steps: build, critical tests, a short canary and an automatic rollback. It keeps provenance and audit trails, which a manual copy loses. Track how often break-glass is used, since frequent use means the normal path is too slow.
+
+**Fix now.** Roll the manual change back through the pipeline or ship a proper fix through it.
+
+**Fix for good.** Build a fast lane for hotfixes that runs the critical tests and a canary in minutes. Make the fast lane faster than the manual path, so nobody needs to bypass. Block direct prod changes and keep an audited break-glass path.
+
+**Trade-offs.** A fast lane runs fewer tests, so it carries more risk than the full pipeline. It still carries far less risk than no pipeline.
+
+> **Say it in an interview.** If the pipeline is too slow for an emergency, people will bypass it. I build a fast lane that keeps the critical checks and is faster than doing it by hand.
+
+<a id="big-batch-release"></a>
+### A quarterly release ships three months of changes at once
+
+*Delivery metrics.* Failure: Hundreds of changes ship together in one release. Fix: Small batches shipped continuously.
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A scheduled release of many weeks of work. | Infrequent releases caused by fear, which makes each release bigger and riskier. | If it hurts, do it more often, in smaller pieces. |
+
+**In plain words.** If you ship one change and something breaks, you know what to blame. If you ship three hundred changes together and something breaks, you have three hundred suspects. Small, frequent releases are less scary than big, rare ones.
+
+**Step by step.**
+
+1. The team releases once a quarter.
+2. Hundreds of commits pile up between releases.
+3. Release day ships them all together.
+4. Several things break in ways that interact.
+5. Nobody can quickly tell which change is to blame.
+6. Rollback removes every new feature and angers stakeholders.
+7. The team moves toward weekly, then daily releases.
+
+**Key terms.** Batch size: How many changes ship together. Deploy versus release: Deploy puts code in prod, release turns it on for users. Bisect: Search for a bad change by testing halves of a range.
+
+**What you see.** Release day is a war room. Something always breaks and nobody can tell which of the hundreds of changes caused it. Rolling back undoes every feature at once.
+
+**Why it happens.** Risk grows with batch size. More changes mean more interactions, and when something fails, the search space is huge. Rollback is all or nothing. Teams then fear releases, so they release less often, which makes the next batch bigger.
+
+**How to confirm it.** Count changes per release and incidents per release. A high change failure rate with infrequent deploys is the pattern.
+
+**Going deeper (advanced).** DORA metrics show that elite performers deploy often with low change failure rates, which contradicts the intuition that speed costs stability. The link is batch size. Smaller batches also make code review effective and shorten feedback loops. Release trains are a middle ground for teams that need a schedule, as long as the train leaves often.
+
+**Fix now.** Bisect the release with feature flags or partial reverts to find the culprit.
+
+**Fix for good.** Ship small changes continuously. Each deploy has a few changes, so failures have one or two suspects and rollback is cheap. Use flags to separate deploy from release.
+
+**Trade-offs.** Continuous delivery needs automated tests and deploys you trust. Building that takes investment, but it removes the release day crunch.
+
+> **Say it in an interview.** Big batches make every failure a mystery and every rollback a loss. I ship small batches often and separate deploy from release with flags.
+
+<a id="progressive-delivery"></a>
+### Progressive delivery: rings, percentages and automatic gates
 
 *Explained.*
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| Years of manual edits on long-lived servers. | Servers were mutable and edits did not flow back to a source of truth. | If servers can be edited by hand, they will be, and they will drift. |
+| A desire to ship faster without breaking things. | A binary deploy model with no intermediate stages. | Expose a little, watch, then expose more. |
 
-**In plain words.** If people log in to servers and change settings by hand, after a while no two servers are the same. Then a bug happens on one server and not another, and nobody knows why. Building every server from the same recipe, and never editing it by hand, keeps them all alike.
+**In plain words.** Progressive delivery means giving a new version to more people step by step. First the team itself, then a few customers, then a region, then everyone. At each step a machine checks that things look good before taking the next step.
 
 **Step by step.**
 
-1. A team runs long-lived servers.
-2. Engineers fix small issues by editing config on the box.
-3. The edits are not recorded anywhere else.
-4. Years later the fleet has many config variants.
-5. A bug appears only on some servers.
-6. The team rebuilds servers from one template and blocks hand edits.
+1. A change is deployed to internal users first.
+2. Automated checks look at errors and latency.
+3. The change goes to 5 percent of traffic.
+4. After a bake time with good metrics, it goes to one region.
+5. Then it goes to all regions.
+6. If any check fails, it rolls back automatically.
 
-**Key terms.** Snowflake server: A server with unique, undocumented changes. Immutable infrastructure: Replacing servers instead of changing them. Source of truth: The one place that defines what something should be.
+**Key terms.** Ring: A group of users or servers that gets a change at the same stage. Bake time: Time spent watching a stage before moving on. Traffic shifting: Moving a share of requests from one version to another.
 
-**What you see.** A bug appears on some servers but not others. Comparing them shows different config values, edited by hand over the years.
+**What you see.** A team wants to ship daily but is afraid of breaking big customers. Every release is either all users or none.
 
-**Why it happens.** When people edit config on live servers, each server collects its own history. The fleet stops being uniform. Bugs become intermittent and hard to reproduce, and new servers built from the template behave differently from old ones.
+**Why it happens.** Without steps between zero and everyone, every deploy carries the full blast radius. Progressive delivery adds stages: internal users, a small share of traffic, a region, then everyone, with automated checks between each stage. Each stage exposes a bit more and gives the system a chance to say stop.
 
-**How to confirm it.** Diff config across hosts or pods. Compare live config with the source of truth.
+**How to confirm it.** Look at the deploy strategy. If there is no stage smaller than the full fleet, you do not have progressive delivery.
 
-**Going deeper (advanced).** Config management tools such as Ansible or Puppet can enforce state, but drift creeps in through anything they do not manage. Containers and immutable images reduce drift by design, though config maps and environment variables can still differ between clusters. Hash the effective config and expose it as a metric to spot outliers quickly.
+**Going deeper (advanced).** Combine code rollout and feature rollout. Code goes out with flags off through rings, then features are turned on through their own percentages. Cells, where each cell is an isolated copy of the stack serving a subset of customers, make rings natural and limit blast radius by design. Global config and control planes need the same treatment, because they bypass code rings.
 
-**Fix now.** Rebuild the odd servers from the template.
+**Fix now.** Add one canary stage with a manual check while you automate.
 
-**Fix for good.** Manage config from one source of truth and apply it automatically. Use immutable infrastructure, so changes mean new servers, not edits. Detect and alert on drift.
+**Fix for good.** Define rings: internal, small percentage, one region or cell, everyone. Gate each ring on automated SLI checks and bake time. Use flags for feature exposure and traffic shifting for code rollout.
 
-**Trade-offs.** Immutable servers make quick experiments harder. Use feature flags or a test environment for those.
+**Trade-offs.** Each ring adds time. Tune bake time per risk level. Low-risk changes can move fast, risky ones wait longer.
 
-> **Say it in an interview.** Hand-edited servers drift into unique snowflakes. I manage config from one source and replace servers instead of editing them.
+> **Say it in an interview.** Progressive delivery turns every deploy into a series of small bets. I use rings with automated gates and bake time sized to the risk of the change.
+
+<a id="schema-drift-envs"></a>
+### Staging and prod schemas have drifted apart
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A manual hotfix in the prod database. | Schema changes could bypass the migration system. | If a change does not go through the pipeline, the pipeline cannot be trusted. |
+
+**In plain words.** Ideally staging and production databases have the same structure. If someone changes production by hand, the two drift apart. Then a change tested in staging may fail in production because production is not what you think.
+
+**Step by step.**
+
+1. During an incident, someone adds an index in prod by hand.
+2. The change is never written as a migration.
+3. Months later a migration adds the same index.
+4. It runs fine in staging, where the index does not exist.
+5. In prod it fails because the index already exists.
+6. The team adds schema diffing and blocks manual DDL.
+
+**Key terms.** Schema: The structure of a database: tables, columns and indexes. Migration: A versioned script that changes the schema. Schema diff: A comparison of two schemas that lists differences.
+
+**What you see.** A migration runs fine in staging and fails in prod with 'column already exists'. Someone added it by hand in prod months ago.
+
+**Why it happens.** When people fix things directly in a database, environments drift. Migrations assume a starting state that is no longer true. Tests in staging then prove little about prod.
+
+**How to confirm it.** Diff the schemas of each environment with a tool. Compare migration history tables. Look for objects that no migration created.
+
+**Going deeper (advanced).** Declarative schema tools compute the migration from a desired schema, which handles drift better than ordered scripts but needs careful review of destructive diffs. Migration history tables only record what the tool did, not manual changes, so diff the live schema, not the history.
+
+**Fix now.** Write a migration that is safe for both states, for example with if-not-exists checks, and reconcile the difference.
+
+**Fix for good.** Apply all schema changes through migrations. Block manual DDL in prod except through break-glass. Run a scheduled schema diff and alert on drift.
+
+**Trade-offs.** Strict migration discipline slows emergency fixes. Allow break-glass, but require a follow-up migration that records the change.
+
+> **Say it in an interview.** Schema drift makes staging a lie. I apply every change through migrations, block manual DDL and diff schemas on a schedule.
+
+<a id="migration-coupled-to-deploy"></a>
+### Every deploy runs migrations at startup
+
+*Explained.*
+
+| Trigger | Underlying root cause | Lesson learned |
+|---|---|---|
+| A rollout of many replicas with a new migration. | Schema changes were coupled to app startup. | One change, one place to run it. |
+
+**In plain words.** Some apps change the database structure every time they start. That is fine with one copy. With ten copies starting together, all ten try to make the same change at once. They get in each other's way and the release gets stuck.
+
+**Step by step.**
+
+1. The app runs pending migrations on startup.
+2. A deploy starts ten new pods together.
+3. All ten try to apply the same migration.
+4. Some wait on locks and some fail.
+5. Readiness probes fail and the rollout stalls.
+6. The team moves migrations into a separate pre-deploy job.
+
+**Key terms.** Startup path: The code that runs when an app starts. Race condition: A bug where the result depends on which of several actions happens first. Pre-deploy job: A task that runs once before the main rollout.
+
+**What you see.** Ten new pods start at once and all try to run the same migration. Some fail, some deadlock, and the deploy stalls.
+
+**Why it happens.** Running migrations in the app's startup path means every replica tries to change the schema. Without a lock, they race. With a lock, startup waits. A slow migration then blocks every pod from becoming ready, and a failed one blocks the deploy.
+
+**How to confirm it.** Migration logs from many pods at the same time. Readiness failures during migrations. Lock waits on the migration history table.
+
+**Going deeper (advanced).** Kubernetes jobs or Helm hooks can run migrations once per release. Argo CD sync waves and Flux dependencies can order the job before the deployment. The app should check that the schema is at least the version it needs and refuse to start otherwise, which turns a confusing runtime error into a clear startup one.
+
+**Fix now.** Scale to one pod, let the migration finish, then scale up.
+
+**Fix for good.** Run migrations as a separate pipeline step or a one-off job before the app rollout. Make migrations backward compatible so app and schema can change in either order.
+
+**Trade-offs.** A separate step adds pipeline complexity. It makes failures clearer and keeps startup fast.
+
+> **Say it in an interview.** Migrations are a deploy step, not a startup task. I run them once, before the rollout, and keep them compatible with the running version.
 
 ---
 
-## Environments
-
-<a id="staging-not-like-prod"></a>
-### Staging does not look like prod
-
-*Runnable.* Failure: Staging runs different versions, data and settings from prod. Fix: Build staging from the same code, values and versions.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A release that depends on a difference between staging and prod. | Environments drifted and nobody owned parity. | A test environment is only as good as its likeness to prod. |
-
-**In plain words.** Staging is a practice copy of production. If the copy is very different, practice tells you little. It is like rehearsing a play in a small room and then performing on a huge stage with different lights. Things you never saw in rehearsal go wrong on the night.
-
-**Step by step.**
-
-1. Staging was built once and maintained by hand.
-2. Prod gets upgrades that staging does not.
-3. A release passes all staging tests.
-4. In prod it hits a database feature that staging lacks.
-5. The release fails in prod.
-6. The team rebuilds staging from the same code as prod.
-
-**Key terms.** Environment parity: How closely environments match each other. Staging: A pre-production environment for final testing. Anonymised data: Data with personal details removed.
-
-**What you see.** Every release passes staging and then something breaks in prod. Staging has a different database version, a feature flag set differently and a tenth of the data.
-
-**Why it happens.** Staging is only useful if it predicts prod. When versions, config, data size or topology differ, tests in staging miss exactly the problems those differences cause.
-
-**How to confirm it.** Diff versions, config and flags between environments. Track how many prod incidents passed staging and why.
-
-**Going deeper (advanced).** Parity has dimensions: code, config, dependencies, data, topology and traffic. Pick the ones that caused past incidents and measure them. Production testing techniques such as canaries and dark launches complement staging rather than replace it. Some teams drop shared staging for ephemeral environments plus careful prod rollout.
-
-**Fix now.** Fix the specific difference behind the latest incident.
-
-**Fix for good.** Build every environment from the same code and values with only small, explicit overlays. Keep versions in sync. Use production-like data volumes, anonymised. Test failure modes, not just happy paths.
-
-**Trade-offs.** A full copy of prod is expensive. Match what matters for risk: versions, config, topology and data shape. Scale can be smaller if you test performance separately.
-
-> **Say it in an interview.** Staging is a prediction tool. I keep it built from the same code and versions as prod, with known small differences, and I track which incidents it missed.
-
-<a id="shared-staging-contention"></a>
-### One shared staging environment for twenty teams
-
-*Runnable.* Failure: Teams queue for one staging and break it for each other. Fix: Ephemeral environments per change.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| Team growth beyond what one staging can serve. | Environments were scarce, hand-built resources instead of cheap, automated ones. | If environments are cheap to create, nobody has to wait for one. |
-
-**In plain words.** If everyone shares one test kitchen, people wait their turn, and one person's mess ruins everyone else's cooking. Giving each change its own temporary kitchen means no waiting and no stepping on each other.
-
-**Step by step.**
-
-1. Twenty teams share one staging environment.
-2. A team deploys a broken service to staging.
-3. Other teams' tests start failing.
-4. Teams start booking staging time slots.
-5. Releases wait days for a slot.
-6. The platform team builds ephemeral environments per pull request.
-
-**Key terms.** Ephemeral environment: A short-lived environment created for one change. Service virtualisation: Simulating a dependency instead of running it. Tear-down: Destroying an environment when it is no longer needed.
-
-**What you see.** Teams book staging in a spreadsheet. Someone's broken deploy blocks everyone else's tests. Releases wait days for a staging slot.
-
-**Why it happens.** A single shared environment is a queue and a shared failure domain. One team's bad change breaks tests for others. Testing must be serialised, so lead time grows with the number of teams.
-
-**How to confirm it.** Time spent waiting for staging. Test failures caused by other teams' changes. A booking system for environments.
-
-**Going deeper (advanced).** Namespaces per pull request in a shared cluster are a cheap form of ephemeral environment. Shared stateful dependencies like databases can be cloned from snapshots. Request routing by header lets one change's services run alongside stable shared ones, which is cheaper than a full copy.
-
-**Fix now.** Split staging by team or service where you can.
-
-**Fix for good.** Create short-lived environments per pull request or branch from the same templates as prod. Use service virtualisation or shared stable dependencies for large parts. Tear them down automatically.
-
-**Trade-offs.** Ephemeral environments cost compute and need good automation. Tear-down policies keep cost under control.
-
-> **Say it in an interview.** A single shared staging is a queue and a blast radius. I give each change its own short-lived environment built from the prod templates.
-
-<a id="test-data-problems"></a>
-### Tests depend on data that someone else deleted
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A cleanup of shared test accounts. | Tests depended on shared mutable data they did not own. | A test should own everything it needs. |
-
-**In plain words.** Tests often need example data, like a test customer. If many tests share one example and someone deletes it, all those tests fail. Each test making its own example data avoids that.
-
-**Step by step.**
-
-1. Many tests use a shared test account.
-2. Another team cleans up old accounts.
-3. The shared account is deleted.
-4. Tests across the company fail.
-5. Teams waste hours finding the cause.
-6. Tests are changed to create their own data.
-
-**Key terms.** Fixture: Prepared data or state used by a test. Factory: Code that builds test data on demand. Synthetic data: Generated data that looks real but is not.
-
-**What you see.** Integration tests that passed for months fail today. A test account they relied on was cleaned up by another team.
-
-**Why it happens.** Tests that rely on shared, long-lived data break when the data changes. Real production data copied to test has privacy risk. Hand-made fixtures drift from real data shapes.
-
-**How to confirm it.** Test failures mentioning missing records. Tests that only fail in some environments.
-
-**Going deeper (advanced).** Production data in test environments brings privacy and compliance obligations. Masking and subsetting tools can produce smaller anonymised datasets. Contract tests between services reduce the need for big shared integration environments with shared data.
-
-**Fix now.** Recreate the data and make the test create it if missing.
-
-**Fix for good.** Tests create and clean up their own data. Use factories and seed scripts in version control. For realistic data, use anonymised or synthetic copies with known shapes.
-
-**Trade-offs.** Self-contained tests are slower to write and run. They are far more reliable.
-
-> **Say it in an interview.** Shared test data is shared state. I make tests create their own data with factories and use anonymised or synthetic data for realism.
-
-<a id="ephemeral-env-sprawl"></a>
-### Ephemeral environments that never die
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| Pull requests closed without tear-down. | Lifecycle automation covered creation but not deletion. | Every automated create needs an automated delete. |
-
-**In plain words.** Preview environments are handy, but each one costs money while it runs. If nobody deletes them after the work is done, they keep running and the bill keeps growing.
-
-**Step by step.**
-
-1. Every pull request gets a preview environment.
-2. Tear-down runs only on merge, not on close.
-3. Some tear-down jobs fail silently.
-4. Environments pile up over months.
-5. The cloud bill jumps.
-6. The team adds a time to live and a nightly reaper.
-
-**Key terms.** Preview environment: A temporary deployment of a pull request for review. Time to live: How long something is allowed to exist. Reaper: A job that deletes expired resources.
-
-**What you see.** The cloud bill doubled. Hundreds of preview environments are still running for pull requests merged months ago.
-
-**Why it happens.** Creating environments was automated, deleting them was not. Failed tear-down jobs, closed pull requests without hooks and manual environments pile up.
-
-**How to confirm it.** Count environments by age and owner. Match them with open pull requests.
-
-**Going deeper (advanced).** Cost allocation tags by environment and pull request make leaks visible in billing. Scale-to-zero for idle previews cuts cost without deleting them. Shared base infrastructure with per-change overlays keeps each environment small.
-
-**Fix now.** Delete environments whose pull requests are closed.
-
-**Fix for good.** Tie environments to pull request lifecycle with tear-down on close. Add a time to live and a nightly reaper. Tag everything with owner and expiry.
-
-**Trade-offs.** Aggressive reaping can delete an environment someone still uses. Let owners extend the time to live.
-
-> **Say it in an interview.** Automating creation without deletion is a cost leak. I tie preview environments to the pull request lifecycle, add a time to live and run a reaper.
-
----
-
-## Delivery observability
+## Process and culture
 
 <a id="deploy-without-markers"></a>
 ### Nobody can tell which deploy broke prod
 
-*Runnable.* Failure: Errors rise and there is no record of what changed. Fix: Deploy markers on dashboards and a change log tied to alerts.
+*Delivery metrics.* Failure: Errors rise and there is no record of what changed. Fix: Deploy markers on dashboards and a change log tied to alerts.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -3399,14 +10567,10 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** The pipeline is a production system for engineers. I give it SLOs for queue time, duration and availability, and I track failure reasons.
 
----
-
-## Process and culture
-
 <a id="cab-vs-guardrails"></a>
 ### A weekly change board approves every deploy
 
-*Runnable.* Failure: Every change waits for a weekly change advisory board. Fix: Automated guardrails approve standard changes.
+*Delivery metrics.* Failure: Every change waits for a weekly change advisory board. Fix: Automated guardrails approve standard changes.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -3556,82 +10720,6 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Ticket ops turns a team into a queue. I automate the common requests as self-service with guardrails and let the platform team own the automation instead of the tickets.
 
-<a id="blameless-failed-deploy"></a>
-### After a failed deploy, the engineer is blamed
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A deploy that caused an outage. | The culture treated human error as a cause instead of a symptom. | Human error is where the investigation starts, not where it ends. |
-
-**In plain words.** When something breaks, it is tempting to find who did it. But if people are blamed, they hide mistakes and avoid risk. A blameless review asks what made the mistake easy to make and fixes that, so the next person does not make it either.
-
-**Step by step.**
-
-1. A deploy causes an outage.
-2. The review names the engineer as the root cause.
-3. The engineer is reprimanded.
-4. Others start avoiding deploys.
-5. Releases get bigger and riskier.
-6. A new leader changes reviews to focus on system conditions.
-
-**Key terms.** Blameless review: A post-incident review focused on systems, not individuals. Near-miss: An event that could have caused harm but did not. Follow-up: A change agreed in a review to prevent repeats.
-
-**What you see.** A bad deploy caused an outage. The review focused on who pushed the button. Since then, people avoid deploying and hide mistakes.
-
-**Why it happens.** Blame teaches people to protect themselves, not the system. Engineers deploy less, batch more and report less. The real causes, such as missing tests, weak canaries or confusing tools, stay in place.
-
-**How to confirm it.** Review documents that name individuals as root cause. Falling deploy frequency after incidents. Fewer near-misses reported.
-
-**Going deeper (advanced).** Safety science, for example the work of Sidney Dekker, argues that human error is a symptom of deeper trouble. Good reviews map the timeline, the information people had and the pressures they faced. Measure whether follow-ups get done, because a review without completed follow-ups teaches that reviews are theatre.
-
-**Fix now.** Reframe the review on how the system allowed the failure.
-
-**Fix for good.** Run blameless reviews focused on conditions and decisions. Ask why the action made sense at the time. Track follow-ups that change the system.
-
-**Trade-offs.** Blameless does not mean no accountability. People are accountable for learning and fixing, not for being punished.
-
-> **Say it in an interview.** If a single person can break prod with one deploy, the system is the problem. I run blameless reviews that ask how the system let it happen and fix those conditions.
-
-<a id="you-build-it-you-run-it"></a>
-### Developers throw releases over the wall to ops
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A repeat incident with no fix from the owning team. | Building and running were split, so the builders never felt the cost of their choices. | The fastest feedback comes from being paged by your own code. |
-
-**In plain words.** If the team that writes the code never deals with problems at night, they may never learn what hurts. When teams run what they build, they quickly fix the things that wake them up, and the software gets better.
-
-**Step by step.**
-
-1. Developers release and hand over to an ops team.
-2. Ops is paged for an issue in the new code.
-3. Ops restarts the service as a workaround.
-4. The issue repeats every week.
-5. Developers never hear about it.
-6. The company moves to team ownership with on-call.
-
-**Key terms.** You build it, you run it: The idea that a team runs its own software in production. On-call: Being responsible for responding to alerts outside normal hours. Escalation path: Who gets called next if the first responder cannot fix it.
-
-**What you see.** Developers ship and move on. Ops gets paged at night for issues they cannot fix and do not understand. The same bugs return again and again.
-
-**Why it happens.** When the people who build software do not run it, they do not feel its operational pain. Feedback is slow and distorted. Ops becomes a buffer that hides problems from those who could fix them.
-
-**How to confirm it.** Who gets paged for each service. Repeat incidents for the same cause. Hand-off tickets between dev and ops.
-
-**Going deeper (advanced).** The phrase is often credited to an interview with Amazon's CTO in 2006. SRE models offer a middle path, where SRE teams share ownership with developers under an error budget agreement and can hand pages back if reliability falls. Either way, the people who can fix a problem should feel it.
-
-**Fix now.** Put the service's developers on the escalation path for its pages.
-
-**Fix for good.** Teams own their services in production, including on-call, with platform support. Give them the tools and time to make their services operable.
-
-**Trade-offs.** On-call is a burden. Keep rotations healthy, pay for it fairly and fix noisy alerts so it stays sustainable.
-
-> **Say it in an interview.** Owning what you ship closes the feedback loop. I put teams on call for their services, with a platform that makes that bearable and time to fix what hurts.
-
 <a id="pipeline-on-call"></a>
 ### Nobody is on call for the pipeline
 
@@ -3710,130 +10798,12 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 ---
 
-## Cost and scale
-
-<a id="ci-cost-explosion"></a>
-### The CI bill triples in a quarter
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| Team growth and new workflows without cost visibility. | CI spend was shared and invisible, so nobody optimised it. | Costs that nobody sees grow until finance sees them. |
-
-**In plain words.** Every build costs money for the machine time it uses. More people, more tests and more combinations mean more machine time. If nobody sees which builds cost the most, the bill keeps rising quietly.
-
-**Step by step.**
-
-1. Teams add test matrices across many versions.
-2. Every push runs the full matrix.
-3. Runners are sized large by default.
-4. The bill grows month after month.
-5. Finance asks for an explanation.
-6. The platform team adds cost attribution and removes waste.
-
-**Key terms.** CI minutes: Billed runner time for CI jobs. Build matrix: Running a job across combinations of versions or platforms. Cost attribution: Assigning spend to the teams that cause it.
-
-**What you see.** Finance flags a big jump in CI spend. Nobody can say which pipelines or teams caused it.
-
-**Why it happens.** CI cost grows with commits, test count, matrix size and runner size. Without attribution, nobody sees their share. Matrix builds across many versions, redundant runs on every push and large runners for small jobs add up fast.
-
-**How to confirm it.** Break CI minutes down by repository, workflow and runner type. Find the top consumers.
-
-**Going deeper (advanced).** Concurrency groups that cancel in-progress runs on new pushes often cut a large share of waste. Running the full matrix only on main and a reduced one on pull requests keeps coverage. Spot or preemptible runners are much cheaper for retry-safe jobs.
-
-**Fix now.** Cancel superseded runs, trim the biggest matrix and right-size runners for the top workflows.
-
-**Fix for good.** Attribute CI cost to teams. Set budgets and show trends. Cache dependencies, run only affected tests and use spot capacity for retry-safe jobs.
-
-**Trade-offs.** Cost cuts can slow pipelines and hurt developers. Measure developer wait time alongside cost.
-
-> **Say it in an interview.** CI cost is driven by volume times duration times machine size. I attribute it to teams, remove waste like superseded runs and big matrices, and watch wait time so savings do not slow people down.
-
-<a id="runner-autoscaling-cost"></a>
-### Runner autoscaling without a ceiling
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A workflow that triggers itself. | Autoscaling with no maximum and no spend alert. | Automation that can spend money needs limits. |
-
-**In plain words.** Autoscaling adds machines when there is more work. If a bug creates endless work, autoscaling adds endless machines and you pay for all of them. A maximum limit and an alarm stop a small bug from becoming a huge bill.
-
-**Step by step.**
-
-1. A workflow commits a file, which triggers the same workflow.
-2. Each run starts another run.
-3. The autoscaler adds runners to keep up.
-4. Hundreds of runners run overnight.
-5. The morning billing alert shows a huge spend.
-6. The team caps the pool and blocks self-triggering.
-
-**Key terms.** Ceiling: A maximum limit for autoscaling. Quota: A limit on how much a team can use. Runaway job: A job that keeps running or spawning more without stopping.
-
-**What you see.** A bug in a workflow triggers itself in a loop. The autoscaler adds hundreds of runners overnight. The bill for one night equals a normal month.
-
-**Why it happens.** Autoscaling responds to demand, including demand caused by bugs. Without a maximum and alerts, a loop or a runaway job can scale to whatever the cloud quota allows.
-
-**How to confirm it.** Runner count far above normal. One workflow with an unusual number of runs. Billing alerts.
-
-**Going deeper (advanced).** Most CI platforms do not trigger workflows from commits made with the default repository token, to avoid loops, but personal tokens or apps can bypass that. Budget alerts in the cloud account are a backstop. Anomaly detection on CI run counts catches loops faster than cost alerts.
-
-**Fix now.** Disable the looping workflow and cap the runner pool.
-
-**Fix for good.** Set a maximum runner count and per-team quotas. Alert on unusual run counts and spend. Prevent workflows from triggering themselves.
-
-**Trade-offs.** A low ceiling can queue legitimate peaks. Set it above known peaks and alert well before it is reached.
-
-> **Say it in an interview.** Every autoscaler needs a ceiling and an alarm. I cap runner pools, set quotas per team and alert on unusual run counts.
-
-<a id="artifact-storage-growth"></a>
-### Artifact storage grows forever
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| Years of builds with no retention policy. | Storage was cheap per build and nobody owned the total. | Small costs per run become big costs over years. |
-
-**In plain words.** Every build creates files. If you keep every file from every build forever, storage fills up and the bill grows. Most old build files are never used again. Rules that clean up old, unused files keep costs in check.
-
-**Step by step.**
-
-1. Every pipeline run uploads its artifacts.
-2. Nobody sets a retention policy.
-3. Years of snapshot builds pile up.
-4. Storage cost becomes a large line item.
-5. The team adds retention rules by artifact type.
-6. Release artifacts and in-use images are protected from cleanup.
-
-**Key terms.** Artifact repository: A store for build outputs such as packages and images. Snapshot build: A non-release build, often from a branch. Retention rule: A rule that decides when data is deleted.
-
-**What you see.** The artifact repository holds tens of terabytes. Most of it is snapshot builds from years ago. Storage cost is now a visible line item.
-
-**Why it happens.** Every pipeline run uploads artifacts, images and logs. Without retention rules, nothing is ever deleted. Cost grows with every build.
-
-**How to confirm it.** Storage by repository and age. The share of artifacts never downloaded.
-
-**Going deeper (advanced).** Link retention to deployment inventory so in-use artifacts are never removed, see the scenario on cleanup deleting running images. Move rarely used but required artifacts to cheaper storage tiers. CI logs and test reports often grow faster than artifacts and need their own rules.
-
-**Fix now.** Delete snapshot builds older than a set age that are not deployed anywhere.
-
-**Fix for good.** Set retention per artifact type: short for pull request builds, longer for releases, permanent for what compliance requires. Exclude anything deployed or needed for rollback.
-
-**Trade-offs.** Aggressive cleanup can remove artifacts needed for rollback or audits. Keep release artifacts and in-use digests explicitly.
-
-> **Say it in an interview.** Artifacts need retention by type. I keep releases and in-use digests, expire snapshots and pull request builds and check usage before deleting.
-
----
-
 ## AI-assisted delivery
 
 <a id="ai-code-passes-review"></a>
 ### AI-generated code looks right and passes a quick review
 
-*Runnable.* Failure: A large generated change merges after a skim review. Fix: Same tests, review depth and canary for generated code.
+*Delivery metrics.* Failure: A large generated change merges after a skim review. Fix: Same tests, review depth and canary for generated code.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -3871,7 +10841,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="agent-broad-permissions"></a>
 ### A coding agent has admin rights to production
 
-*Runnable.* Failure: An agent with admin credentials runs a destructive command. Fix: Least-privilege, short-lived credentials for agents.
+*Delivery metrics.* Failure: An agent with admin credentials runs a destructive command. Fix: Least-privilege, short-lived credentials for agents.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -3909,7 +10879,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 <a id="prompt-injected-pipeline"></a>
 ### A prompt injection in an issue makes the CI agent leak secrets
 
-*Runnable.* Failure: An agent in CI reads attacker text and follows it. Fix: Sandbox agents: no secrets, no open network, scoped tools.
+*Delivery metrics.* Failure: An agent in CI reads attacker text and follows it. Fix: Sandbox agents: no secrets, no open network, scoped tools.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -3986,375 +10956,6 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 ## Famous public incidents
 
-<a id="knight-capital-2012"></a>
-### Knight Capital 2012: one server missed in a deploy
-
-*Runnable.* Failure: Seven of eight servers get new code, one keeps old code that reacts to a reused flag. Fix: Verify every server runs the new version before enabling the flag.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A manual deploy that skipped one of eight servers, followed by turning on a reused flag. | Manual deploys with no fleet-wide verification, dead code left in production and a flag reused for a new meaning. | Check that the deploy happened everywhere and delete code you no longer use. |
-
-**In plain words.** Knight Capital was a big trading firm. It updated software on eight servers but one was missed. The new software reused an old switch. When the switch was turned on, the forgotten server ran an old, retired program that started trading wildly. The SEC later fined the firm and described what went wrong.
-
-**Step by step.**
-
-1. Knight prepared new code for its order routing system.
-2. A technician deployed it to seven of eight servers.
-3. The new code reused a flag that used to activate old logic.
-4. On the market open, the flag was turned on.
-5. The eighth server ran the old logic and sent unintended orders.
-6. Staff struggled to find and stop the cause.
-7. The losses were large enough to threaten the firm.
-
-**Key terms.** Partial deploy: A deploy that reached only some servers. Dead code: Code that should no longer run but is still present. Kill switch: A control that stops a behaviour immediately.
-
-**What you see.** Soon after the market opened, one trading system began sending a flood of unintended orders. The firm could not stop it quickly and lost a very large amount of money in under an hour.
-
-**Why it happens.** According to the SEC order, Knight deployed new code to its order router servers but a technician did not copy it to one of the eight servers. The new code reused a flag that had once activated an old, retired function. On the server with the old code, the flag woke that function up, and it sent orders without the checks that should have limited it. There was no automated check that all servers ran the same version and no written deploy procedure that required one.
-
-**How to confirm it.** In hindsight: compare versions across all servers after a deploy. Alerts on order volume per server would have shown one server behaving very differently from the others.
-
-**Going deeper (advanced).** The SEC order describes the firm's lack of written procedures for deploys and for incident response, as well as missing risk controls. The engineering lessons are version skew safety, removing dead code, never repurposing flags and having automated pre-trade or pre-action limits that do not depend on the code under change. Feature activation should be separate from code rollout and gated on verification.
-
-**Fix now.** Turn off the new feature everywhere and isolate the server with the wrong version. In this case, early attempts to fix it made things worse according to the SEC order.
-
-**Fix for good.** Automated deploys with a fleet-wide version check. Never reuse flags for new meanings. Delete dead code. Add kill switches and risk limits that work independently of the code being deployed.
-
-**Trade-offs.** Verification steps and kill switches add work to every release. The cost of not having them can be the business itself.
-
-> **Say it in an interview.** Knight Capital is the classic partial-deploy failure. Mixed versions plus a reused flag woke up dead code. I verify versions across the fleet before enabling anything, never reuse flags and keep an independent kill switch.
-
-Sources: <https://www.sec.gov/news/press-release/2013-222>
-
-<a id="gitlab-2017"></a>
-### GitLab 2017: a database directory deleted on the wrong server
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A delete command run on the primary instead of the secondary during late-night recovery work. | Manual destructive operations on prod plus backups that had silently failed and were never restore-tested. | A backup you have not restored is not a backup. |
-
-**In plain words.** GitLab had trouble with its database copies one night. A tired engineer meant to clear out a broken copy but cleared the main one instead. When the team went to restore, most backups turned out not to work. They recovered from an older copy and lost some hours of data.
-
-**Step by step.**
-
-1. Database replication was falling behind under load.
-2. An engineer worked late to rebuild the secondary.
-3. They ran a delete command in a terminal connected to the primary.
-4. Production data was removed.
-5. The team found regular backups had been failing.
-6. They restored from a staging copy several hours old.
-7. GitLab published a detailed post-mortem and fixed its backup process.
-
-**Key terms.** Primary and secondary: The main database and its copy. Restore test: Actually restoring a backup to prove it works. Silent failure: A failure that produces no alert.
-
-**What you see.** During work on database replication, production data was deleted. The team then found that several of their backup methods were not working. Some hours of data were lost.
-
-**Why it happens.** GitLab's post-mortem describes an engineer working late on replication problems who ran a delete command on the primary database server, believing it was the secondary. When they turned to backups, regular database dumps had been failing silently, and other methods were not usable. They restored from a staging copy that happened to be several hours old.
-
-**How to confirm it.** Backups need restore tests and alerts when they fail. Shell prompts that clearly show the host and its role reduce wrong-server mistakes.
-
-**Going deeper (advanced).** The post-mortem lists several backup methods and why each did not help, which is a useful checklist for any team. It also shows the value of transparency during an incident. Engineering fixes include delayed replicas, restore drills, alerting on backup job outcome and size, and making destructive commands require explicit host confirmation.
-
-**Fix now.** Stop all writes, find the newest usable copy and restore from it. GitLab also live streamed the recovery.
-
-**Fix for good.** Test restores regularly and alert on backup failures. Make the role of each server obvious in prompts. Avoid manual destructive commands on production databases. Use tooling that requires confirmation of the target.
-
-**Trade-offs.** Restore testing costs time and storage. Without it, backups are only hope.
-
-> **Say it in an interview.** GitLab 2017 shows two lessons. Humans will run the right command on the wrong host, and backups that are never restored may not exist. I make roles visible, avoid manual destructive commands and test restores on a schedule.
-
-Sources: <https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/>
-
-<a id="aws-s3-2017"></a>
-### AWS S3 2017: a playbook command with a wrong input
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A mistyped input to a capacity removal command. | The tool allowed a large removal in one step with no minimum capacity safeguard. | Guard tools against big mistakes, not just against bad actors. |
-
-**In plain words.** Engineers at AWS followed a normal procedure to take a few servers out of service. A typo in the command took out many more, including ones that core parts of S3 needed. Restarting those parts took hours. Many websites that relied on S3 went down with it.
-
-**Step by step.**
-
-1. The S3 team was debugging a billing system issue.
-2. An engineer ran a playbook command to remove a few servers.
-3. One input was wrong and many more servers were removed.
-4. Core S3 subsystems lost the capacity they needed.
-5. They had to be fully restarted.
-6. The restart took longer than expected at that scale.
-7. AWS added safeguards to the tool afterwards.
-
-**Key terms.** Playbook: A written procedure for an operational task. Capacity removal: Taking servers out of service. Safeguard: A check that blocks dangerous actions.
-
-**What you see.** Amazon S3 in one large region became unavailable for hours. Many services and websites that depended on it failed, including parts of AWS itself.
-
-**Why it happens.** AWS's summary says an authorized team member ran a command from an established playbook to remove a small number of servers. One input was entered incorrectly and a larger set was removed, including servers that supported important S3 subsystems. Those subsystems needed a full restart, which took longer than expected at that scale.
-
-**How to confirm it.** Tools should show the scope of a removal before running it and refuse to drop capacity below safe levels.
-
-**Going deeper (advanced).** The same pattern appears in IaC: a destroy in the wrong workspace or a plan that removes more than intended. Defences are the same: preview the scope, rate limit destructive changes, enforce minimums and use policy as code. AWS also noted that some subsystems had not been fully restarted in years, so their restart time was unknown. Practise restarts.
-
-**Fix now.** Restart the affected subsystems and bring capacity back.
-
-**Fix for good.** AWS said it changed the tool to remove capacity more slowly and to block removal below a minimum. It also reviewed other tools for similar risks and worked on faster recovery for the subsystems.
-
-**Trade-offs.** Slower, guarded tools are less convenient for operators. They turn a typo into a small event instead of a big one.
-
-> **Say it in an interview.** The S3 2017 outage came from a correct procedure with a wrong input. The fix was in the tool: rate limits and minimum capacity guards. I build tools so a typo cannot remove too much at once.
-
-Sources: <https://aws.amazon.com/message/41926/>
-
-<a id="cloudflare-2019-regex"></a>
-### Cloudflare 2019: a WAF rule deployed everywhere at once
-
-*Runnable.* Failure: A new firewall rule with a costly regex goes global in seconds. Fix: Stage rule rollouts like code, with CPU checks.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| Deployment of a new WAF rule with a costly regular expression. | Rules shipped globally in one step through a fast path with no performance guard. | Fast global paths need the strongest safety checks, not the weakest. |
-
-**In plain words.** Cloudflare protects websites with firewall rules. A new rule contained a search pattern that, for some inputs, takes a huge amount of computing time. The rule was sent to every machine worldwide at once, and every machine got stuck working on it. Websites behind Cloudflare showed errors until the rule was turned off.
-
-**Step by step.**
-
-1. Engineers wrote a new WAF rule to block an attack pattern.
-2. The rule used a regular expression with heavy backtracking.
-3. Rules were deployed globally in one step.
-4. CPU on HTTP machines everywhere went to full use.
-5. Customer sites returned errors.
-6. A global WAF kill switch restored traffic.
-7. Cloudflare added staged rule rollout and a safer regex engine.
-
-**Key terms.** WAF: Web application firewall, which filters HTTP requests. Regex backtracking: When a regex engine tries many paths and uses a lot of CPU. Global deploy: A change sent to every location at once.
-
-**What you see.** Cloudflare's network returned errors globally for a short time. CPU on the machines that handle HTTP traffic was at full use.
-
-**Why it happens.** Cloudflare's post-mortem explains that a new WAF managed rule contained a regular expression that caused heavy backtracking. WAF rules were deployed globally in one step through a fast path, because quick deployment of rules matters for security. The rule used all available CPU everywhere at once.
-
-**How to confirm it.** CPU at 100 percent across the edge right after a rule deploy. A global kill for the WAF brought traffic back.
-
-**Going deeper (advanced).** Regex engines like RE2 or Rust's regex guarantee linear time by avoiding backtracking features. Rule systems can measure per-rule CPU and disable expensive rules automatically. The general lesson repeats across later incidents: control planes and config systems need the same progressive rollout as code, plus resource limits on whatever they push.
-
-**Fix now.** Cloudflare used a global kill switch for the WAF managed rules and then removed the rule.
-
-**Fix for good.** Per the post-mortem: staged rollout for rule changes, a regex engine with run-time guarantees, CPU protection for rules and better testing of rule performance.
-
-**Trade-offs.** Staged rule rollout slows down urgent security rules. Keep a fast path but protect it with resource limits.
-
-> **Say it in an interview.** Cloudflare 2019 is a config path that bypassed staged rollout. One rule with a backtracking regex took global CPU. I stage config and rules like code and use engines with guaranteed run time.
-
-Sources: <https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019>
-
-<a id="facebook-2021"></a>
-### Facebook 2021: a maintenance command took down the backbone
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A command during routine backbone maintenance. | An audit tool bug let a dangerous command run, and recovery paths shared fate with the network that failed. | Your safety checks and your recovery paths must not fail together with production. |
-
-**In plain words.** Facebook's data centres are linked by a private network called the backbone. During maintenance, a command meant to check capacity cut the backbone instead. A safety tool should have blocked it but had a bug. Facebook's sites disappeared from the internet, and engineers also lost easy access to the tools they needed to fix it.
-
-**Step by step.**
-
-1. Engineers ran a routine command to assess backbone capacity.
-2. The command unintentionally disconnected backbone links.
-3. An audit tool failed to stop it because of a bug.
-4. DNS servers withdrew their routes from the internet.
-5. Facebook services became unreachable worldwide.
-6. Internal tools were also affected, slowing the fix.
-7. Engineers restored the network on site and brought traffic back in steps.
-
-**Key terms.** Backbone: The main network linking data centres. BGP: The protocol networks use to announce routes to each other. Out-of-band access: A separate path to manage systems when the main network is down.
-
-**What you see.** Facebook, Instagram and WhatsApp were unreachable for hours. Engineers had trouble reaching the data centres and internal tools to fix it.
-
-**Why it happens.** Facebook's engineering post says a command issued during routine maintenance, meant to assess backbone capacity, unintentionally took down backbone connections. An audit tool that should have stopped the command had a bug. With the backbone down, DNS servers withdrew their BGP routes, so the services vanished from the internet. Internal tools relied on the same network, which slowed recovery.
-
-**How to confirm it.** Global loss of reachability. BGP route withdrawals seen by outside observers.
-
-**Going deeper (advanced).** This is a delivery lesson as much as a network one: the change validator is part of the pipeline and needs its own tests. Self-protective behaviour, DNS servers withdrawing routes when they lost the backbone, was correct in isolation and harmful in combination. Recovery planning should include power and load effects of turning everything back on at once.
-
-**Fix now.** Engineers went on site to data centres to restore the network, then brought traffic back carefully.
-
-**Fix for good.** Better audit tooling, tested out-of-band access and recovery practice. The post also discussed bringing load back gradually to avoid power and capacity surges.
-
-**Trade-offs.** Out-of-band access is more infrastructure to secure and maintain. Without it, an outage can lock you out of your own fix.
-
-> **Say it in an interview.** Facebook 2021 shows a change validator with a bug and recovery tools that depended on the system that failed. I make sure safety checks are tested and that break-glass access does not share fate with production.
-
-Sources: <https://engineering.fb.com/2021/10/05/networking-traffic/outage/>
-
-<a id="atlassian-2022"></a>
-### Atlassian 2022: a cleanup script deleted customer sites
-
-*Explained.*
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A deletion script run with a list of the wrong kind of IDs. | Bulk destructive operations without input validation, staged execution or soft delete, and no tooling for mass restore. | Bulk scripts are deploys. Give them dry runs, small batches and an undo. |
-
-**In plain words.** Atlassian wanted to remove an old app from customer sites. The cleanup script was given the wrong list, the site IDs instead of the app IDs. It deleted entire customer sites. Atlassian had backups, but restoring many sites at once was slow, so some customers waited about two weeks.
-
-**Step by step.**
-
-1. A team planned to delete a legacy app from many sites.
-2. The list given to the script contained site IDs.
-3. The script ran in a permanent delete mode.
-4. Whole customer sites were deleted.
-5. Restore tools were built for single sites, not many.
-6. Engineers restored sites in batches over many days.
-7. Atlassian published a detailed review with changes.
-
-**Key terms.** Soft delete: Marking data as deleted while keeping it recoverable. Bulk operation: A change applied to many items at once. Dry run: Running a change in report-only mode.
-
-**What you see.** Some Atlassian Cloud customers lost access to their sites. Recovery took up to about two weeks for some of them.
-
-**Why it happens.** Atlassian's post-incident review explains that a script meant to delete a legacy app was given site IDs instead of app IDs. The script ran in a mode that deleted the whole sites. Restoring many sites at once was not something their tooling was built for, so recovery was slow.
-
-**How to confirm it.** In hindsight: the input list should have been checked for the type of ID. A dry run or a small first batch would have shown the scope.
-
-**Going deeper (advanced).** Scripts and one-off jobs often skip the pipeline that code goes through. Treat them as code: review, test in a lower environment, run a dry run, start with a tiny batch and watch. Make destructive APIs require the object type in the request so a wrong ID type fails fast.
-
-**Fix now.** Atlassian restored sites from backups in batches and improved its restore automation during the incident.
-
-**Fix for good.** Per the review: safer deletion with soft delete, verification of inputs, staged execution, and better tooling for restoring many sites at once. Also improved incident communication.
-
-**Trade-offs.** Soft delete keeps data longer and costs storage. It turns permanent mistakes into reversible ones.
-
-> **Say it in an interview.** Atlassian 2022 is a bulk operation with the wrong input and an irreversible mode. I validate inputs, run bulk changes in small batches with a dry run, prefer soft delete and practise mass restores.
-
-Sources: <https://www.atlassian.com/engineering/post-incident-review-april-2022-outage>
-
-<a id="reddit-2023-k8s-upgrade"></a>
-### Reddit 2023: a Kubernetes upgrade broke cluster networking
-
-*Runnable.* Failure: An upgrade removes something a networking component still selects on. Fix: Scan for removed APIs and labels and rehearse the upgrade.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A Kubernetes minor version upgrade. | A component depended on a node label the new version no longer set, and the cluster had no tested rollback path. | Upgrades are deploys of the platform. Rehearse them like any risky deploy. |
-
-**In plain words.** Reddit upgraded the software that runs its servers, Kubernetes. The new version changed the name tag on some servers. A networking part was set to look for the old name tag, so it stopped working. Without networking, the site went down for hours.
-
-**Step by step.**
-
-1. Reddit upgraded a large, long-lived Kubernetes cluster.
-2. The new version changed a node label.
-3. A networking component selected nodes by the old label.
-4. It no longer found the nodes it needed.
-5. Pod networking broke across the cluster.
-6. Rollback was not straightforward.
-7. The team restored from backup and later published a detailed post.
-
-**Key terms.** Node label: A tag on a Kubernetes node used for selection. Node selector: A rule that picks nodes by label. Upgrade rehearsal: Doing an upgrade on a test cluster first.
-
-**What you see.** Reddit was down for several hours on Pi Day 2023. A Kubernetes cluster upgrade had broken networking in its main cluster.
-
-**Why it happens.** Reddit's post explains that the upgrade changed a node label. A networking component's configuration selected nodes by the old label, so after the upgrade it found none, and pod networking failed. Rolling back the cluster was hard, and they restored from backup.
-
-**How to confirm it.** Rehearsing the upgrade on a cluster shaped like prod, and scanning configuration for labels and APIs that the new version removes.
-
-**Going deeper (advanced).** This is the less obvious upgrade risk. Removed APIs fail loudly at apply time, but changed labels and defaults fail at runtime. Diff the labels and annotations on nodes before and after an upgrade in a test cluster. Clusters built entirely from code can be replaced rather than upgraded in place, which makes rollback a traffic shift.
-
-**Fix now.** Reddit restored the cluster from backup and brought services back.
-
-**Fix for good.** Treat cluster upgrades as risky changes: read changelogs for removed labels and APIs, test on production-like clusters, and make rollback or restore a practised procedure.
-
-**Trade-offs.** Upgrade rehearsals take time and spare clusters. Long-lived, hand-tuned clusters make each upgrade riskier, which argues for rebuilding clusters from code.
-
-> **Say it in an interview.** Reddit's Pi Day outage came from a label renamed in an upgrade that a networking component still selected on. I scan for removed APIs and labels, rehearse upgrades on prod-like clusters and practise restores.
-
-Sources: <https://www.reddit.com/r/RedditEng/comments/11xx5o0/>
-
-<a id="datadog-2023"></a>
-### Datadog 2023: an automatic OS update hit many nodes at once
-
-*Runnable.* Failure: An automatic security update applies to most nodes together. Fix: Stage OS and content updates in rings.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| An automatic package update applied across many nodes. | OS updates were applied outside the progressive rollout process, so they shared fate across regions. | Anything that changes production, including automatic updates, needs a staged rollout. |
-
-**In plain words.** Datadog's servers installed a security update automatically. The update restarted a networking piece in a way that removed some routes. Because many servers in many regions got the update at the same time, a big part of the system lost its network together.
-
-**Step by step.**
-
-1. Nodes had automatic security updates turned on.
-2. A new version of a system package was published.
-3. Many nodes installed it in the same window.
-4. The update restarted a networking component.
-5. Routes needed by container networking were removed.
-6. A large share of nodes lost connectivity across regions.
-7. Datadog recovered and changed how updates roll out.
-
-**Key terms.** Unattended upgrades: Automatic installation of package updates. Shared fate: When many parts fail together because they share a cause. Progressive rollout: Releasing changes in stages with checks.
-
-**What you see.** Datadog was degraded across several regions for many hours. A large share of compute nodes lost network connectivity at about the same time.
-
-**Why it happens.** Datadog's post explains that an automatic security update to a system package on their Linux nodes restarted a networking component. That restart removed network routes the container networking needed. Because the update applied to many nodes in multiple regions in the same window, a large share of capacity dropped at once.
-
-**How to confirm it.** Nodes losing connectivity together across regions. The timing matched the automatic update window.
-
-**Going deeper (advanced).** Hidden change channels such as OS auto-updates, agent self-updates and managed service upgrades bypass delivery controls. Inventory them and either bring them into the pipeline or stagger them across regions and cells. Immutable node images rebuilt and rolled out through the normal pipeline make OS updates visible and stageable.
-
-**Fix now.** Restore networking on nodes and bring capacity back, region by region.
-
-**Fix for good.** Per the post: disable automatic updates outside the normal rollout process, and roll OS updates out progressively like any other change.
-
-**Trade-offs.** Automatic security updates close vulnerabilities fast. Staging them adds a little delay but stops one update from becoming a global event.
-
-> **Say it in an interview.** Datadog 2023 shows that OS updates are deploys too. An automatic update bypassed progressive rollout and hit many regions together. I bring OS and package updates into the same staged pipeline as code.
-
-Sources: <https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/>
-
-<a id="crowdstrike-2024"></a>
-### CrowdStrike 2024: a content update crashed Windows machines worldwide
-
-*Runnable.* Failure: A content file reaches every sensor at once and crashes the host. Fix: Stage content updates in rings with canary hosts.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A Channel File 291 content update. | Content updates shipped broadly without staging, and the sensor did not validate the input it read. | Data and content are code when the code that reads them can crash. |
-
-**In plain words.** CrowdStrike makes security software that runs deep inside Windows. It gets frequent small updates called content updates. One update had a mismatch the software did not expect. When the software read it, Windows crashed. Because the update went to all machines at once, millions crashed together.
-
-**Step by step.**
-
-1. CrowdStrike prepared a routine content update.
-2. The update had a mismatch in the number of fields.
-3. Validation did not catch it.
-4. The update went out to sensors broadly.
-5. The sensor read past the end of the data and crashed Windows.
-6. Machines got stuck in a crash loop.
-7. Recovery often needed hands on each machine.
-
-**Key terms.** Content update: Data that changes behaviour without a new program version. Out-of-bounds read: Reading memory beyond the end of the data. Ring deployment: Sending updates to growing groups in order.
-
-**What you see.** A very large number of Windows machines crashed and restarted in a loop. Airlines, hospitals and banks were affected. Many machines needed manual fixes.
-
-**Why it happens.** CrowdStrike's root cause analysis says a content update for its Falcon sensor, Channel File 291, contained a template instance with a different number of fields than the sensor code expected. The sensor read out of bounds and crashed the system. Content updates of this kind were deployed broadly, without the staged rollout that sensor code got.
-
-**How to confirm it.** Hosts crashing shortly after receiving the content update. CrowdStrike reverted the file in under an hour and a half, but machines that had already crashed stayed down.
-
-**Going deeper (advanced).** The lesson repeats from earlier config incidents: fast global data paths need staged rollout and the reading code must validate its input and fail safe. Kernel-level code has no room for error because a crash takes down the whole machine. Customer-controlled update rings let customers keep critical machines on a later ring.
-
-**Fix now.** Revert the content file. Affected machines needed manual recovery steps, often in person.
-
-**Fix for good.** Per the RCA: more validation of content, bounds checks in the sensor, and staged deployment of content updates with customer control over timing.
-
-**Trade-offs.** Security content needs to ship fast to stop new attacks. Staged rings with a short bake keep most of that speed and limit the blast radius.
-
-> **Say it in an interview.** CrowdStrike 2024 is a content push that bypassed staged rollout and hit a parser with no bounds check. I stage every kind of update, validate data against the code that reads it and make parsers fail safe.
-
-Sources: <https://www.crowdstrike.com/en-us/blog/channel-file-291-rca-available/>
-
 <a id="xz-backdoor-2024"></a>
 ### xz 2024: a backdoor hidden in release tarballs
 
@@ -4399,7 +11000,7 @@ Sources: <https://www.openwall.com/lists/oss-security/2024/03/29/4>, <https://nv
 <a id="tj-actions-2025"></a>
 ### tj-actions/changed-files 2025: a popular GitHub Action was compromised
 
-*Runnable.* Failure: The action's version tags are moved to a malicious commit. Fix: Pin actions to a full commit SHA.
+*Delivery metrics.* Failure: The action's version tags are moved to a malicious commit. Fix: Pin actions to a full commit SHA.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
@@ -4436,129 +11037,6 @@ Sources: <https://www.openwall.com/lists/oss-security/2024/03/29/4>, <https://nv
 > **Say it in an interview.** tj-actions showed why tags are not versions. Moved tags turned a popular action into a secret dumper. SHA pinning, allowlists and short-lived credentials are the defence.
 
 Sources: <https://github.com/advisories/GHSA-mrrh-fwg8-r2c3>, <https://nvd.nist.gov/vuln/detail/CVE-2025-30066>
-
-<a id="cloudflare-2025-feature-file"></a>
-### Cloudflare 2025: a generated file grew too big for the proxy
-
-*Runnable.* Failure: A generated feature file doubles in size and crashes the proxy. Fix: Validate generated config size and contents before it ships.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A database permissions change that made a query return duplicate rows. | Generated config was trusted without validation, and the consumer crashed on an oversized file instead of falling back. | Generated data is still input. Validate it before every consumer reads it. |
-
-**In plain words.** Cloudflare builds a settings file automatically every few minutes for its bot detection. A change to a database made that file twice as big as normal. The program that reads the file had a size limit and failed when the file was too big. Because the file kept being rebuilt, things broke and recovered and broke again.
-
-**Step by step.**
-
-1. A database permissions change was rolled out.
-2. A query began returning duplicate rows.
-3. The generated feature file grew past a limit.
-4. Proxies that loaded it failed.
-5. Files were regenerated every few minutes, some good and some bad.
-6. The network flapped until generation was stopped.
-7. A known good file was pushed and services recovered.
-
-**Key terms.** Feature file: A generated config file listing features for a model. Hard limit: A fixed maximum that the code enforces. Flapping: Switching back and forth between good and bad states.
-
-**What you see.** Cloudflare returned errors for a large share of traffic for several hours. The errors came and went at first, which made diagnosis harder.
-
-**Why it happens.** Cloudflare's post explains that a change to database permissions caused a query to return duplicate rows. That query produced a feature file for the Bot Management system. The file became larger than a limit in the proxy software, which then failed. The file was regenerated every few minutes, and good and bad versions alternated for a while, so the network flapped.
-
-**How to confirm it.** Proxy errors tied to loading the feature file. The file size compared with the previous version.
-
-**Going deeper (advanced).** The change that caused it, a permissions update, looked unrelated to the proxy, which is typical of generated-data incidents. Defences are input validation at the producer and the consumer, last known good fallback, and staged distribution of generated files. A consumer that rejects bad input and keeps the old file turns an outage into an alert.
-
-**Fix now.** Stop generating new files, push a known good file and restart the proxies.
-
-**Fix for good.** Per the post: treat generated config files with the same validation as user input, add more global kill switches, and stop error handling from consuming too many resources.
-
-**Trade-offs.** Validating generated files adds a step to a fast pipeline. A size check and a schema check are cheap compared with a global outage.
-
-> **Say it in an interview.** Cloudflare 2025 was generated config that broke an assumption in the code that read it. I validate generated files like user input, keep last known good and make the reader fail safe instead of crashing.
-
-Sources: <https://blog.cloudflare.com/18-november-2025-outage/>
-
-<a id="azure-front-door-2025"></a>
-### Azure Front Door 2025: a config change bypassed safety checks
-
-*Runnable.* Failure: An invalid tenant config passes broken validation and spreads globally. Fix: Validation that cannot be bypassed, plus staged config rollout.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| An inadvertent tenant configuration change. | A defect let the change bypass validation, and config propagated widely before health signals could stop it. | Test your safety checks, and do not rely on one check alone. |
-
-**In plain words.** Azure Front Door sits in front of many websites and routes their traffic. Someone made a config change by mistake. There were checks that should have blocked it, but a bug let it slip past them. The bad config spread to many servers and many sites had problems for hours.
-
-**Step by step.**
-
-1. An inadvertent config change was made for a tenant.
-2. Safety validations should have rejected it.
-3. A software defect let it bypass them.
-4. The config spread to many Front Door nodes.
-5. Services behind Front Door saw errors and timeouts.
-6. Config changes were frozen and last known good was restored.
-7. Nodes were brought back gradually.
-
-**Key terms.** Edge platform: Servers close to users that route and protect traffic. Tenant config: Settings for one customer on a shared platform. Last known good: The most recent configuration that worked.
-
-**What you see.** Many Microsoft and customer services behind Azure Front Door had errors and timeouts for hours.
-
-**Why it happens.** As reported by InfoQ from Microsoft's preliminary review, an inadvertent tenant configuration change was deployed. A software defect allowed it to bypass the safety validations that should have stopped it, and the bad config spread to Front Door nodes. Those details come from press coverage of Microsoft's statements.
-
-**How to confirm it.** Errors across many services at once that share the edge platform. Config deployment logs.
-
-**Going deeper (advanced).** Defence in depth for config means validation, plus staged rollout, plus automatic rollback on health signals, so that one broken layer is not enough. Validators should have tests that feed known bad configs and assert rejection. Treat changes to the validator as high risk, because they silently change what can reach production.
-
-**Fix now.** Microsoft blocked further config changes and rolled back to a last known good configuration, then recovered nodes gradually.
-
-**Fix for good.** Validation that cannot be skipped, staged config rollout and fast rollback to last known good across the fleet.
-
-**Trade-offs.** Strict validation gates can block urgent config changes. Keep a reviewed emergency path that still validates.
-
-> **Say it in an interview.** Azure Front Door 2025, as reported, was a config change that slipped past broken validation. A gate with a bug is no gate, so I test the validators themselves and still stage config even after validation.
-
-Sources: <https://www.infoq.com/news/2025/11/azure-afd-control-plane-failure>
-
-<a id="google-cloud-2025-policy"></a>
-### Google Cloud 2025: policy data with blank fields crashed a global service
-
-*Runnable.* Failure: New policy data replicates globally in seconds and hits an unguarded code path. Fix: Feature-flag new code paths and stage policy data rollout.
-
-| Trigger | Underlying root cause | Lesson learned |
-|---|---|---|
-| A policy change with unintended blank fields. | A new code path shipped without a flag or null handling, and policy data replicated globally with no staging. | New code paths need flags, and global data needs a canary. |
-
-**In plain words.** Google Cloud's Service Control checks every API call. New code was added to it but not behind an on-off switch. Later, a policy update with empty fields was copied to every region within seconds. The new code could not handle empty fields and crashed again and again everywhere at once.
-
-**Step by step.**
-
-1. A new quota policy check was added to Service Control.
-2. It shipped without a feature flag.
-3. It stayed dormant for a while.
-4. A policy update with blank fields was inserted.
-5. The data replicated globally within seconds.
-6. The new code crashed on the blank fields in every region.
-7. Google disabled the path and managed the restart load.
-
-**Key terms.** Service Control: A Google system that checks API calls for policy and quota. Null pointer: A reference to nothing that crashes code which uses it. Red button: An emergency switch to turn off a feature.
-
-**What you see.** Many Google Cloud services and products that depended on them returned errors for hours. API calls were rejected across regions.
-
-**Why it happens.** Google's incident report says a new feature for quota policy checks was added to Service Control without a feature flag. It sat unused until a policy change with unintended blank fields was inserted and replicated globally within seconds. The new code hit a null pointer and crashed in a loop in every region. During recovery, restarts in a large region caused heavy load on a dependency.
-
-**How to confirm it.** Crash loops in Service Control across regions after the policy change. Google used a red button to disable the code path.
-
-**Going deeper (advanced).** A dormant code path that only activates on new data is a delayed deploy that skips the canary. Flags make activation explicit and reversible. Global replication of policy or config should go through rings like code. The restart storm shows that recovery itself needs backoff and jitter so many tasks do not overload a shared dependency together.
-
-**Fix now.** Disable the faulty path and roll out the fix, then manage the load of tasks restarting.
-
-**Fix for good.** Per the report: feature flags for new code paths, better error handling, staged propagation of global data and randomised backoff for restarts.
-
-**Trade-offs.** Feature flags and staged data add complexity. Global data that replicates in seconds is a global deploy with no canary unless you add one.
-
-> **Say it in an interview.** Google Cloud's June 2025 outage was unflagged new code meeting globally replicated data. I flag new code paths, stage data rollouts and use jittered backoff on restart to avoid a second overload.
-
-Sources: <https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW>
 
 <a id="codecov-2021"></a>
 ### Codecov 2021: a modified uploader script exfiltrated CI secrets
@@ -4644,7 +11122,7 @@ Sources: <https://www.cisa.gov/news-events/directives/ed-21-01-mitigate-solarwin
 <a id="left-pad-2016"></a>
 ### left-pad 2016: an unpublished package broke builds everywhere
 
-*Runnable.* Failure: A tiny transitive dependency disappears from the registry. Fix: Serve dependencies from your own mirror.
+*Delivery metrics.* Failure: A tiny transitive dependency disappears from the registry. Fix: Serve dependencies from your own mirror.
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|

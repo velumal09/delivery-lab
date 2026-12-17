@@ -1,6 +1,6 @@
 # Contributing to Delivery Lab
 
-Thanks for helping. This lab is for learning how software delivery fails and how to fix it, from a commit to production. Anyone can contribute by forking the repo and opening a pull request. The maintainer reviews and merges every PR.
+Thanks for helping. This lab is for learning DevOps by fixing broken pipelines: builds, tests, pipeline design, containers, Kubernetes deploys, IaC and Git. Anyone can contribute by forking the repo and opening a pull request. The maintainer reviews and merges every PR.
 
 ## Ground rules
 
@@ -10,18 +10,24 @@ Thanks for helping. This lab is for learning how software delivery fails and how
 - **Plain writing.** Short sentences, beginner-friendly. No semicolons in the prose (a test checks this). Avoid long comma lists where you can.
 - By contributing you agree your work is released under the MIT license of this repo.
 
-## Add a scenario
+## Add a broken pipeline (the most useful contribution)
 
-Each entry needs: `id`, `category`, `title`, `symptom`, `why`, `detect`, `fixNow`, `fixLong`, `tradeoff`, `talk`, `trigger`, `rootCause`, `lesson`, `basics`, `steps` (five or more), `terms` (two or more pairs) and `advanced`. Public incidents also need `sources`. Look at `docs/batch3.js` for the format. Put new entries at the end of the matching batch file or in a new `docs/batchN.js` imported in `docs/scenarios.js`.
+Pipeline console entries use the `P()` builder in `docs/pc.js`. Copy any entry in `docs/batch7.js` to `docs/batch11.js` and change it. Each one needs the usual write-up fields (`id`, `category`, `title`, `symptom`, `why`, `detect`, `fixNow`, `fixLong`, `tradeoff`, `talk`, `trigger`, `rootCause`, `lesson`, `basics`, `steps`, `terms`, `advanced`) plus a `pipe` block:
 
-Good entries explain the trigger and the root cause separately. A trigger is rarely the root cause.
+- `tool`: `gha`, `jenkins` or `gitlab`
+- `stage`: one of the ids in `STAGES` in `docs/pipeline.js`, such as `install`, `unit` or `staging`
+- `status`: optional, `cancelled`, `skipped` or `waiting` when the run does not simply fail
+- `exit` and `cmd`: the exit code and the command of the failing step
+- `log`: one log line per row, each starting with `|`. Prefix a line with `! ` for an error, `? ` for a warning, `+ ` for success, `. ` for dim context and `$ ` for a command
+- `diag` and `fix`: three or more options written as `"text :: explanation"`. The first one is the correct answer. Every wrong option must say why it is wrong
 
-## Make it runnable (optional)
+Make the log look like the real tool output and make the wrong options tempting. The best wrong fixes are the shortcuts people really take, like `--force`, a longer timeout or a retry.
 
-1. Add a fault to `FAULT_TABLE` in `docs/sim.js`. Name the gates that remove it in `fix` and describe what it does (`fail`, `block`, `durMul`, `leadAdd`, `trust` and so on). New gate names become controls automatically.
+## Add a delivery metrics scenario (optional)
+
+1. Add a fault to `FAULT_TABLE` in `docs/sim.js`. Name the gates that remove it in `fix` and describe what it does (`fail`, `block`, `durMul`, `leadAdd`, `trust` and so on).
 2. Add labels for the gate in `CTL` and for the fault in `FAULTS` in `docs/labels.js`.
-3. Add a `sim` block to the entry with the faults, the fix, the metric to score (`success`, `leadTime`, `trust`, `cfr` or `blast`) and the thresholds for "broken is bad" and "fixed is good".
-4. The test suite runs it broken and fixed. Tune until both pass.
+3. Add a `sim` block with the faults, the fix, the metric to score and the thresholds for broken and fixed.
 
 ## Before you open the PR
 

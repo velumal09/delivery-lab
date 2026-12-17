@@ -1,13 +1,12 @@
-import { createState, step, applyFault, run, CONTROLS, FAULT_TABLE } from "./sim.js?v=1";
-import { SCENARIOS, CATEGORIES } from "./scenarios.js?v=1";
-import { CTL, GROUPS, FAULTS, ICON } from "./labels.js?v=1";
+import { createState, step, applyFault, run, CONTROLS, FAULT_TABLE } from "./sim.js?v=2";
+import { SCENARIOS, CATEGORIES } from "./scenarios.js?v=2";
+import { CTL, GROUPS, FAULTS, ICON } from "./labels.js?v=2";
+import { STAGES, runPipeline, options, buildLog, hash, TOOL_NAME } from "./pipeline.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 const cmp = { "<": (a, b) => a < b, ">": (a, b) => a > b };
 
-const ALT = {};
 const PAGER = ["📟 4:52 PM on a Friday. The deploy button was right there.", "📟 The pipeline is red and the release train leaves in ten minutes.", "📟 A developer asks in chat: 'did someone change the pipeline?'", "📟 The VP wants to know why the hotfix is still not out.", "📟 Prod is unhappy and the last deploy was 'just a config change'.", "📟 Security just sent a message with the word 'urgent' in it."];
-const WIN = ["🎉 Pipeline green, prod green. Ship it.", "🧯 Fire out. Blameless review tomorrow.", "🏆 Change failure rate goes down. Legend.", "😎 The error budget lives to fight another deploy.", "🚀 Fixed. The release train leaves on time."];
 const ST = (() => { try { return JSON.parse(localStorage.getItem("dl-stats") || "{}"); } catch { return {}; } })();
 const saveST = () => { try { localStorage.setItem("dl-stats", JSON.stringify(ST)); } catch { /* ignore */ } };
 const clock = (m) => `T+${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -152,26 +151,33 @@ function sectionsHtml(sc) {
     (sc.sources ? `<p class="src">Sources: ${sc.sources.map((u) => `<a href="${u}" target="_blank" rel="noopener">${u.replace("https://", "")}</a>`).join(", ")}</p>` : "");
 }
 const factsHtml = (sc) => `<div class="facts"><div class="fact t"><h4>⚡ Trigger</h4><p>${sc.trigger}</p></div><div class="fact r"><h4>🌱 Underlying root cause</h4><p>${sc.rootCause}</p></div><div class="fact l"><h4>🎓 Lesson learned</h4><p>${sc.lesson}</p></div></div>`;
-const badges = (sc) => (sc.sim ? '<span class="badge run">Runnable</span>' : '<span class="badge exp">Explained</span>') + (sc.category === "Famous public incidents" ? ' <span class="badge fam">Public incident</span>' : "");
+const badges = (sc) => (sc.pipe ? '<span class="badge pipe">Pipeline console</span>' : sc.sim ? '<span class="badge run">Delivery metrics</span>' : '<span class="badge exp">Explained</span>') + (sc.category === "Famous public incidents" ? ' <span class="badge fam">Public incident</span>' : "");
 
 // ---------------------------------------------------------------- Learn
 let chosenCat = "All", chosenType = "All", search = "";
 const learnCon = createConsole();
 function renderLearn() {
   const run_ = SCENARIOS.filter((x) => x.sim).length;
-  $("kpis").innerHTML = [[SCENARIOS.length, "scenarios"], [run_, "runnable"], [SCENARIOS.length - run_, "explained"], [CATEGORIES.length, "topics"]].map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("");
-  $("types").innerHTML = ""; for (const t of ["All", "Runnable", "Explained"]) { const b = document.createElement("button"); b.className = "pill" + (t === chosenType ? " on" : ""); b.textContent = t; b.onclick = () => { chosenType = t; renderLearn(); }; $("types").appendChild(b); }
+  $("kpis").innerHTML = [[SCENARIOS.length, "scenarios"], [SCENARIOS.filter((x) => x.pipe).length, "pipeline consoles"], [run_, "delivery metrics sims"], [CATEGORIES.length, "topics"]].map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("");
+  $("types").innerHTML = ""; for (const t of ["All", "Pipeline console", "Delivery metrics", "Explained"]) { const b = document.createElement("button"); b.className = "pill" + (t === chosenType ? " on" : ""); b.textContent = t; b.onclick = () => { chosenType = t; renderLearn(); }; $("types").appendChild(b); }
   $("cats").innerHTML = ""; for (const c of ["All topics", ...CATEGORIES]) { const v = c === "All topics" ? "All" : c; const b = document.createElement("button"); b.className = "pill" + (v === chosenCat ? " on" : ""); b.textContent = (ICON[v] ? ICON[v] + " " : "") + c; b.onclick = () => { chosenCat = v; renderLearn(); }; $("cats").appendChild(b); }
-  const list = SCENARIOS.filter((x) => (chosenCat === "All" || x.category === chosenCat) && (chosenType === "All" || (chosenType === "Runnable") === !!x.sim) && (!search || (x.title + x.symptom + x.category + x.id).toLowerCase().includes(search)));
+  const list = SCENARIOS.filter((x) => (chosenCat === "All" || x.category === chosenCat) && (chosenType === "All" || chosenType === (x.pipe ? "Pipeline console" : x.sim ? "Delivery metrics" : "Explained")) && (!search || (x.title + x.symptom + x.category + x.id).toLowerCase().includes(search)));
   $("grid").innerHTML = ""; if (!list.length) $("grid").innerHTML = '<p class="info">No scenarios match.</p>';
   for (const sc of list) { const d = document.createElement("div"); d.className = "cardx"; d.innerHTML = `<div class="row"><span class="ico">${ICON[sc.category]}</span>${badges(sc)}</div><h3>${sc.title}</h3><p>${sc.symptom}</p>`; d.onclick = () => openDetail(sc); $("grid").appendChild(d); }
 }
 $("q").oninput = (e) => { search = e.target.value.trim().toLowerCase(); renderLearn(); };
-function closeDetail() { learnCon.stop(); document.body.classList.remove("open"); }
+let drawerRun = null;
+function closeDetail() { learnCon.stop(); if (drawerRun) drawerRun.stop(); document.body.classList.remove("open"); }
 $("veil").onclick = closeDetail;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
 function openDetail(sc) {
-  learnCon.stop(); const fixCtl = sc.sim ? sc.sim.fix : {}; let fixOn = false;
+  learnCon.stop(); if (drawerRun) drawerRun.stop();
+  if (sc.pipe) {
+    $("drawer").innerHTML = `<button class="close" id="dClose">Close ✕</button><div class="row">${badges(sc)} <span class="info">${ICON[sc.category]} ${sc.category}</span></div><h2 style="margin:8px 0">${sc.title}</h2><div class="how">Read the failing run, pick the root cause, pick the fix and re-run. The full write-up appears when the pipeline is green, or <a href="#" id="dSkip">show it now</a>.</div><div id="dRun"></div>`;
+    $("dClose").onclick = closeDetail; drawerRun = createRun($("dRun"), sc);
+    $("dSkip").onclick = (e) => { e.preventDefault(); drawerRun.giveUp(); };
+    document.body.classList.add("open"); $("drawer").scrollTop = 0; return;
+  } const fixCtl = sc.sim ? sc.sim.fix : {}; let fixOn = false;
   $("drawer").innerHTML = `<button class="close" id="dClose">Close ✕</button><div class="row">${badges(sc)} <span class="info">${ICON[sc.category]} ${sc.category}</span></div><h2 style="margin:8px 0">${sc.title}</h2>${factsHtml(sc)}
     ${sc.sim ? `<div class="how"><b>Try it live.</b> The console below runs the incident. Pick one:<ul><li><b>Replay the failure</b> runs it with no fix so you see it break and the clock and error budget burn.</li><li><b>Replay with the fix already on</b> shows what the fix prevents.</li><li><b>Flip the fix</b> switches it on or off while running, so you see the graphs recover or collapse.</li></ul>
       <button class="btn bad" id="bBreak">▶ Replay the failure</button> <button class="btn good" id="bFixed">▶ Replay with the fix on</button> <button class="btn" id="bFix">⇄ Flip the fix</button> <button class="btn" id="bStop">■ Stop</button>
@@ -190,52 +196,105 @@ function openDetail(sc) {
   document.body.classList.add("open"); $("drawer").scrollTop = 0;
 }
 
-// ---------------------------------------------------------------- Quiz
-const quizCon = createConsole(); quizCon.autoResolve = false;
-let quiz = null, toggled = {};
-const renderStats = () => { $("qStats").textContent = ST.played ? ` Solved ${ST.solved || 0} of ${ST.played}. Best streak ${ST.best || 0}. Points ${ST.points || 0}.` : ""; };
-const accepted = () => { const sc = quiz.sc, ks = new Set([...Object.keys(sc.sim.fix), ...(ALT[sc.id] || [])]); for (const f of sc.sim.faults || []) for (const k of FAULT_TABLE[f].fix) ks.add(k); return [...ks]; };
-function scoreNow() { const mins = quizCon.minutes(); const tp = Math.max(0, Math.min(25, Math.round((mins - 100) * 0.5))); return Math.max(10, 100 - quiz.hintCost - quiz.wrong.size * 5 - tp); }
-function renderScore() { const mins = quiz.solved ? quiz.mttr : quizCon.minutes(); $("qScore").innerHTML = [[quiz.solved ? quiz.final : scoreNow(), quiz.solved ? "final score" : "score if you win now"], [quiz.hints, "hints used"], [quiz.wrong.size, "wrong switches"], [mins + " min", quiz.solved ? "time to restore" : "incident time (points drop after 100 min)"]].map(([n, l]) => `<div class="tile"><b>${n}</b><span>${l}</span></div>`).join(""); }
-function newIncident() {
-  const pool = SCENARIOS.filter((x) => x.sim && x.id !== (quiz && quiz.sc.id)); const sc = pool[Math.floor(Math.random() * pool.length)];
-  quiz = { sc, hints: 0, hintCost: 0, wrong: new Set(), solved: false, gaveUp: false };
-  toggled = {}; $("qBody").hidden = false; $("qWin").innerHTML = ""; $("qHint").hidden = true; $("qToast").textContent = ""; $("qConsole").appendChild(quizCon.el);
-  $("qPager").innerHTML = `<b>${PAGER[Math.floor(Math.random() * PAGER.length)]}</b><p style="margin:.5em 0 0">${sc.symptom}</p>`;
-  const locked = {}; for (const [k, v] of Object.entries(sc.sim.ctl || {})) if (v === true) locked[k] = true; quizCon.baseOn = locked;
-  buildChips($("qChips"), "ctlInfo", toggled, (k, on) => {
-    quizCon.mark((on ? "On: " : "Off: ") + CTL[k][0].split(" ")[0], "#5eb4ff"); quizCon.log((on ? "You enabled: " : "You disabled: ") + CTL[k][0], "you");
-    if (on && !accepted().includes(k) && !quiz.solved) { $("qToast").textContent = CTL[k][2] + " (Tap it again to switch it off. Wrong switches cost points and some slow delivery down.)"; quiz.wrong.add(k); }
-    else if (on && !quiz.solved) $("qToast").textContent = "Good instinct. Watch the dashboard for a few seconds."; else $("qToast").textContent = "";
+// ---------------------------------------------------------------- Pipeline console
+// A failing CI run you read, diagnose and fix. Used by the Pipeline tab, the quiz and Learn.
+const ST_ICON = { passed: "✓", failed: "✕", cancelled: "⊘", skipped: "↷", waiting: "⏸", queued: "•", running: "◌" };
+const fmtSec = (s) => (s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`);
+function createRun(host, sc, opts = {}) {
+  const p = sc.pipe, log = buildLog(sc), diag = options(sc, "diag"), fix = options(sc, "fix");
+  const R = { hints: 0, wrongDiag: 0, wrongFix: 0, diagOk: false, done: false, t0: Date.now(), timer: null, onEnd: opts.onEnd };
+  const runNo = 4000 + (hash(sc.id) % 5000), wf = { gha: "ci.yml", jenkins: "Jenkinsfile", gitlab: ".gitlab-ci.yml" }[p.tool];
+  host.innerHTML = `<div class="run">
+    <div class="runhead"><span class="tool ${p.tool}">${TOOL_NAME[p.tool]}</span><b>${esc(wf)}</b><span class="info">Run #${runNo} · main · ${esc(sc.title)}</span>
+      <span class="rstat failed">${(p.status || "failed").toUpperCase()}</span><span class="rclock">0:00</span></div>
+    <div class="stages"></div>
+    <div class="logbox"><div class="loghead">▾ ${esc(STAGES.find((s) => s[0] === p.stage)[1])} <span class="info">${esc(p.cmd)}</span></div><div class="loglines"></div></div>
+    <div class="hintrow"><button class="btn hbtn">💡 Hint (-10)</button> <span class="info hinttext"></span></div>
+    <div class="step s1"><h4>1. What is the root cause?</h4><div class="opts dopts"></div></div>
+    <div class="step s2 locked"><h4>2. Pick the fix</h4><div class="opts fopts"></div><button class="btn pri rerun" disabled>↻ Re-run pipeline</button></div>
+    <div class="score runscore"></div><div class="reveal"></div></div>`;
+  const q = (c) => host.querySelector(c);
+  const drawStages = (states) => { q(".stages").innerHTML = states.map((s) => `<div class="stage ${s.status}"><i>${ST_ICON[s.status]}</i><span>${s.name}</span><small>${s.status === "skipped" || s.status === "queued" || s.status === "waiting" ? s.status : fmtSec(s.sec)}</small></div>`).join('<span class="arrow">›</span>'); };
+  drawStages(runPipeline(sc, false));
+  q(".loglines").innerHTML = log.map((l) => `<div class="ll ${l.kind}" data-n="${l.n}"><span class="ln">${l.n}</span><span class="ts">${l.ts}</span><span class="tx">${esc(l.text)}</span></div>`).join("");
+  const elapsed = () => Math.round((Date.now() - R.t0) / 1000);
+  const tick = () => { const e = elapsed(), left = opts.limit ? opts.limit - e : null; q(".rclock").textContent = left !== null ? `⏳ ${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, "0")}` : `${Math.floor(e / 60)}:${String(e % 60).padStart(2, "0")}`; if (left !== null && left <= 0 && !R.done) finish(false, "Time is up."); };
+  R.timer = setInterval(tick, 500); tick();
+  R.stop = () => clearInterval(R.timer);
+  const score = () => Math.max(0, 100 - R.hints * 10 - R.wrongDiag * 10 - R.wrongFix * 15 - (opts.limit ? Math.max(0, Math.round((elapsed() - 60) / 6)) : 0));
+  const renderScore = (final) => { q(".runscore").innerHTML = [[final ?? score(), final !== undefined ? "final score" : "score if you fix it now"], [R.hints, "hints"], [R.wrongDiag, "wrong diagnoses"], [R.wrongFix, "wrong fixes"]].map(([n, l]) => `<div class="tile"><b>${n}</b><span>${l}</span></div>`).join(""); };
+  renderScore();
+  const errs = [...host.querySelectorAll(".ll.err,.ll.warn")];
+  q(".hbtn").onclick = () => {
+    if (R.done || R.hints >= 3) return; R.hints++;
+    if (R.hints === 1) { errs[0].classList.add("hl"); errs[0].scrollIntoView({ block: "nearest" }); q(".hinttext").textContent = `Look at line ${errs[0].dataset.n}.`; }
+    if (R.hints === 2) { errs.forEach((e) => e.classList.add("hl")); q(".hinttext").textContent = `The key lines are ${errs.map((e) => e.dataset.n).slice(0, 6).join(", ")}. Read them together.`; }
+    if (R.hints === 3) { q(".hinttext").textContent = "Root cause: " + diag.find((o) => o.ok).text; q(".hbtn").disabled = true; }
     renderScore();
-  }, locked);
-  for (const id of ["qH1", "qH2", "qH3"]) $(id).disabled = false;
-  quizCon.onTick = quizCheck;
-  quizCon.start({ title: "Live delivery dashboard", cfg: sc.sim.cfg, faults: sc.sim.faults, incident: true, breakLabel: sc.sim.breakLabel, good: sc.sim.good, metric: sc.sim.metric, getCtl: () => ({ ...(sc.sim.ctl || {}), ...toggled }) });
-  renderScore(); $("qBody").scrollIntoView({ behavior: "smooth" });
+  };
+  const optList = (el, list, onPick) => {
+    el.innerHTML = list.map((o, i) => `<button class="opt" data-i="${i}">${esc(o.text)}<span class="why"></span></button>`).join("");
+    el.querySelectorAll(".opt").forEach((b) => (b.onclick = () => onPick(list[+b.dataset.i], b)));
+  };
+  optList(q(".dopts"), diag, (o, b) => {
+    if (R.done || R.diagOk) return;
+    b.querySelector(".why").textContent = o.why; b.classList.add(o.ok ? "right" : "wrong");
+    if (!o.ok) { R.wrongDiag++; renderScore(); return; }
+    R.diagOk = true; q(".s2").classList.remove("locked");
+  });
+  let chosen = null;
+  optList(q(".fopts"), fix, (o, b) => {
+    if (R.done || !R.diagOk) return; chosen = o;
+    q(".fopts").querySelectorAll(".opt").forEach((x) => x.classList.remove("sel")); b.classList.add("sel"); q(".rerun").disabled = false;
+  });
+  q(".rerun").onclick = () => {
+    if (!chosen || R.done) return; q(".rerun").disabled = true;
+    const target = runPipeline(sc, chosen.ok), shown = target.map((s) => ({ ...s, status: "queued" }));
+    let i = 0; drawStages(shown); q(".rstat").className = "rstat running"; q(".rstat").textContent = "RUNNING";
+    const stepper = setInterval(() => {
+      if (i > 0) shown[i - 1] = target[i - 1];
+      if (i < shown.length && (i === 0 || target[i - 1].status === "passed")) { shown[i] = { ...target[i], status: "running" }; drawStages(shown); i++; return; }
+      clearInterval(stepper); for (let k = 0; k < shown.length; k++) shown[k] = target[k]; drawStages(shown);
+      const btn = [...q(".fopts").querySelectorAll(".opt")].find((x) => x.classList.contains("sel"));
+      btn.querySelector(".why").textContent = chosen.why;
+      if (chosen.ok) { btn.classList.add("right"); finish(true); }
+      else { btn.classList.add("wrong"); R.wrongFix++; renderScore(); q(".rstat").className = "rstat failed"; q(".rstat").textContent = "FAILED AGAIN"; q(".rerun").disabled = false; }
+    }, opts.fast ? 0 : 220);
+  };
+  function finish(green, why) {
+    R.done = true; R.stop(); const t = elapsed(), final = green ? score() : 0;
+    q(".rstat").className = "rstat " + (green ? "passed" : "failed"); q(".rstat").textContent = green ? "PASSED" : "FAILED";
+    renderScore(final);
+    q(".reveal").innerHTML = (green ? `<div class="win"><h2>🟢 Green in ${fmtSec(t)}</h2><p>Score <b>${final}</b>. ${R.hints} hints, ${R.wrongDiag} wrong diagnoses, ${R.wrongFix} wrong fixes.</p></div>` : `<div class="pager"><h2>⏰ ${why || "Still red."}</h2><p>The root cause: <b>${esc(diag.find((o) => o.ok).text)}</b>. The fix: <b>${esc(fix.find((o) => o.ok).text)}</b>.</p></div>`) + factsHtml(sc) + sectionsHtml(sc);
+    if (R.onEnd) R.onEnd(green, final, t);
+  }
+  R.giveUp = () => { if (!R.done) finish(false, "You gave up. Here is the answer."); };
+  return R;
 }
-function quizCheck() {
-  if (!quiz || quiz.solved || quiz.gaveUp) return; renderScore();
-  const s = quizCon.s, sc = quiz.sc, good = sc.sim.good, key = sc.sim.metric || "success", last = s.history.slice(-3);
-  const val = last.reduce((a, x) => a + x[key], 0) / 3;
-  if (cmp[good[0]](val, good[1]) && accepted().some((k) => toggled[k]) && quizCon.okStreak >= 3) win();
+
+let pipeCat = "All", pipeSearch = "", pipeRun = null;
+const PIPES = SCENARIOS.filter((s) => s.pipe);
+function renderPipePicker() {
+  $("pcats").innerHTML = ""; for (const c of ["All", ...CATEGORIES.filter((c) => PIPES.some((s) => s.category === c))]) { const b = document.createElement("button"); b.className = "pill" + (c === pipeCat ? " on" : ""); b.textContent = (ICON[c] ? ICON[c] + " " : "") + (c === "All" ? "All topics" : c); b.onclick = () => { pipeCat = c; renderPipePicker(); }; $("pcats").appendChild(b); }
+  const list = PIPES.filter((s) => (pipeCat === "All" || s.category === pipeCat) && (!pipeSearch || (s.title + s.id + s.pipe.cmd).toLowerCase().includes(pipeSearch)));
+  $("plist").innerHTML = list.map((s) => `<button class="prow" data-id="${s.id}"><span class="dot ${s.pipe.status || "failed"}"></span>${esc(s.title)}<small>${TOOL_NAME[s.pipe.tool]} · ${STAGES.find((x) => x[0] === s.pipe.stage)[1]}</small></button>`).join("") || '<p class="info">No pipelines match.</p>';
+  $("plist").querySelectorAll(".prow").forEach((b) => (b.onclick = () => loadPipe(SCENARIOS.find((s) => s.id === b.dataset.id))));
 }
-function win() {
-  quiz.solved = true; quiz.mttr = quizCon.minutes(); quiz.final = scoreNow(); quizCon.log("Fix confirmed. Letting the system settle.", "ok"); quizCon.settle(); quizCon.resolve(); quizCon.stop();
-  ST.played = (ST.played || 0) + 1; ST.solved = (ST.solved || 0) + 1; ST.streak = (ST.streak || 0) + 1; ST.best = Math.max(ST.best || 0, ST.streak); ST.points = (ST.points || 0) + quiz.final; saveST(); renderStats(); renderScore();
-  reveal(`<div class="win"><h2>${WIN[Math.floor(Math.random() * WIN.length)]}</h2><p><b>${quiz.sc.title}</b>. Restored in <b>${quiz.mttr} min</b>, ${quiz.hints} hints, ${quiz.wrong.size} wrong switches. You scored <b>${quiz.final}</b>. Streak ${ST.streak}.</p></div>`);
+function loadPipe(sc) { if (pipeRun) pipeRun.stop(); pipeRun = createRun($("pRun"), sc); $("pRun").scrollIntoView({ behavior: "smooth", block: "start" }); }
+$("pq").oninput = (e) => { pipeSearch = e.target.value.trim().toLowerCase(); renderPipePicker(); };
+$("pRandom").onclick = () => loadPipe(PIPES[Math.floor(Math.random() * PIPES.length)]);
+
+// ---------------------------------------------------------------- Quiz: a red pipeline, 3 minutes
+let quizRun = null, quizSc = null;
+const renderStats = () => { $("qStats").textContent = ST.played ? ` Fixed ${ST.solved || 0} of ${ST.played}. Best streak ${ST.best || 0}. Points ${ST.points || 0}.` : ""; };
+function newQuiz() {
+  if (quizRun) quizRun.stop();
+  const pool = PIPES.filter((s) => s !== quizSc); quizSc = pool[Math.floor(Math.random() * pool.length)];
+  $("qBody").hidden = false; $("qPager").innerHTML = `<b>${PAGER[Math.floor(Math.random() * PAGER.length)]}</b><p style="margin:.5em 0 0">${esc(quizSc.symptom)}</p>`;
+  quizRun = createRun($("qRun"), quizSc, { limit: 180, onEnd: (green, pts) => { ST.played = (ST.played || 0) + 1; if (green) { ST.solved = (ST.solved || 0) + 1; ST.streak = (ST.streak || 0) + 1; ST.best = Math.max(ST.best || 0, ST.streak); ST.points = (ST.points || 0) + pts; } else ST.streak = 0; saveST(); renderStats(); } });
+  $("qBody").scrollIntoView({ behavior: "smooth" });
 }
-function reveal(head) { $("qWin").innerHTML = head + `<div class="console"><div class="info">The fix: ${quiz.sc.sim.fixLabel}</div>${factsHtml(quiz.sc)}${sectionsHtml(quiz.sc)}</div>`; $("qWin").scrollIntoView({ behavior: "smooth" }); }
-function hint(n) {
-  if (!quiz || quiz.solved) return; const sc = quiz.sc, first = (t) => t.split(". ")[0] + ".";
-  const text = n === 1 ? `Clue: this is a <b>${sc.category.toLowerCase()}</b> problem. Where to look: ${first(sc.detect)}` : n === 2 ? `What is going on: ${first(sc.why)}` : `The fix is: <b>${sc.sim.fixLabel}</b>. Flip the matching switch.`;
-  quiz.hints++; quiz.hintCost += [0, 10, 15, 25][n]; renderScore(); $("qHint").hidden = false; $("qHint").innerHTML = text; $(`qH${n}`).disabled = true;
-}
-function giveUp() {
-  if (!quiz || quiz.solved || quiz.gaveUp) return; quiz.gaveUp = true; ST.played = (ST.played || 0) + 1; ST.streak = 0; saveST(); renderStats();
-  reveal(`<div class="pager"><h2>🏳️ You gave up. It happens to the best of us.</h2><p>The fix was: <b>${quiz.sc.sim.fixLabel}</b>. Flip it on above to watch the recovery, then read why below.</p></div>`);
-}
-$("qStart").onclick = newIncident; $("qNext").onclick = newIncident; $("qH1").onclick = () => hint(1); $("qH2").onclick = () => hint(2); $("qH3").onclick = () => hint(3); $("qGive").onclick = giveUp;
+$("qStart").onclick = newQuiz; $("qNext").onclick = newQuiz; $("qGive").onclick = () => quizRun && quizRun.giveUp();
 
 // ---------------------------------------------------------------- Sandbox
 const playCon = createConsole(); playCon.autoResolve = true;
@@ -252,13 +311,14 @@ function buildPlay() {
 }
 
 // ---------------------------------------------------------------- tabs
+const TABS = [["pipe", "tabPipe"], ["learn", "tabLearn"], ["quiz", "tabQuiz"], ["play", "tabPlay"]];
 function tab(which) {
-  learnCon.stop(); quizCon.stop(); playCon.stop(); closeDetail();
-  for (const [id, t] of [["learn", "tabLearn"], ["quiz", "tabQuiz"], ["play", "tabPlay"]]) { $(id).hidden = id !== which; $(t).classList.toggle("on", id === which); }
+  learnCon.stop(); playCon.stop(); closeDetail(); if (quizRun) quizRun.stop();
+  for (const [id, t] of TABS) { $(id).hidden = id !== which; $(t).classList.toggle("on", id === which); }
   if (which === "play") enterPlay();
-  if (which === "quiz") { quiz = null; $("qBody").hidden = true; renderStats(); }
+  if (which === "quiz") { $("qBody").hidden = true; renderStats(); }
   window.scrollTo({ top: 0 });
 }
-$("tabLearn").onclick = () => tab("learn"); $("tabQuiz").onclick = () => tab("quiz"); $("tabPlay").onclick = () => tab("play");
-buildPlay(); renderLearn(); renderStats();
-
+for (const [id, t] of TABS) $(t).onclick = () => tab(id);
+buildPlay(); renderLearn(); renderStats(); renderPipePicker(); loadPipeInitial();
+function loadPipeInitial() { if (pipeRun) pipeRun.stop(); pipeRun = createRun($("pRun"), PIPES[0]); }

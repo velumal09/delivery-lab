@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SCENARIOS, CATEGORIES } from "../docs/scenarios.js";
+import { SCENARIOS, CATEGORIES, CORE, REMOVED } from "../docs/scenarios.js";
+import { runPipeline, options, buildLog, STAGE_IDS } from "../docs/pipeline.js";
 import { runScenario, CONTROLS, FAULT_TABLE } from "../docs/sim.js";
 import { CTL, FAULTS, ICON, GROUPS } from "../docs/labels.js";
 
@@ -21,8 +22,12 @@ test("catalog is well formed", () => {
     assert.ok(s.title && s.title.length > 10, `${s.id}: title`);
     for (const f of FIELDS) assert.ok(s[f] && s[f].length > (["fixNow", "trigger", "lesson"].includes(f) ? 20 : 40), `${s.id}: ${f} is missing or too short`);
   }
-  assert.ok(SCENARIOS.length >= 100, `only ${SCENARIOS.length} scenarios`);
-  assert.ok(SCENARIOS.filter((s) => s.sim).length >= 40, "need at least 40 runnable scenarios");
+  assert.ok(SCENARIOS.length >= 150, `only ${SCENARIOS.length} scenarios`);
+  assert.ok(SCENARIOS.filter((s) => s.pipe).length >= 80, "need at least 80 pipeline console scenarios");
+  assert.ok(SCENARIOS.filter((s) => s.sim).length >= 40, "need at least 40 delivery metrics scenarios");
+  const core = SCENARIOS.filter((s) => CORE.includes(s.category)).length;
+  assert.ok(core / SCENARIOS.length >= 0.6, `hands-on core is only ${core} of ${SCENARIOS.length}`);
+  for (const id of REMOVED) assert.ok(!ids.has(id), `${id} should have been removed`);
   for (const c of CATEGORIES) assert.ok(SCENARIOS.some((s) => s.category === c), `empty category ${c}`);
   for (const c of CATEGORIES) assert.ok(ICON[c], `no icon for ${c}`);
 });
@@ -31,6 +36,7 @@ test("prose has no semicolons and no employer names", () => {
   for (const s of SCENARIOS) {
     const texts = [s.title, ...FIELDS.map((f) => s[f]), ...LEVEL_TEXT.map((f) => s[f]), ...(s.steps || []), ...(s.terms || []).flat()];
     if (s.sim) texts.push(s.sim.breakLabel, s.sim.fixLabel);
+    if (s.pipe) for (const o of [...s.pipe.diag, ...s.pipe.fix]) texts.push(...o);
     for (const t of texts) {
       assert.ok(!String(t).includes(";"), `${s.id}: semicolon in "${String(t).slice(0, 60)}"`);
       assert.ok(!BANNED.test(String(t)), `${s.id}: employer name in prose`);
@@ -49,7 +55,7 @@ test("every scenario has beginner, step by step and advanced teaching notes", ()
 
 test("public incidents cite a source", () => {
   const famous = SCENARIOS.filter((x) => x.category === FAMOUS);
-  assert.ok(famous.length >= 12, `only ${famous.length} public incidents`);
+  assert.ok(famous.length >= 5, `only ${famous.length} public incidents`);
   for (const sc of famous) assert.ok(sc.sources && sc.sources.length && sc.sources.every((u) => /^https:\/\/[^\s]+\.[a-z]{2,}\//.test(u)), `${sc.id}: needs https sources`);
   for (const sc of SCENARIOS) if (sc.sources) for (const u of sc.sources) assert.ok(u.startsWith("https://"), `${sc.id}: ${u}`);
 });
@@ -91,3 +97,28 @@ test("a broken run never looks fixed, and a fixed run settles inside the run", a
     }
   }
 });
+
+for (const sc of SCENARIOS.filter((s) => s.pipe)) {
+  test(`pipeline ${sc.id}: log, answer key and re-run behave`, () => {
+    const p = sc.pipe;
+    assert.ok(["gha", "jenkins", "gitlab"].includes(p.tool), `${sc.id}: tool`);
+    assert.ok(STAGE_IDS.includes(p.stage), `${sc.id}: unknown stage ${p.stage}`);
+    assert.ok(p.cmd && p.cmd.length > 3, `${sc.id}: cmd`);
+    const log = buildLog(sc);
+    assert.ok(p.log.length >= 3 && log.length >= p.log.length, `${sc.id}: log too short`);
+    assert.ok(log.some((l) => l.kind === "err" || l.kind === "warn"), `${sc.id}: log needs at least one error or warning line for hints`);
+    assert.ok(log.every((l, i) => l.n === i + 1 && /^\d\d:\d\d:\d\d\.\d{3}$/.test(l.ts)), `${sc.id}: line numbers and timestamps`);
+    for (const kind of ["diag", "fix"]) {
+      const opts = options(sc, kind);
+      assert.ok(opts.length >= 3, `${sc.id}: ${kind} needs 3 or more options`);
+      assert.equal(opts.filter((o) => o.ok).length, 1, `${sc.id}: ${kind} needs exactly one correct option`);
+      assert.equal(new Set(opts.map((o) => o.text)).size, opts.length, `${sc.id}: ${kind} options must differ`);
+      for (const o of opts) assert.ok(o.text.length > 10 && o.why && o.why.length > 15, `${sc.id}: ${kind} option needs text and an explanation`);
+    }
+    const broken = runPipeline(sc, false), fixed = runPipeline(sc, true), at = STAGE_IDS.indexOf(p.stage);
+    assert.notEqual(broken[at].status, "passed", `${sc.id}: failing stage should not pass before the fix`);
+    assert.ok(broken.slice(0, at).every((st) => st.status === "passed"), `${sc.id}: earlier stages pass`);
+    assert.ok(fixed.every((st) => st.status === "passed"), `${sc.id}: the correct fix turns every stage green`);
+    assert.deepEqual(runPipeline(sc, false), broken, `${sc.id}: deterministic`);
+  });
+}
