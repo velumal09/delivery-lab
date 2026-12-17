@@ -1,12 +1,16 @@
 {
   "name": "delivery-lab",
   "version": "0.1.0",
-  "description": "Learn DevOps by breaking delivery: a browser simulator for CI/CD, supply chain, IaC and release failures",
+  "description": "Learn DevOps by fixing broken pipelines: failing CI runs with realistic logs, root causes and fixes",
   "type": "module",
   "license": "MIT",
   "author": "Vinothsingh Elumalai",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test test/*.test.js",
+    "test:ui": "node test/ui.smoke.mjs",
     "docs": "node scripts/gen-scenarios-md.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
   }
 }

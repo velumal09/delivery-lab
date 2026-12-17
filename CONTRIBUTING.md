@@ -34,6 +34,7 @@ Make the log look like the real tool output and make the wrong options tempting.
 ```bash
 npm test
 npm run docs   # regenerates SCENARIOS.md
+npm run test:ui   # optional, plays every pipeline entry in Chrome (needs npm install and Google Chrome)
 ```
 
 Open the page locally (`python3 -m http.server -d docs 8000`) and check the scenario in Learn. For a runnable one, watch the charts recover when the fix is on.

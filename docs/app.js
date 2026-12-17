@@ -197,7 +197,18 @@ function closeDetail() {
 function openFromHash() { const id = decodeURIComponent(location.hash.slice(1)); const sc = id && SCENARIOS.find((x) => x.id === id); if (sc) { tab("learn"); openDetail(sc); } }
 window.addEventListener("hashchange", openFromHash);
 $("veil").onclick = closeDetail;
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
+document.addEventListener("keydown", (e) => {
+  if (!document.body.classList.contains("open")) return;
+  if (e.key === "Escape") { closeDetail(); return; }
+  if (e.key !== "Tab") return;
+  // Keep Tab inside the open drawer.
+  const f = [...$("drawer").querySelectorAll('a[href],button:not([disabled]),input,summary,[tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (!$("drawer").contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 function openDetail(sc) {
   learnCon.stop(); if (drawerRun) drawerRun.stop();
   if (!document.body.classList.contains("open")) lastFocus = document.activeElement;
@@ -206,10 +217,10 @@ function openDetail(sc) {
   if (sc.pipe) {
     $("drawer").innerHTML = `<button class="close" id="dClose">Close</button><div class="row">${badges(sc)} <span class="info">${sc.category}</span></div><h2 style="margin:8px 0">${sc.title}</h2>${factsHtml(sc)}
       <div class="how"><b>Try it live.</b> The console below shows the failing run. Work through it:<ul><li><b>Read the log</b> of the failing stage. Errors are red, warnings amber.</li><li><b>Pick the root cause</b>, then <b>pick the fix</b> in the panel under the console.</li><li><b>Re-run the pipeline</b>. A wrong fix stays red. The right fix turns every stage green.</li></ul>
-      <button class="btn good" id="bRerun">Re-run pipeline</button> <button class="btn" id="bReset">Reset</button> <button class="btn bad" id="bShow">Show the answer</button>
+      <button class="btn" id="bReset">Reset the run</button> <button class="btn bad" id="bShow">Show the answer</button>
       <div class="info">Fails at ${stageName(sc.pipe.stage)} in ${TOOL_NAME[sc.pipe.tool]}. Want it timed? Try the Fix-it quiz.</div></div><div id="dCon"></div><div class="console" id="dCtl"></div><div class="score" id="dScore"></div><div id="dWin"></div>${sectionsHtml(sc)}`;
     $("dClose").onclick = closeDetail;
-    const start = () => { if (drawerRun) drawerRun.stop(); drawerRun = createRun({ con: $("dCon"), ctl: $("dCtl"), score: $("dScore"), win: $("dWin"), rerunBtn: $("bRerun") }, sc); };
+    const start = () => { if (drawerRun) drawerRun.stop(); drawerRun = createRun({ con: $("dCon"), ctl: $("dCtl"), score: $("dScore"), win: $("dWin") }, sc); };
     start(); $("bReset").onclick = start; $("bShow").onclick = () => drawerRun.giveUp();
     document.body.classList.add("open"); $("drawer").scrollTop = 0; return;
   } const fixCtl = sc.sim ? sc.sim.fix : {}; let fixOn = false;
@@ -239,10 +250,12 @@ const ST_ICON = { passed: "✓", failed: "✕", cancelled: "⊘", skipped: "↷"
 const fmtSec = (s) => (s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`);
 const stageName = (id) => STAGES.find((s) => s[0] === id)[1];
 
-// hosts: { con, ctl, score, win, rerunBtn? }  opts: { limit, onEnd, ctlInfoId }
+// hosts: { con, ctl, score, win }  opts: { limit, onEnd, title, reveal, extraButtons, fast }
+let runSeq = 0;
 function createRun(hosts, sc, opts = {}) {
   const p = sc.pipe, log = buildLog(sc), diag = options(sc, "diag"), fix = options(sc, "fix");
-  const R = { hints: 0, hintCost: 0, wrong: 0, diagOk: false, chosen: null, done: false, t0: Date.now(), timer: null };
+  const R = { hints: 0, hintCost: 0, wrong: 0, diagOk: false, fixOpen: false, running: false, chosen: null, done: false, t0: Date.now(), timer: null, stepper: null };
+  const uid = "r" + (++runSeq);
   const el = $("pipeTpl").content.firstElementChild.cloneNode(true), q = (c) => el.querySelector(c);
   hosts.con.innerHTML = ""; hosts.con.appendChild(el);
   const runNo = 4000 + (hash(sc.id) % 5000), wf = { gha: "ci.yml", jenkins: "Jenkinsfile", gitlab: ".gitlab-ci.yml" }[p.tool];
@@ -274,7 +287,7 @@ function createRun(hosts, sc, opts = {}) {
     else q(".clk").textContent = clk();
     if (hosts.score) renderScore();
   };
-  R.stop = () => clearInterval(R.timer);
+  R.stop = () => { clearInterval(R.timer); if (R.stepper) { clearInterval(R.stepper); R.stepper = null; R.running = false; } };
   const scoreNow = () => { const tp = opts.limit ? Math.max(0, Math.min(25, Math.round((elapsed() - 60) / 6))) : 0; return Math.max(10, 100 - R.hintCost - R.wrong * 5 - tp); };
   function renderScore(final) {
     hosts.score.innerHTML = [[final ?? scoreNow(), final !== undefined ? "final score" : "score if you fix it now"], [R.hints, "hints used"], [R.wrong, "wrong picks"], [fmtSec(elapsed()), R.done ? "time to green" : opts.limit ? "time so far (points drop after 1 min)" : "time so far"]].map(([n, l]) => `<div class="tile"><b>${n}</b><span>${l}</span></div>`).join("");
@@ -282,65 +295,95 @@ function createRun(hosts, sc, opts = {}) {
 
   R.timer = setInterval(tick, 500); tick();
 
-  // Choices panel, laid out like the fix switches: group headings and chips.
-  hosts.ctl.innerHTML = `<b>Diagnose and fix</b> <span class="info">Hover or tap a choice to read it in full.</span>
-    <div class="grp">1. Root cause</div><div class="chips dchips"></div>
-    <div class="grp">2. Fix</div><div class="chips fchips locked"></div>
-    <div class="info cinfo" style="margin-top:8px"></div><div class="toast"></div>
-    ${opts.inlineRerun ? '<button class="btn good rerun" disabled>Re-run pipeline</button> ' : ""}<button class="btn h1">Hint 1: where to look (-10)</button> <button class="btn h2">Hint 2: what is happening (-15)</button> <button class="btn h3">Hint 3: name the fix (-25)</button>
-    ${opts.extraButtons || ""}<div class="hint" hidden></div>`;
+  // Choices panel. Two groups, each with its own feedback line directly under its chips.
+  // Fix is locked until a root cause is picked (right or wrong), then stays open.
+  // Re-run lives in the same panel and is enabled only while a fix is selected and nothing is running.
+  hosts.ctl.innerHTML = `<div class="choices">
+    <b>Diagnose and fix</b> <span class="info">Pick the root cause, then the fix, then re-run.</span>
+    <div class="grp" id="${uid}-dh">1. Root cause</div>
+    <div class="chips dchips" role="group" aria-labelledby="${uid}-dh"></div>
+    <p class="fb dfb" aria-live="polite"></p>
+    <div class="grp" id="${uid}-fh">2. Fix <span class="lockmsg">Pick a root cause first</span></div>
+    <div class="chips fchips" role="group" aria-labelledby="${uid}-fh"></div>
+    <p class="fb ffb" aria-live="polite"></p>
+    <div class="actions">
+      <button class="btn good rerun" disabled>Re-run pipeline</button><span class="why rerunwhy">Pick a fix to enable re-run.</span>
+    </div>
+    <div class="actions hints">
+      <button class="btn h1">Hint 1: where to look (-10)</button> <button class="btn h2">Hint 2: what is happening (-15)</button> <button class="btn h3">Hint 3: name the fix (-25)</button>
+      ${opts.extraButtons || ""}
+    </div>
+    <div class="hint" hidden></div></div>`;
   const c = (s) => hosts.ctl.querySelector(s);
-  const rerunBtn = hosts.rerunBtn || c(".rerun");
-  const chips = (host, list, onPick) => list.forEach((o) => {
-    const b = document.createElement("button"); b.className = "chip opt"; b.textContent = o.text; b.title = o.text;
-    const info = () => { c(".cinfo").textContent = o.text; }; b.onmouseenter = info; b.onfocus = info;
-    b.onclick = () => { info(); onPick(o, b); }; host.appendChild(b);
+  const rerunBtn = c(".rerun");
+  const fb = (sel, text, kind) => { const e = c(sel); e.textContent = text; e.className = "fb " + sel.slice(1) + (kind ? " " + kind : ""); };
+  const setWhy = (t) => { c(".rerunwhy").textContent = t; };
+  const mk = (host, list, onPick) => list.map((o) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip opt"; b.textContent = o.text;
+    b.onclick = () => { if (!b.disabled) onPick(o, b); }; host.appendChild(b); return b;
   });
-  chips(c(".dchips"), diag, (o, b) => {
-    if (R.done || R.diagOk) return;
-    say("You picked the cause: " + o.text, "you");
-    if (!o.ok) { b.classList.add("wrong"); R.wrong++; c(".toast").textContent = "Not quite. " + o.why; return; }
-    b.classList.add("on"); R.diagOk = true; c(".fchips").classList.remove("locked"); c(".toast").textContent = "Good read. " + o.why + " Now pick the fix.";
+  const dBtns = mk(c(".dchips"), diag, (o, b) => {
+    if (R.done || R.diagOk || b.classList.contains("wrong")) return;
+    say("Root cause picked: " + o.text, "you");
+    if (o.ok) { b.classList.add("right"); R.diagOk = true; dBtns.forEach((x) => (x.disabled = true)); fb(".dfb", "Right. " + o.why, "ok"); }
+    else { b.classList.add("wrong"); b.disabled = true; R.wrong++; fb(".dfb", "Not this one. " + o.why + " Try another cause.", "bad"); }
+    unlockFix();
   });
-  chips(c(".fchips"), fix, (o, b) => {
-    if (R.done || !R.diagOk) return;
-    c(".fchips").querySelectorAll(".chip").forEach((x) => x.classList.remove("on")); b.classList.add("on");
-    R.chosen = o; R.chosenBtn = b; rerunBtn.disabled = false; c(".toast").textContent = "Fix selected. Press Re-run pipeline.";
+  const fBtns = mk(c(".fchips"), fix, (o, b) => {
+    if (R.done || R.running || !R.fixOpen || b.classList.contains("wrong")) return;
+    fBtns.forEach((x) => x.classList.remove("on")); b.classList.add("on");
+    R.chosen = o; R.chosenBtn = b; rerunBtn.disabled = false; setWhy("");
+    fb(".ffb", "Selected. Press Re-run pipeline to test it.", "note");
   });
-  if (rerunBtn) { rerunBtn.disabled = true; rerunBtn.onclick = () => rerun(); }
+  function unlockFix() {
+    if (R.fixOpen) return; R.fixOpen = true;
+    fBtns.forEach((x) => (x.disabled = false)); const m = c(".lockmsg"); if (m) m.remove();
+  }
+  fBtns.forEach((x) => (x.disabled = true));
+  rerunBtn.onclick = () => rerun();
   const errs = [...el.querySelectorAll(".ll.err,.ll.warn")];
   const hint = (n) => {
     if (R.done || c(`.h${n}`).disabled) return; R.hints++; R.hintCost += [0, 10, 15, 25][n]; c(`.h${n}`).disabled = true;
     const h = c(".hint"); h.hidden = false; const first = (t) => t.split(". ")[0] + ".";
     if (n === 1) { errs[0].classList.add("hl"); errs[0].scrollIntoView({ block: "nearest" }); h.innerHTML = `Clue: this is a <b>${esc(sc.category.toLowerCase())}</b> problem. Where to look: line ${errs[0].dataset.n} of the log. ${esc(first(sc.detect))}`; }
     if (n === 2) { errs.forEach((e) => e.classList.add("hl")); h.innerHTML = `What is going on: ${esc(first(sc.why))} Key lines: ${errs.map((e) => e.dataset.n).slice(0, 6).join(", ")}.`; }
-    if (n === 3) h.innerHTML = `The fix is: <b>${esc(fix.find((o) => o.ok).text)}</b>. Pick the matching root cause first.`;
-    say(`Hint ${n} used.`, "warn");
+    if (n === 3) h.innerHTML = `The fix is: <b>${esc(fix.find((o) => o.ok).text)}</b>.`;
+    say(`Hint ${n} used.`, "warn"); if (hosts.score) renderScore();
   };
   for (const n of [1, 2, 3]) c(`.h${n}`).onclick = () => hint(n);
 
   function rerun() {
-    if (!R.chosen || R.done) return; rerunBtn.disabled = true;
+    if (!R.chosen || R.done || R.running) return;
+    R.running = true; rerunBtn.disabled = true; setWhy("Running..."); fBtns.forEach((x) => (x.disabled = true));
     const ok = R.chosen.ok, target = runPipeline(sc, ok), shown = target.map((s) => ({ ...s, status: "queued" }));
     say("Re-run started with fix: " + R.chosen.text, "you"); status("RUNNING", "mitigating");
     let i = 0; draw(shown);
-    const stepper = setInterval(() => {
+    R.stepper = setInterval(() => {
       if (i > 0) shown[i - 1] = target[i - 1];
       if (i < shown.length && (i === 0 || target[i - 1].status === "passed")) { shown[i] = { ...target[i], status: "running" }; draw(shown); i++; return; }
-      clearInterval(stepper); for (let k = 0; k < shown.length; k++) shown[k] = target[k]; draw(shown);
-      if (ok) { R.chosenBtn.classList.add("right"); say("All stages passed.", "ok"); c(".toast").textContent = "Fixed. " + R.chosen.why; finish(true); }
-      else { R.chosenBtn.classList.add("wrong"); R.chosenBtn.classList.remove("on"); R.wrong++; status("FAILED AGAIN", "incident"); say(`${stageName(p.stage)} failed again.`, "bad"); c(".toast").textContent = "Still red. " + R.chosen.why; R.chosen = null; }
-    }, opts.fast ? 0 : 200);
+      clearInterval(R.stepper); R.stepper = null; R.running = false;
+      for (let k = 0; k < shown.length; k++) shown[k] = target[k]; draw(shown);
+      const b = R.chosenBtn; b.classList.remove("on");
+      if (ok) { b.classList.add("right"); say("All stages passed.", "ok"); fb(".ffb", "Fixed. " + R.chosen.why, "ok"); finish(true); }
+      else {
+        b.classList.add("wrong"); R.wrong++; status("FAILED AGAIN", "incident"); say(`${stageName(p.stage)} failed again.`, "bad");
+        fb(".ffb", "Still red. " + R.chosen.why + " Pick another fix.", "bad");
+        fBtns.forEach((x) => (x.disabled = x.classList.contains("wrong"))); R.chosen = null; setWhy("Pick another fix to enable re-run.");
+      }
+    }, opts.fast || window.__dlFast ? 0 : 200);
   }
   function finish(green, why) {
     R.done = true; R.stop(); const t = elapsed(), final = green ? scoreNow() : 0;
+    [...dBtns, ...fBtns].forEach((x) => (x.disabled = true)); rerunBtn.disabled = true; setWhy(green ? "Done. The pipeline is green." : "Run ended.");
+    for (const n of [1, 2, 3]) c(`.h${n}`).disabled = true;
+    if (!green) { dBtns[diag.findIndex((o) => o.ok)].classList.add("right"); fBtns[fix.findIndex((o) => o.ok)].classList.add("right"); }
     status(green ? "GREEN" : "FAILED", green ? "resolved" : "incident"); q(".clk").textContent = clk(); q(".clklbl").textContent = "time to green";
     if (!green) say(why || "Stopped.", "bad");
     if (hosts.score) renderScore(final);
     if (hosts.win) hosts.win.innerHTML = (green ? `<div class="win"><h2>${WIN[Math.floor(Math.random() * WIN.length)]}</h2><p><b>${esc(sc.title)}</b>. Green in <b>${fmtSec(t)}</b>, ${R.hints} hints, ${R.wrong} wrong picks. You scored <b>${final}</b>.</p></div>` : `<div class="pager"><h2>${esc(why || "Still red.")}</h2><p>The root cause: <b>${esc(diag.find((o) => o.ok).text)}</b>. The fix: <b>${esc(fix.find((o) => o.ok).text)}</b>.</p></div>`) + (opts.reveal ? `<div class="console">${factsHtml(sc)}${sectionsHtml(sc)}</div>` : "");
     if (opts.onEnd) opts.onEnd(green, final, t);
   }
-  R.giveUp = () => { if (!R.done) finish(false, "You gave up. It happens to the best of us."); };
+  R.giveUp = () => { if (!R.done) { if (R.stepper) { clearInterval(R.stepper); R.stepper = null; R.running = false; } finish(false, "You gave up. Here is the answer."); } };
   return R;
 }
 const WIN = ["Green. All stages passed.", "Fixed. The pipeline is green again.", "Green on the re-run.", "That was it. Every stage passed."];
@@ -356,7 +399,7 @@ function newQuiz() {
   $("qPager").innerHTML = `<b>${PAGER[Math.floor(Math.random() * PAGER.length)]}</b><p style="margin:.5em 0 0">${esc(quizSc.symptom)}</p>`;
   $("qRun").innerHTML = '<div id="qCon"></div><div class="score" id="qScore"></div><div class="console" id="qCtl"></div><div id="qWin"></div>';
   quizRun = createRun({ con: $("qCon"), ctl: $("qCtl"), score: $("qScore"), win: $("qWin") }, quizSc, {
-    title: "Live pipeline run", limit: 180, inlineRerun: true, reveal: true,
+    title: "Live pipeline run", limit: 180, reveal: true,
     extraButtons: '<button class="btn bad" id="qGive">Give up</button> <button class="btn" id="qNext">Next red pipeline</button>',
     onEnd: (green, pts) => { ST.played = (ST.played || 0) + 1; if (green) { ST.solved = (ST.solved || 0) + 1; ST.streak = (ST.streak || 0) + 1; ST.best = Math.max(ST.best || 0, ST.streak); ST.points = (ST.points || 0) + pts; } else ST.streak = 0; saveST(); renderStats(); },
   });

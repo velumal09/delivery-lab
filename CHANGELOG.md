@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.1.1
+
+Bug fixes in the Pipeline console, from testing the live site.
+
+- The Fix choices stayed locked after a wrong root cause, with no explanation. Fix now opens as soon as any root cause is picked, and says "Pick a root cause first" until then.
+- Choices were hard to read. The locked group was dimmed to 45 percent opacity, and an invalid CSS font shorthand made every chip, pill and button fall back to a small default font. Both are fixed. Chip text is now 7.8:1 or better in every state.
+- Feedback for a root cause showed under the Fix group. Each group now has its own feedback line directly under its chips.
+- Re-run sits in the choices panel, is enabled only while a fix is selected, and says why when it is disabled.
+- A double click on Re-run, or picking a fix while a re-run was in progress, could start a second run. Both are blocked now.
+- Hovering a selected chip made its text unreadable. Fixed.
+- Closing the drawer or giving up now also stops a re-run that is still animating.
+- Tab now stays inside the open drawer.
+- Log line numbers and timestamps, skipped and queued stages, and disabled buttons were too faint. They now pass WCAG AA.
+- New `npm run test:ui` browser smoke test that plays every pipeline entry end to end.
+
 ## v0.1 (unreleased)
 
 First version. Not published yet.
