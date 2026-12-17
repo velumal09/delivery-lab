@@ -35,7 +35,7 @@ export const BATCH7 = [
       |npm ERR!   react-select-plus@"^6.1.0" from the root project
       |? npm ERR! Fix the upstream dependency conflict, or retry with --force or --legacy-peer-deps
       |. npm ERR! A complete log of this run can be found in /home/runner/.npm/_logs/2026-01-14T09_12_41_088Z-debug-0.log`,
-      diag: ["react-select-plus 6.1.0 needs react 18 as a peer but the app pins react 17 :: The Could not resolve block names both the peer and the version found.",
+      diag: ["react-select-plus 6.1.0 needs react 18 as a peer but the app pins react 17 :: The \"Could not resolve dependency\" block in the log names both the peer and the version npm found.",
         "The npm registry is down :: A registry outage gives network errors like ETIMEDOUT or 503, not a resolution error.",
         "The lockfile is corrupted :: A corrupted lockfile fails to parse. This log shows npm resolving versions and finding a real conflict.",
         "Node is too old for npm ci :: The resolver ran and gave a specific peer conflict, so the runtime is not the problem."],
