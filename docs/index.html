@@ -63,11 +63,11 @@
   <section id="play" hidden>
     <div class="hero"><h1>Sandbox</h1><p>Break the delivery system on purpose and see what it does to the four DORA numbers. Then switch on the gates that stop it, and notice what each gate costs.</p></div>
     <div class="how"><b>1.</b> Pick a fault. <b>2.</b> Read its card and watch the dashboard go red. <b>3.</b> Turn on a gate listed under <b>Fixes this</b> and watch it recover. <b>Reset</b> clears faults, gates and sliders.</div>
+    <div class="sbx-bar"><span class="info">Start over at any time.</span><button class="btn reset" id="resetPlay" title="Clear all faults, gates and sliders">Reset everything</button></div>
     <div class="console"><b>1. Break something</b> <span class="info">Faults stack. Each one gets a card below.</span><div id="faults" style="margin:4px 0 8px"></div>
       <div class="chips"><label class="info">Change rate x<b id="spikeV">1</b> <input type="range" id="spikeR" min="1" max="5" value="1"></label>
       <label class="info">Team size x<b id="teamV">1</b> <input type="range" id="teamR" min="1" max="5" value="1"></label>
-      <label class="info">Prod traffic x<b id="trafV">1</b> <input type="range" id="trafR" min="1" max="5" value="1"></label>
-      <button class="btn" id="resetPlay">Reset everything</button></div></div>
+      <label class="info">Prod traffic x<b id="trafV">1</b> <input type="range" id="trafR" min="1" max="5" value="1"></label></div></div>
     <div class="console"><b>Active faults</b><div id="activeFaults"></div></div>
     <div id="pConsole"></div>
     <div class="console"><b>2. All gates</b> <span class="info">Outlined gates fix a fault that is still active. Hover or tap to read what each does and costs.</span><div id="toggles"></div><div class="info" id="ctlInfo2" style="margin-top:8px"></div></div>

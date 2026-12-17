@@ -180,3 +180,8 @@ ul.terms li{margin:4px 0}
 .chip.fgate small{font-weight:400;font-size:.75rem;color:var(--mut)}.chip.fgate.on small{color:#06101e}
 .chip.fixes{border-color:var(--ac);border-width:2px}
 .rules{color:#cdd5e6;font-size:.9rem;max-width:860px;margin:10px 0}
+
+.sbx-bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:12px 0 10px}
+.btn.reset{border:1px solid var(--warn);color:var(--warn);background:rgba(251,191,36,.08);font-weight:700;padding:8px 16px}
+.btn.reset:hover,.btn.reset:focus-visible{background:var(--warn);color:#0b0f14}
+@media (max-width:600px){.sbx-bar{justify-content:space-between}}
