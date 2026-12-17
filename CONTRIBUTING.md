@@ -41,3 +41,7 @@ Open the page locally (`python3 -m http.server -d docs 8000`) and check the scen
 ## Ideas
 
 Open a "Scenario idea" issue if you have a failure you want covered but no time to write it.
+
+## Writing style
+
+Write the way you would explain it to a colleague at the next desk. Short sentences are fine. Specific beats general: quote the real error string, name the file, show the command. A test rejects semicolons, em dashes, emoji and a short list of words that make text sound generated. The list is `WORDS` in `scripts/audit-tells.mjs`. Logs are exempt because they quote tools.

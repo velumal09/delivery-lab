@@ -29,7 +29,6 @@ test("catalog is well formed", () => {
   assert.ok(core / SCENARIOS.length >= 0.6, `hands-on core is only ${core} of ${SCENARIOS.length}`);
   for (const id of REMOVED) assert.ok(!ids.has(id), `${id} should have been removed`);
   for (const c of CATEGORIES) assert.ok(SCENARIOS.some((s) => s.category === c), `empty category ${c}`);
-  for (const c of CATEGORIES) assert.ok(ICON[c], `no icon for ${c}`);
 });
 
 test("prose has no semicolons and no employer names", () => {
@@ -122,3 +121,31 @@ for (const sc of SCENARIOS.filter((s) => s.pipe)) {
     assert.deepEqual(runPipeline(sc, false), broken, `${sc.id}: deterministic`);
   });
 }
+
+// Phrases that make text read as machine-written. Literal tool output in logs is exempt.
+const TELLS = /(?<![\w-])(delve|leverage|robust|seamless|comprehensive|streamline|empower|unlock|elevate|crucial|pivotal|landscape|journey|game-changer|in today's|it's important to note|whether you're|dive into|the whole nine yards|not just|cutting-edge|supercharge)/i;
+test("prose has no AI-tell phrases, em dashes or emoji", () => {
+  for (const s of SCENARIOS) {
+    const texts = [s.title, ...FIELDS.map((f) => s[f]), ...LEVEL_TEXT.map((f) => s[f]), ...(s.steps || []), ...(s.terms || []).flat()];
+    if (s.sim) texts.push(s.sim.breakLabel, s.sim.fixLabel);
+    if (s.pipe) for (const o of [...s.pipe.diag, ...s.pipe.fix]) texts.push(...o);
+    for (const t of texts) {
+      const m = String(t).match(TELLS);
+      assert.ok(!m, `${s.id}: "${m && m[0]}" in "${String(t).slice(0, 70)}"`);
+      assert.ok(!/[—–]/.test(t), `${s.id}: dash in "${String(t).slice(0, 70)}"`);
+      assert.ok(!/\p{Extended_Pictographic}/u.test(t), `${s.id}: emoji in "${String(t).slice(0, 70)}"`);
+    }
+  }
+  for (const [k, v] of Object.entries(CTL)) for (const t of v) assert.ok(!TELLS.test(t) && !/[—–]/.test(t), `label ${k}`);
+});
+
+test("site copy has no AI-tell phrases, em dashes or emoji", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const f of ["docs/index.html", "README.md", "CONTRIBUTING.md", "CHANGELOG.md"]) {
+    const text = readFileSync(new URL("../" + f, import.meta.url), "utf8").replace(/```[\s\S]*?```/g, "");
+    const m = text.match(TELLS);
+    assert.ok(!m, `${f}: "${m && m[0]}"`);
+    assert.ok(!/[—–]/.test(text), `${f}: em or en dash`);
+    assert.ok(!/\p{Extended_Pictographic}/u.test(text.replace(/&#\d+;/g, "")), `${f}: emoji`);
+  }
+});

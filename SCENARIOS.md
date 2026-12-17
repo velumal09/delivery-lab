@@ -4,7 +4,7 @@ Generated from `docs/scenarios.js` and the `docs/batch*.js` files. Run `npm run 
 
 192 scenarios in 14 topics. **103 open in the Pipeline console** of the [live lab](https://velumal09.github.io/delivery-lab/): a failing CI run you read, diagnose and fix. **55 run in the Delivery metrics console** with live DORA numbers. The rest are explained as deep-dive write-ups. **5 are public incidents** with links to their sources.
 
-Every scenario answers the same questions: what you see, the trigger, the underlying root cause, why it happens, how to confirm it, the fix now, the fix for good, the trade-offs, the lesson learned and a short interview answer. Pipeline console entries also show the failing log, the diagnosis options and the fix options. Try them in the lab before reading the answers here.
+Every scenario answers the same questions: what you see, the trigger, the underlying root cause, why it happens, how to confirm it, the fix now, the fix for good, the trade-offs, the lesson learned and a short interview answer. Pipeline console entries also show the failing log, the diagnosis options and the fix options. Try them in the lab before reading the answers here. The answers are folded under each log.
 
 Scenarios marked *public incident* are based on the published post-mortems or reputable sources linked in each entry. They are summarised in my own words and stick to what the sources state.
 
@@ -244,17 +244,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ react-select-plus 6.1.0 needs react 18 as a peer but the app pins react 17. The Could not resolve block names both the peer and the version found.
-- ❌ The npm registry is down. A registry outage gives network errors like ETIMEDOUT or 503, not a resolution error.
-- ❌ The lockfile is corrupted. A corrupted lockfile fails to parse. This log shows npm resolving versions and finding a real conflict.
-- ❌ Node is too old for npm ci. The resolver ran and gave a specific peer conflict, so the runtime is not the problem.
+- **Right:** react-select-plus 6.1.0 needs react 18 as a peer but the app pins react 17. The Could not resolve block names both the peer and the version found.
+- Wrong: The npm registry is down. A registry outage gives network errors like ETIMEDOUT or 503, not a resolution error.
+- Wrong: The lockfile is corrupted. A corrupted lockfile fails to parse. This log shows npm resolving versions and finding a real conflict.
+- Wrong: Node is too old for npm ci. The resolver ran and gave a specific peer conflict, so the runtime is not the problem.
 
 **Fix.**
 
-- ✅ Pin react-select-plus to the last 5.x release that supports react 17, or upgrade react and the plugin together. Aligning the versions removes the conflict and keeps the tree honest.
-- ❌ Add --force to npm ci. Force installs a tree npm knows is wrong. The plugin may then crash at runtime.
-- ❌ Delete package-lock.json and run npm install. The conflict is in the declared ranges, so a fresh lock hits the same error and loses your pins.
-- ❌ Clear the npm cache in CI. The cache only stores downloaded tarballs. It has nothing to do with peer ranges.
+- **Right:** Pin react-select-plus to the last 5.x release that supports react 17, or upgrade react and the plugin together. Aligning the versions removes the conflict and keeps the tree honest.
+- Wrong: Add --force to npm ci. Force installs a tree npm knows is wrong. The plugin may then crash at runtime.
+- Wrong: Delete package-lock.json and run npm install. The conflict is in the declared ranges, so a fresh lock hits the same error and loses your pins.
+- Wrong: Clear the npm cache in CI. The cache only stores downloaded tarballs. It has nothing to do with peer ranges.
 
 </details>
 
@@ -288,7 +288,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Forcing the install gets you green today and a runtime crash later if the versions really are incompatible.
 
-> **Say it in an interview.** ERESOLVE is npm telling me the tree is inconsistent. I read who wants which peer, then align versions instead of forcing past it.
+> **Say it in an interview.** I read the ERESOLVE block before touching anything. It names both sides of the conflict, usually a plugin that wants the next major of its host. Then I line the versions up. I do not reach for --legacy-peer-deps unless I can say why it is safe.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20npm-eresolve).
 
 <a id="lockfile-out-of-sync"></a>
 ### npm ci fails: package.json and the lockfile disagree
@@ -320,17 +322,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The pull request changed package.json but did not include the updated package-lock.json. The log says Missing zod from lock file, which only happens when the lock lags the manifest.
-- ❌ zod was unpublished from npm. An unpublished package gives a 404 or E404, not a sync error.
-- ❌ npm ci is the wrong command and CI should use npm install. npm ci is correct for CI. It caught a real problem.
-- ❌ The runner has an old npm without zod support. npm does not need support for individual packages. It is a lockfile check.
+- **Right:** The pull request changed package.json but did not include the updated package-lock.json. The log says Missing zod from lock file, which only happens when the lock lags the manifest.
+- Wrong: zod was unpublished from npm. An unpublished package gives a 404 or E404, not a sync error.
+- Wrong: npm ci is the wrong command and CI should use npm install. npm ci is correct for CI. It caught a real problem.
+- Wrong: The runner has an old npm without zod support. npm does not need support for individual packages. It is a lockfile check.
 
 **Fix.**
 
-- ✅ Run npm install locally and commit the updated package-lock.json. The lockfile then lists zod and npm ci passes with exact versions.
-- ❌ Change the CI step to npm install. That hides the problem and lets CI resolve new versions on every run.
-- ❌ Add zod to devDependencies as well. It is still missing from the lockfile, so npm ci fails the same way.
-- ❌ Delete the lockfile from the repository. Without a lockfile npm ci refuses to run at all and builds lose reproducibility.
+- **Right:** Run npm install locally and commit the updated package-lock.json. The lockfile then lists zod and npm ci passes with exact versions.
+- Wrong: Change the CI step to npm install. That hides the problem and lets CI resolve new versions on every run.
+- Wrong: Add zod to devDependencies as well. It is still missing from the lockfile, so npm ci fails the same way.
+- Wrong: Delete the lockfile from the repository. Without a lockfile npm ci refuses to run at all and builds lose reproducibility.
 
 </details>
 
@@ -364,7 +366,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Switching CI to npm install makes the error vanish and silently resolves new versions, which is how builds drift.
 
-> **Say it in an interview.** npm ci failing on sync is the safety net working. The fix is to commit the lockfile, not to loosen CI.
+> **Say it in an interview.** Commit the lockfile. npm ci is doing its job.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20lockfile-out-of-sync).
 
 <a id="pip-resolver-conflict"></a>
 ### pip ResolutionImpossible: two libraries pin different versions
@@ -403,17 +407,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ legacy-cloud-sdk needs urllib3 below 2 while httpx-retry needs urllib3 2 or higher. The conflict lines show both constraints on urllib3.
-- ❌ PyPI is unreachable from the runner. Packages downloaded fine. The failure is in resolution, after the downloads.
-- ❌ The Python version on the runner is too new. A Python version problem names Requires-Python, which does not appear here.
-- ❌ requirements.txt has a syntax error. pip parsed the file and read lines 4 and 9 successfully.
+- **Right:** legacy-cloud-sdk needs urllib3 below 2 while httpx-retry needs urllib3 2 or higher. The conflict lines show both constraints on urllib3.
+- Wrong: PyPI is unreachable from the runner. Packages downloaded fine. The failure is in resolution, after the downloads.
+- Wrong: The Python version on the runner is too new. A Python version problem names Requires-Python, which does not appear here.
+- Wrong: requirements.txt has a syntax error. pip parsed the file and read lines 4 and 9 successfully.
 
 **Fix.**
 
-- ✅ Choose a legacy-cloud-sdk release that allows urllib3 2, or replace it, and lock the resolved tree. Once the ranges overlap, pip finds a single urllib3 version.
-- ❌ Install with --no-deps. pip then skips the check and one of the libraries breaks at runtime with the wrong urllib3.
-- ❌ Pin urllib3==1.26.18 at the top of the file. httpx-retry still requires 2.0 or newer, so the conflict remains.
-- ❌ Upgrade pip on the runner. The new resolver is what correctly found the conflict. A newer pip reports the same thing.
+- **Right:** Choose a legacy-cloud-sdk release that allows urllib3 2, or replace it, and lock the resolved tree. Once the ranges overlap, pip finds a single urllib3 version.
+- Wrong: Install with --no-deps. pip then skips the check and one of the libraries breaks at runtime with the wrong urllib3.
+- Wrong: Pin urllib3==1.26.18 at the top of the file. httpx-retry still requires 2.0 or newer, so the conflict remains.
+- Wrong: Upgrade pip on the runner. The new resolver is what correctly found the conflict. A newer pip reports the same thing.
 
 </details>
 
@@ -448,6 +452,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Installing with no-deps skips the check and moves the conflict to runtime.
 
 > **Say it in an interview.** ResolutionImpossible means the declared ranges cannot all be true. I read the two constraints and find versions that agree, then lock the full tree.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20pip-resolver-conflict).
 
 <a id="maven-version-conflict"></a>
 ### Maven: NoSuchMethodError from a dependency version conflict
@@ -484,17 +490,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ Maven chose jackson-databind 2.9 from report-lib instead of 2.17, so a newer method is missing at runtime. The log shows 2.17.1 omitted for conflict and NoSuchMethodError in Jackson.
-- ❌ The test has a logic bug in date mapping. A logic bug gives an assertion failure, not a missing method.
-- ❌ The JDK on the agent is too old. A JDK mismatch gives UnsupportedClassVersionError, not a missing Jackson method.
-- ❌ The Maven local repository is corrupted. Corruption shows as invalid jar or checksum errors. Here a valid older jar was chosen on purpose.
+- **Right:** Maven chose jackson-databind 2.9 from report-lib instead of 2.17, so a newer method is missing at runtime. The log shows 2.17.1 omitted for conflict and NoSuchMethodError in Jackson.
+- Wrong: The test has a logic bug in date mapping. A logic bug gives an assertion failure, not a missing method.
+- Wrong: The JDK on the agent is too old. A JDK mismatch gives UnsupportedClassVersionError, not a missing Jackson method.
+- Wrong: The Maven local repository is corrupted. Corruption shows as invalid jar or checksum errors. Here a valid older jar was chosen on purpose.
 
 **Fix.**
 
-- ✅ Import the Jackson BOM in dependencyManagement and add the Enforcer convergence rule. Every module then gets 2.17 and future conflicts fail clearly.
-- ❌ Mark the failing tests as ignored. Production code would hit the same NoSuchMethodError at runtime.
-- ❌ Run mvn clean before verify. Clean does not change which version mediation picks.
-- ❌ Downgrade the app's Jackson code to the 2.9 API. That moves the app backwards and still leaves two versions fighting.
+- **Right:** Import the Jackson BOM in dependencyManagement and add the Enforcer convergence rule. Every module then gets 2.17 and future conflicts fail clearly.
+- Wrong: Mark the failing tests as ignored. Production code would hit the same NoSuchMethodError at runtime.
+- Wrong: Run mvn clean before verify. Clean does not change which version mediation picks.
+- Wrong: Downgrade the app's Jackson code to the 2.9 API. That moves the app backwards and still leaves two versions fighting.
 
 </details>
 
@@ -530,6 +536,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** NoSuchMethodError at test time after a dependency change means version mediation picked an older jar. I check dependency:tree and manage the version with a BOM.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20maven-version-conflict).
+
 <a id="private-registry-401"></a>
 ### Private package registry returns 401 in CI
 
@@ -558,17 +566,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The NPM_INTERNAL_TOKEN variable is empty in CI, so the private registry rejects the request. The warning says the token is empty and only the private scope gets 401.
-- ❌ The private registry is down. A down registry gives timeouts or 5xx. It answered 401 in 41 ms.
-- ❌ The ui-kit package was deleted. A deleted package gives 404, not an authentication challenge.
-- ❌ Public npm is rate limiting the runner. Public packages returned 200 in the same run.
+- **Right:** The NPM_INTERNAL_TOKEN variable is empty in CI, so the private registry rejects the request. The warning says the token is empty and only the private scope gets 401.
+- Wrong: The private registry is down. A down registry gives timeouts or 5xx. It answered 401 in 41 ms.
+- Wrong: The ui-kit package was deleted. A deleted package gives 404, not an authentication challenge.
+- Wrong: Public npm is rate limiting the runner. Public packages returned 200 in the same run.
 
 **Fix.**
 
-- ✅ Set NPM_INTERNAL_TOKEN from a CI secret in the install step env. The .npmrc then sends a valid token and the private scope downloads.
-- ❌ Commit a personal token into .npmrc. It works and leaks a credential to everyone who can read the repository.
-- ❌ Point the @acme scope at the public registry. The private packages do not exist there, or worse, someone else's package with that name does.
-- ❌ Add a retry loop around npm ci. A missing credential fails every time, so retries only waste minutes.
+- **Right:** Set NPM_INTERNAL_TOKEN from a CI secret in the install step env. The .npmrc then sends a valid token and the private scope downloads.
+- Wrong: Commit a personal token into .npmrc. It works and leaks a credential to everyone who can read the repository.
+- Wrong: Point the @acme scope at the public registry. The private packages do not exist there, or worse, someone else's package with that name does.
+- Wrong: Add a retry loop around npm ci. A missing credential fails every time, so retries only waste minutes.
 
 </details>
 
@@ -604,6 +612,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A 401 for one scope with public packages working means auth, not network. I check which variable the npmrc expects and that CI provides it.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20private-registry-401).
+
 <a id="dns-fetch-deps"></a>
 ### Dependency download fails with a DNS error on self-hosted runners
 
@@ -633,17 +643,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The runner's DNS resolver is timing out when looking up the registry host. getaddrinfo EAI_AGAIN is a temporary name resolution failure on the runner side.
-- ❌ webpack was removed from npm. A removed package gives 404. Here the host name never resolved.
-- ❌ The lockfile points to a wrong version of webpack. The request never reached the registry, so the version does not matter yet.
-- ❌ The npm cache is full. A full disk gives ENOSPC, not a DNS error.
+- **Right:** The runner's DNS resolver is timing out when looking up the registry host. getaddrinfo EAI_AGAIN is a temporary name resolution failure on the runner side.
+- Wrong: webpack was removed from npm. A removed package gives 404. Here the host name never resolved.
+- Wrong: The lockfile points to a wrong version of webpack. The request never reached the registry, so the version does not matter yet.
+- Wrong: The npm cache is full. A full disk gives ENOSPC, not a DNS error.
 
 **Fix.**
 
-- ✅ Fix the runner resolver path or use a caching resolver and an internal mirror. Reliable resolution makes installs stop failing at random.
-- ❌ Increase npm fetch retries to 10. Retries hide the symptom and add minutes while the resolver is still sick.
-- ❌ Switch the registry URL to http. DNS happens before the protocol choice, and http removes transport security.
-- ❌ Run npm install instead of npm ci. Both commands need DNS to download packages.
+- **Right:** Fix the runner resolver path or use a caching resolver and an internal mirror. Reliable resolution makes installs stop failing at random.
+- Wrong: Increase npm fetch retries to 10. Retries hide the symptom and add minutes while the resolver is still sick.
+- Wrong: Switch the registry URL to http. DNS happens before the protocol choice, and http removes transport security.
+- Wrong: Run npm install instead of npm ci. Both commands need DNS to download packages.
 
 </details>
 
@@ -679,6 +689,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** EAI_AGAIN is a temporary DNS failure. When it hits one runner pool and not another, I check that pool's resolver path, and long term I put a mirror in front of public registries.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20dns-fetch-deps).
+
 <a id="bad-merge-compile-error"></a>
 ### Compile error on main right after a clean merge
 
@@ -710,17 +722,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ A merged pull request calls getUser, which another pull request renamed, and the combination was never built. The error is a missing name in code from a fresh merge commit.
-- ❌ TypeScript was upgraded and is stricter. A stricter compiler gives new kinds of errors, not a missing function name.
-- ❌ The build cache is stale. tsc reported a real missing symbol in source, not a cache artifact.
-- ❌ A dependency removed getUser. getUser is a local function in the app, renamed in a recent pull request.
+- **Right:** A merged pull request calls getUser, which another pull request renamed, and the combination was never built. The error is a missing name in code from a fresh merge commit.
+- Wrong: TypeScript was upgraded and is stricter. A stricter compiler gives new kinds of errors, not a missing function name.
+- Wrong: The build cache is stale. tsc reported a real missing symbol in source, not a cache artifact.
+- Wrong: A dependency removed getUser. getUser is a local function in the app, renamed in a recent pull request.
 
 **Fix.**
 
-- ✅ Update the new call to fetchUser and enable a merge queue for main. The build passes now and future merges are tested together.
-- ❌ Rerun the workflow. The code is wrong, so a rerun fails the same way.
-- ❌ Add a ts-ignore comment on the line. The call would fail at runtime because the function does not exist.
-- ❌ Revert both pull requests. Reverting one is enough and the merge queue prevents the repeat.
+- **Right:** Update the new call to fetchUser and enable a merge queue for main. The build passes now and future merges are tested together.
+- Wrong: Rerun the workflow. The code is wrong, so a rerun fails the same way.
+- Wrong: Add a ts-ignore comment on the line. The call would fail at runtime because the function does not exist.
+- Wrong: Revert both pull requests. Reverting one is enough and the merge queue prevents the repeat.
 
 </details>
 
@@ -756,6 +768,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Two green pull requests can produce a red main because each was tested against a stale base. A merge queue builds the real result before it lands.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20bad-merge-compile-error).
+
 <a id="wrong-runtime-version"></a>
 ### The runner has a different Node version than the project needs
 
@@ -786,17 +800,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The runner uses Node 18 but the project requires Node 22. The engine warning and Object.groupBy, which arrived in newer Node, point straight at it.
-- ❌ The routes data file is malformed. The error is that groupBy does not exist, not bad data.
-- ❌ Vite has a bug. The failure is in the prebuild script before Vite runs.
-- ❌ A dependency was not installed. Object.groupBy is a built-in, not a package.
+- **Right:** The runner uses Node 18 but the project requires Node 22. The engine warning and Object.groupBy, which arrived in newer Node, point straight at it.
+- Wrong: The routes data file is malformed. The error is that groupBy does not exist, not bad data.
+- Wrong: Vite has a bug. The failure is in the prebuild script before Vite runs.
+- Wrong: A dependency was not installed. Object.groupBy is a built-in, not a package.
 
 **Fix.**
 
-- ✅ Add actions/setup-node with node-version-file: .nvmrc. CI then runs the same Node major as developers.
-- ❌ Polyfill Object.groupBy in the script. It may pass today but the next newer API breaks again because the runtime is still wrong.
-- ❌ Remove the engines field so the warning goes away. The warning was right. Removing it only hides the cause.
-- ❌ Use a bigger runner. Runner size does not change the Node version.
+- **Right:** Add actions/setup-node with node-version-file: .nvmrc. CI then runs the same Node major as developers.
+- Wrong: Polyfill Object.groupBy in the script. It may pass today but the next newer API breaks again because the runtime is still wrong.
+- Wrong: Remove the engines field so the warning goes away. The warning was right. Removing it only hides the cause.
+- Wrong: Use a bigger runner. Runner size does not change the Node version.
 
 </details>
 
@@ -832,6 +846,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Runtime version is a build input. I pin it in one file that both laptops and CI read.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20wrong-runtime-version).
+
 <a id="missing-build-env-var"></a>
 ### Build fails because an environment variable is missing in CI
 
@@ -861,17 +877,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ VITE_API_BASE_URL is not set in the CI job environment. The error names the variable and the job variable list does not include it.
-- ❌ src/config.ts has a syntax error. Vite transformed the file and threw a deliberate config error, not a parse error.
-- ❌ The staging API is down. The build never calls the API. It only needs its address.
-- ❌ Vite needs an upgrade. The message comes from the app's own config check.
+- **Right:** VITE_API_BASE_URL is not set in the CI job environment. The error names the variable and the job variable list does not include it.
+- Wrong: src/config.ts has a syntax error. Vite transformed the file and threw a deliberate config error, not a parse error.
+- Wrong: The staging API is down. The build never calls the API. It only needs its address.
+- Wrong: Vite needs an upgrade. The message comes from the app's own config check.
 
 **Fix.**
 
-- ✅ Define VITE_API_BASE_URL as a CI variable for the staging environment and pass it to the build. The config check passes with a real value.
-- ❌ Hardcode the staging URL in src/config.ts. Prod builds would then call staging.
-- ❌ Commit the developer .env file. It may contain personal secrets and still holds laptop values.
-- ❌ Remove the config check. The app would build and then fail in the browser with an undefined URL.
+- **Right:** Define VITE_API_BASE_URL as a CI variable for the staging environment and pass it to the build. The config check passes with a real value.
+- Wrong: Hardcode the staging URL in src/config.ts. Prod builds would then call staging.
+- Wrong: Commit the developer .env file. It may contain personal secrets and still holds laptop values.
+- Wrong: Remove the config check. The app would build and then fail in the browser with an undefined URL.
 
 </details>
 
@@ -907,6 +923,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Missing config in CI is a parity problem. I validate required variables up front and prefer runtime config so the same artifact runs everywhere.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20missing-build-env-var).
+
 <a id="build-oom-137"></a>
 ### Build killed with exit code 137 (out of memory)
 
@@ -936,17 +954,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The build ran out of memory and the kernel killed it with SIGKILL. Exit code 137, the word Killed and the GC pressure lines all point at memory.
-- ❌ A test failed. Tests are not running. This is the build step.
-- ❌ The runner lost its network. Network loss gives connection errors, not Killed.
-- ❌ The job timed out. A timeout is reported as cancelled by the platform with a timeout message.
+- **Right:** The build ran out of memory and the kernel killed it with SIGKILL. Exit code 137, the word Killed and the GC pressure lines all point at memory.
+- Wrong: A test failed. Tests are not running. This is the build step.
+- Wrong: The runner lost its network. Network loss gives connection errors, not Killed.
+- Wrong: The job timed out. A timeout is reported as cancelled by the platform with a timeout message.
 
 **Fix.**
 
-- ✅ Reduce build memory by dropping CI source maps and splitting type checking, or use a larger runner. Peak memory then fits under the limit.
-- ❌ Rerun until it passes. It may pass on a quieter host and fail again tomorrow as the app grows.
-- ❌ Set NODE_OPTIONS to a 16 GB heap. The heap cannot exceed the memory the runner actually has, so the kernel still kills it.
-- ❌ Clear the npm cache. The cache is on disk and does not affect build memory.
+- **Right:** Reduce build memory by dropping CI source maps and splitting type checking, or use a larger runner. Peak memory then fits under the limit.
+- Wrong: Rerun until it passes. It may pass on a quieter host and fail again tomorrow as the app grows.
+- Wrong: Set NODE_OPTIONS to a 16 GB heap. The heap cannot exceed the memory the runner actually has, so the kernel still kills it.
+- Wrong: Clear the npm cache. The cache is on disk and does not affect build memory.
 
 </details>
 
@@ -980,7 +998,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Bigger runners cost more per minute. Reducing parallel workers lowers memory but makes the build slower.
 
-> **Say it in an interview.** 137 is 128 plus 9, so SIGKILL, most often the OOM killer. I check memory, then either size the runner or cut what is using memory.
+> **Say it in an interview.** 137 is 128 plus 9, so the process got SIGKILL, and in CI that is almost always memory. I check peak memory, then decide between a bigger runner and a build that uses less.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20build-oom-137).
 
 <a id="runner-disk-full"></a>
 ### No space left on device on the build runner
@@ -1014,17 +1034,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The runner's Docker disk is full from months of layers and caches. df shows 100 percent on /var/lib/docker and the write failed with ENOSPC.
-- ❌ The build output is too big for the image. Images have no fixed size limit. The host disk is full.
-- ❌ npm ci installed the wrong packages. Install succeeded. The failure is a write during build.
-- ❌ The Dockerfile has a bad COPY. A bad COPY fails with file not found, not ENOSPC.
+- **Right:** The runner's Docker disk is full from months of layers and caches. df shows 100 percent on /var/lib/docker and the write failed with ENOSPC.
+- Wrong: The build output is too big for the image. Images have no fixed size limit. The host disk is full.
+- Wrong: npm ci installed the wrong packages. Install succeeded. The failure is a write during build.
+- Wrong: The Dockerfile has a bad COPY. A bad COPY fails with file not found, not ENOSPC.
 
 **Fix.**
 
-- ✅ Prune Docker data on the agent and move to ephemeral or scheduled-cleanup runners with disk alerts. The disk has room and stays that way.
-- ❌ Retry the stage. It may land on the same agent with the same full disk.
-- ❌ Add more RAM to the agent. Memory is not disk.
-- ❌ Delete the dist folder in the Dockerfile. The build needs to write it, and the host disk is still full.
+- **Right:** Prune Docker data on the agent and move to ephemeral or scheduled-cleanup runners with disk alerts. The disk has room and stays that way.
+- Wrong: Retry the stage. It may land on the same agent with the same full disk.
+- Wrong: Add more RAM to the agent. Memory is not disk.
+- Wrong: Delete the dist folder in the Dockerfile. The build needs to write it, and the host disk is still full.
 
 </details>
 
@@ -1060,6 +1080,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** ENOSPC on runners is housekeeping debt. I make runners ephemeral or prune on a schedule and alert on disk before it fills.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20runner-disk-full).
+
 <a id="build-timeout"></a>
 ### The build job hits its timeout and is cancelled
 
@@ -1087,17 +1109,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The Gradle cache missed so a cold build ran longer than the 60 minute job timeout. Cache not found plus a job cancelled at the time limit while still making progress.
-- ❌ Gradle is deadlocked. The progress bar kept moving until the end, so it was not stuck.
-- ❌ Kotlin has a compile error. A compile error fails the task with an error message.
-- ❌ The runner crashed. A crashed runner reports lost communication, not exceeded execution time.
+- **Right:** The Gradle cache missed so a cold build ran longer than the 60 minute job timeout. Cache not found plus a job cancelled at the time limit while still making progress.
+- Wrong: Gradle is deadlocked. The progress bar kept moving until the end, so it was not stuck.
+- Wrong: Kotlin has a compile error. A compile error fails the task with an error message.
+- Wrong: The runner crashed. A crashed runner reports lost communication, not exceeded execution time.
 
 **Fix.**
 
-- ✅ Fix the cache key so Gradle caches restore and track build duration. The warm build fits well inside the timeout.
-- ❌ Set timeout-minutes to 360. Builds pass slowly and real hangs now burn six hours.
-- ❌ Split nothing and rerun at night. The cold build is still over the limit.
-- ❌ Disable the Kotlin module. That removes part of the product from the build.
+- **Right:** Fix the cache key so Gradle caches restore and track build duration. The warm build fits well inside the timeout.
+- Wrong: Set timeout-minutes to 360. Builds pass slowly and real hangs now burn six hours.
+- Wrong: Split nothing and rerun at night. The cold build is still over the limit.
+- Wrong: Disable the Kotlin module. That removes part of the product from the build.
 
 </details>
 
@@ -1133,6 +1155,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A timeout tells me the build is too slow or hung. I look for what changed in duration, usually a missed cache, and fix that rather than only raising the limit.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20build-timeout).
+
 <a id="case-sensitive-path"></a>
 ### Import works on macOS and fails on Linux: file name case
 
@@ -1161,17 +1185,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The import uses lowercase button but the file is Button.tsx, and Linux paths are case-sensitive. git ls-files shows the capital B while the import is lowercase.
-- ❌ The file was not committed. git ls-files lists Button.tsx, so it is in the repository.
-- ❌ Rollup has a resolver bug. Rollup correctly refused a path that does not exist on Linux.
-- ❌ The components folder is in .gitignore. The file is tracked, so it is not ignored.
+- **Right:** The import uses lowercase button but the file is Button.tsx, and Linux paths are case-sensitive. git ls-files shows the capital B while the import is lowercase.
+- Wrong: The file was not committed. git ls-files lists Button.tsx, so it is in the repository.
+- Wrong: Rollup has a resolver bug. Rollup correctly refused a path that does not exist on Linux.
+- Wrong: The components folder is in .gitignore. The file is tracked, so it is not ignored.
 
 **Fix.**
 
-- ✅ Change the import to ./components/Button and add a case-checking lint rule. The path then exists on every file system.
-- ❌ Run CI on a macOS runner. That hides the bug and the Linux container in prod still fails.
-- ❌ Add a symlink named button. It works around one import and leaves a confusing extra file.
-- ❌ Rerun the job. The path is wrong, so it fails every time.
+- **Right:** Change the import to ./components/Button and add a case-checking lint rule. The path then exists on every file system.
+- Wrong: Run CI on a macOS runner. That hides the bug and the Linux container in prod still fails.
+- Wrong: Add a symlink named button. It works around one import and leaves a confusing extra file.
+- Wrong: Rerun the job. The path is wrong, so it fails every time.
 
 </details>
 
@@ -1205,7 +1229,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Enforcing case adds a small lint cost and saves confusing CI-only failures.
 
-> **Say it in an interview.** Mac file systems ignore case and Linux does not. When an import fails only in CI, I check the case of the path first.
+> **Say it in an interview.** First thing I check when an import fails only in CI is the case of the path. macOS does not care, Linux does.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20case-sensitive-path).
 
 <a id="crlf-line-endings"></a>
 ### Shell script fails with bad interpreter because of CRLF line endings
@@ -1232,17 +1258,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The script has CRLF line endings so the shebang asks for bash with a hidden carriage return. The error shows bash\r and file reports CRLF terminators.
-- ❌ bash is not installed on the runner. The message names bash\r, which is not the same as bash. bash is present.
-- ❌ The script is not executable. That gives Permission denied, not No such file.
-- ❌ The scripts folder is missing. env ran, read the shebang and failed on the interpreter name.
+- **Right:** The script has CRLF line endings so the shebang asks for bash with a hidden carriage return. The error shows bash\r and file reports CRLF terminators.
+- Wrong: bash is not installed on the runner. The message names bash\r, which is not the same as bash. bash is present.
+- Wrong: The script is not executable. That gives Permission denied, not No such file.
+- Wrong: The scripts folder is missing. env ran, read the shebang and failed on the interpreter name.
 
 **Fix.**
 
-- ✅ Convert the script to LF and add a .gitattributes rule for shell files. The shebang becomes plain bash and future commits stay LF.
-- ❌ Call it with sh scripts/build.sh. The carriage returns still break every line of the script.
-- ❌ Install bash again on the runner image. bash is installed. The file is wrong.
-- ❌ chmod +x the script. Permissions are not the issue.
+- **Right:** Convert the script to LF and add a .gitattributes rule for shell files. The shebang becomes plain bash and future commits stay LF.
+- Wrong: Call it with sh scripts/build.sh. The carriage returns still break every line of the script.
+- Wrong: Install bash again on the runner image. bash is installed. The file is wrong.
+- Wrong: chmod +x the script. Permissions are not the issue.
 
 </details>
 
@@ -1276,7 +1302,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Global autocrlf settings differ per developer. Repository attributes are consistent for everyone.
 
-> **Say it in an interview.** A \r in an error is the CRLF giveaway. I pin line endings per file type with .gitattributes.
+> **Say it in an interview.** If the error message has a  in it, it is line endings. I fix it once in .gitattributes so it does not come back from the next Windows editor.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20crlf-line-endings).
 
 <a id="native-module-build"></a>
 ### Native module fails to build: missing system libraries
@@ -1307,17 +1335,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ No prebuilt binary exists so pg-native compiles from source and the libpq development headers are missing. The log shows no prebuilt binaries and libpq-fe.h not found.
-- ❌ The Postgres database is down. Install does not connect to any database.
-- ❌ npm cannot reach the registry. The package downloaded and started compiling.
-- ❌ node-gyp is not installed. gyp ran and invoked make. It failed on a missing header.
+- **Right:** No prebuilt binary exists so pg-native compiles from source and the libpq development headers are missing. The log shows no prebuilt binaries and libpq-fe.h not found.
+- Wrong: The Postgres database is down. Install does not connect to any database.
+- Wrong: npm cannot reach the registry. The package downloaded and started compiling.
+- Wrong: node-gyp is not installed. gyp ran and invoked make. It failed on a missing header.
 
 **Fix.**
 
-- ✅ Install libpq-dev and build tools in a builder stage, or pin a version with prebuilt binaries for Node 22. The compile succeeds or is skipped.
-- ❌ Use --ignore-scripts. The addon is never built and the app crashes when it loads pg-native.
-- ❌ Switch the base image to Alpine. Alpine has even fewer prebuilt binaries and still needs headers.
-- ❌ Delete node_modules and retry. The headers are still missing on the runner.
+- **Right:** Install libpq-dev and build tools in a builder stage, or pin a version with prebuilt binaries for Node 22. The compile succeeds or is skipped.
+- Wrong: Use --ignore-scripts. The addon is never built and the app crashes when it loads pg-native.
+- Wrong: Switch the base image to Alpine. Alpine has even fewer prebuilt binaries and still needs headers.
+- Wrong: Delete node_modules and retry. The headers are still missing on the runner.
 
 </details>
 
@@ -1353,6 +1381,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** When a native addon fails to build, I find the missing header, install the dev package in a builder stage and keep the runtime image slim.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20native-module-build).
+
 <a id="cache-key-never-hits"></a>
 ### The CI cache never hits
 
@@ -1381,17 +1411,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The cache key uses the commit SHA and a timestamp, so it is new every run and never hits. All recent keys differ even though the lockfile did not change.
-- ❌ The npm registry is slow today. Installs are slow because nothing is restored, every run.
-- ❌ The cache service is down. The step ran and reported not found for a key that never existed.
-- ❌ The install budget is too strict. The budget caught a real regression, a dead cache.
+- **Right:** The cache key uses the commit SHA and a timestamp, so it is new every run and never hits. All recent keys differ even though the lockfile did not change.
+- Wrong: The npm registry is slow today. Installs are slow because nothing is restored, every run.
+- Wrong: The cache service is down. The step ran and reported not found for a key that never existed.
+- Wrong: The install budget is too strict. The budget caught a real regression, a dead cache.
 
 **Fix.**
 
-- ✅ Key the cache on runner OS plus hashFiles of package-lock.json, with a restore key prefix. Runs with the same lockfile reuse the cache.
-- ❌ Raise the install budget to 10 minutes. The cache stays dead and every run stays slow.
-- ❌ Add the branch name to the key. It is still combined with the SHA, so it never matches.
-- ❌ Cache node_modules with the same key. Same broken key, bigger upload, still no hits.
+- **Right:** Key the cache on runner OS plus hashFiles of package-lock.json, with a restore key prefix. Runs with the same lockfile reuse the cache.
+- Wrong: Raise the install budget to 10 minutes. The cache stays dead and every run stays slow.
+- Wrong: Add the branch name to the key. It is still combined with the SHA, so it never matches.
+- Wrong: Cache node_modules with the same key. Same broken key, bigger upload, still no hits.
 
 </details>
 
@@ -1427,6 +1457,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A cache key should change only when the cached content should. I key dependency caches on the lockfile hash and watch hit rate.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20cache-key-never-hits).
+
 <a id="stale-cache-restore"></a>
 ### The cache restores stale build outputs
 
@@ -1457,17 +1489,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The cache restored an old dist folder keyed only on the lockfile, so the changed checkout module was never rebuilt. 0 modules rebuilt even though Summary.tsx changed.
-- ❌ The smoke test is flaky. It fails with the exact old text every time.
-- ❌ The staging deploy went to the wrong environment. Other pages show the new build. Only the cached module is old.
-- ❌ The developer forgot to push the change. git log shows the Summary.tsx change in this commit.
+- **Right:** The cache restored an old dist folder keyed only on the lockfile, so the changed checkout module was never rebuilt. 0 modules rebuilt even though Summary.tsx changed.
+- Wrong: The smoke test is flaky. It fails with the exact old text every time.
+- Wrong: The staging deploy went to the wrong environment. Other pages show the new build. Only the cached module is old.
+- Wrong: The developer forgot to push the change. git log shows the Summary.tsx change in this commit.
 
 **Fix.**
 
-- ✅ Stop caching dist and only cache dependencies, or use a content-hashed build cache. The changed module is always rebuilt.
-- ❌ Update the smoke test to expect Tax. That blesses the stale code as correct.
-- ❌ Clear the cache once by hand. It works today and breaks again on the next source-only change.
-- ❌ Add a sleep before smoke tests. Timing is not the cause.
+- **Right:** Stop caching dist and only cache dependencies, or use a content-hashed build cache. The changed module is always rebuilt.
+- Wrong: Update the smoke test to expect Tax. That blesses the stale code as correct.
+- Wrong: Clear the cache once by hand. It works today and breaks again on the next source-only change.
+- Wrong: Add a sleep before smoke tests. Timing is not the cause.
 
 </details>
 
@@ -1489,7 +1521,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **What you see.** The build passes in CI but the deployed app still has yesterday's behaviour in one module. A clean build fixes it.
 
-**Why it happens.** The pipeline caches build output folders, not just dependencies, with a key that does not include all source inputs. A restore brings back compiled files that are newer by timestamp than the source, so the tool skips rebuilding them.
+**Why it happens.** The pipeline caches build output folders as well as dependencies, with a key that does not include all source inputs. A restore brings back compiled files that are newer by timestamp than the source, so the tool skips rebuilding them.
 
 **How to confirm it.** Compare the deployed artifact with a clean build. Check which folders are cached and what the key includes.
 
@@ -1502,6 +1534,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Caching outputs saves a lot of time when done right and ships wrong code when done wrong. Use tools built for it.
 
 > **Say it in an interview.** Caching build outputs is only safe when the key covers every input. Otherwise I cache dependencies and let the build tool handle output caching.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20stale-cache-restore).
 
 <a id="generated-code-stale"></a>
 ### Generated code was not regenerated
@@ -1530,17 +1564,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The OpenAPI schema has refundReason but the generated Go client was not regenerated. The schema has the field and the generated package has zero matches.
-- ❌ Go was upgraded and broke struct fields. Go upgrades do not remove fields from your types.
-- ❌ The handler has a typo. The name matches the schema. It is the generated code that lacks it.
-- ❌ Module download failed. The error is a compile error in local code, not a missing module.
+- **Right:** The OpenAPI schema has refundReason but the generated Go client was not regenerated. The schema has the field and the generated package has zero matches.
+- Wrong: Go was upgraded and broke struct fields. Go upgrades do not remove fields from your types.
+- Wrong: The handler has a typo. The name matches the schema. It is the generated code that lacks it.
+- Wrong: Module download failed. The error is a compile error in local code, not a missing module.
 
 **Fix.**
 
-- ✅ Run the generator, commit the output and add a CI check that fails if regeneration produces a diff. The client has the field and future drift is caught.
-- ❌ Hand edit the generated file to add the field. The next generator run overwrites it.
-- ❌ Remove refundReason from the schema. That deletes the feature the pull request was adding.
-- ❌ Rerun the build. The code is still out of date.
+- **Right:** Run the generator, commit the output and add a CI check that fails if regeneration produces a diff. The client has the field and future drift is caught.
+- Wrong: Hand edit the generated file to add the field. The next generator run overwrites it.
+- Wrong: Remove refundReason from the schema. That deletes the feature the pull request was adding.
+- Wrong: Rerun the build. The code is still out of date.
 
 </details>
 
@@ -1576,6 +1610,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Generated code is a build step someone can forget. I regenerate in CI or check for a diff so a forgotten step fails clearly.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20generated-code-stale).
+
 <a id="matrix-one-os-fails"></a>
 ### The build matrix fails on Windows only
 
@@ -1604,17 +1640,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The code joins paths with a hardcoded forward slash, which breaks on Windows. The received path mixes backslashes with forward slashes.
-- ❌ The Windows runner is broken. Other tests ran and this one failed on a specific path value.
-- ❌ Node 22 changed path behaviour. The same Node version passes on Linux and macOS.
-- ❌ The test is flaky. The output is the same wrong path every time.
+- **Right:** The code joins paths with a hardcoded forward slash, which breaks on Windows. The received path mixes backslashes with forward slashes.
+- Wrong: The Windows runner is broken. Other tests ran and this one failed on a specific path value.
+- Wrong: Node 22 changed path behaviour. The same Node version passes on Linux and macOS.
+- Wrong: The test is flaky. The output is the same wrong path every time.
 
 **Fix.**
 
-- ✅ Use path.join for the config path. The separator then matches the platform.
-- ❌ Remove windows from the matrix. Windows users get the bug.
-- ❌ Make the test replace backslashes before comparing. The test passes and the app still builds wrong paths on Windows.
-- ❌ Mark the test as skipped on Windows. Same as dropping coverage for that platform.
+- **Right:** Use path.join for the config path. The separator then matches the platform.
+- Wrong: Remove windows from the matrix. Windows users get the bug.
+- Wrong: Make the test replace backslashes before comparing. The test passes and the app still builds wrong paths on Windows.
+- Wrong: Mark the test as skipped on Windows. Same as dropping coverage for that platform.
 
 </details>
 
@@ -1650,6 +1686,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A single failing matrix cell points at a platform difference. I fix the portable code, not the matrix.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20matrix-one-os-fails).
+
 <a id="submodule-not-checked-out"></a>
 ### Git submodule is empty in CI
 
@@ -1679,17 +1717,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ third_party/protos is a submodule that the checkout step did not fetch. Checkout ran with submodules false and .gitmodules lists the folder.
-- ❌ protoc is not installed. protoc ran and complained about missing files.
-- ❌ The proto files were deleted upstream. The folder is empty because it was never fetched.
-- ❌ The Makefile has a typo. The path matches .gitmodules exactly.
+- **Right:** third_party/protos is a submodule that the checkout step did not fetch. Checkout ran with submodules false and .gitmodules lists the folder.
+- Wrong: protoc is not installed. protoc ran and complained about missing files.
+- Wrong: The proto files were deleted upstream. The folder is empty because it was never fetched.
+- Wrong: The Makefile has a typo. The path matches .gitmodules exactly.
 
 **Fix.**
 
-- ✅ Set submodules: recursive on the checkout step with a token that can read the submodule. The files are present before make runs.
-- ❌ Copy the proto files into the main repository by hand. They drift from the source of truth.
-- ❌ Install a newer protoc. The files are still missing.
-- ❌ Rerun the job. Checkout settings are the same, so the folder is still empty.
+- **Right:** Set submodules: recursive on the checkout step with a token that can read the submodule. The files are present before make runs.
+- Wrong: Copy the proto files into the main repository by hand. They drift from the source of truth.
+- Wrong: Install a newer protoc. The files are still missing.
+- Wrong: Rerun the job. Checkout settings are the same, so the folder is still empty.
 
 </details>
 
@@ -1725,6 +1763,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** An empty folder that is fine locally is often a submodule CI did not fetch. I enable submodule checkout and consider moving it to a package.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20submodule-not-checked-out).
+
 <a id="shallow-clone-versioning"></a>
 ### Shallow clone breaks git describe and versioning
 
@@ -1754,17 +1794,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The checkout is shallow so there are no tags for git describe to find. The repository is shallow and has zero tags.
-- ❌ The repository has never been tagged. Tags exist in the repository. The clone did not fetch them.
-- ❌ git is too old on the runner. git ran and correctly reported no names.
-- ❌ The match pattern v* is wrong. There are no tags at all in the clone, so no pattern could match.
+- **Right:** The checkout is shallow so there are no tags for git describe to find. The repository is shallow and has zero tags.
+- Wrong: The repository has never been tagged. Tags exist in the repository. The clone did not fetch them.
+- Wrong: git is too old on the runner. git ran and correctly reported no names.
+- Wrong: The match pattern v* is wrong. There are no tags at all in the clone, so no pattern could match.
 
 **Fix.**
 
-- ✅ Use fetch-depth 0 or fetch tags in the job that computes the version. git describe sees the tags and returns the right version.
-- ❌ Hardcode VERSION=1.0.0. Every build gets the same wrong version.
-- ❌ Remove the --tags flag. Lightweight tags still do not exist in the clone.
-- ❌ Rerun the job. The clone is shallow every time.
+- **Right:** Use fetch-depth 0 or fetch tags in the job that computes the version. git describe sees the tags and returns the right version.
+- Wrong: Hardcode VERSION=1.0.0. Every build gets the same wrong version.
+- Wrong: Remove the --tags flag. Lightweight tags still do not exist in the clone.
+- Wrong: Rerun the job. The clone is shallow every time.
 
 </details>
 
@@ -1800,6 +1840,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Shallow clones are fast but have no tags. Versioning from git needs history, so I fetch it only where needed.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20shallow-clone-versioning).
+
 <a id="lfs-not-pulled"></a>
 ### Git LFS files are pointers in CI
 
@@ -1828,17 +1870,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The fixture is a Git LFS pointer because the job skips LFS content. The file starts with the LFS spec header and GIT_LFS_SKIP_SMUDGE is set.
-- ❌ The JPEG file is corrupted in the repository. The real object is 284 KB. The job only has its pointer.
-- ❌ Pillow is missing JPEG support. Pillow would say decoder jpeg not available, not that it cannot identify the file.
-- ❌ The test path is wrong. The file exists at that path. It is just a pointer.
+- **Right:** The fixture is a Git LFS pointer because the job skips LFS content. The file starts with the LFS spec header and GIT_LFS_SKIP_SMUDGE is set.
+- Wrong: The JPEG file is corrupted in the repository. The real object is 284 KB. The job only has its pointer.
+- Wrong: Pillow is missing JPEG support. Pillow would say decoder jpeg not available, not that it cannot identify the file.
+- Wrong: The test path is wrong. The file exists at that path. It is just a pointer.
 
 **Fix.**
 
-- ✅ Remove GIT_LFS_SKIP_SMUDGE for this job or run git lfs pull before tests. The real image is present.
-- ❌ Commit the images directly to git. It bloats history and defeats LFS for everyone.
-- ❌ Reinstall Pillow with extras. The input file is still a pointer.
-- ❌ Mark the imaging tests as expected failures. The feature goes untested.
+- **Right:** Remove GIT_LFS_SKIP_SMUDGE for this job or run git lfs pull before tests. The real image is present.
+- Wrong: Commit the images directly to git. It bloats history and defeats LFS for everyone.
+- Wrong: Reinstall Pillow with extras. The input file is still a pointer.
+- Wrong: Mark the imaging tests as expected failures. The feature goes untested.
 
 </details>
 
@@ -1874,6 +1916,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A three-line text file where a binary should be is an LFS pointer. I enable LFS in the checkout of the jobs that need it.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20lfs-not-pulled).
+
 <a id="warm-cache-only-build"></a>
 ### The build only works with a warm cache
 
@@ -1902,17 +1946,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ quickparse 0.4.2 was yanked and the build only worked because the cache still held it. Cache not found, then the exact pinned version is reported as yanked.
-- ❌ crates.io is down. The index updated and listed other versions.
-- ❌ The --locked flag is wrong. --locked correctly refused to change the lockfile.
-- ❌ Rust is too old. The resolver found versions and rejected only the yanked one.
+- **Right:** quickparse 0.4.2 was yanked and the build only worked because the cache still held it. Cache not found, then the exact pinned version is reported as yanked.
+- Wrong: crates.io is down. The index updated and listed other versions.
+- Wrong: The --locked flag is wrong. --locked correctly refused to change the lockfile.
+- Wrong: Rust is too old. The resolver found versions and rejected only the yanked one.
 
 **Fix.**
 
-- ✅ Upgrade to quickparse 0.4.3 in Cargo.lock and add a nightly cold build. The dependency resolves and future yanks are caught early.
-- ❌ Restore an old cache archive. It works until the next eviction.
-- ❌ Drop --locked so Cargo picks a version. It may pick an untested version silently.
-- ❌ Retry the job. The version is still yanked.
+- **Right:** Upgrade to quickparse 0.4.3 in Cargo.lock and add a nightly cold build. The dependency resolves and future yanks are caught early.
+- Wrong: Restore an old cache archive. It works until the next eviction.
+- Wrong: Drop --locked so Cargo picks a version. It may pick an untested version silently.
+- Wrong: Retry the job. The version is still yanked.
 
 </details>
 
@@ -1947,6 +1991,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Cold builds cost runner time. One a night is cheap insurance.
 
 > **Say it in an interview.** Caches should only make builds faster, never make them possible. I run a scheduled cold build to prove that.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20warm-cache-only-build).
 
 <a id="poisoned-build-cache"></a>
 ### A poisoned build cache ships a broken binary
@@ -1987,6 +2033,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A cache key is a promise that same key means same output. If the key misses an input, the cache lies. I hash every input, isolate caches by trust level and make builds hermetic.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20poisoned-build-cache).
+
 <a id="works-locally-fails-ci"></a>
 ### Works on my machine, fails in CI (nondeterministic builds)
 
@@ -2024,6 +2072,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Hermetic builds take effort to set up and maintain. Pinned toolchains need deliberate upgrades.
 
 > **Say it in an interview.** If a build depends on the machine, you are not testing what you ship. I pin the toolchain, build in clean containers and check reproducibility by comparing hashes.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20works-locally-fails-ci).
 
 <a id="dependency-drift"></a>
 ### Dependency drift: a new minor version changes behaviour
@@ -2064,6 +2114,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Floating versions mean the build changes without a commit. I commit lockfiles, install strictly in CI and upgrade through reviewed pull requests from a bot.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20dependency-drift).
+
 <a id="yanked-package"></a>
 ### A yanked package breaks every build
 
@@ -2101,6 +2153,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** A mirror is one more service to run, and it can keep serving a version that was yanked for a good reason. Review yank notices instead of ignoring them.
 
 > **Say it in an interview.** Builds that download from the public internet every time inherit its availability. I proxy through a mirror, pin with a lockfile, and treat a yank as a signal to look at.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20yanked-package).
 
 <a id="lockfile-ignored"></a>
 ### The lockfile is committed but CI ignores it
@@ -2140,6 +2194,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A lockfile only helps if CI refuses to deviate from it. I use strict install commands and fail if the lockfile changes during the build.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20lockfile-ignored).
+
 ---
 
 ## Test failures
@@ -2175,17 +2231,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The test sleeps a fixed 2 seconds and the job sometimes takes longer on CI. The job is still running when the assertion runs, and history shows intermittent failures.
-- ❌ The export feature is broken. The same commits pass on rerun, so the feature works.
-- ❌ The storage service is down. Storage was never reached, the job was still running.
-- ❌ The queue library has a bug. The job completes eventually. The test just checks too early.
+- **Right:** The test sleeps a fixed 2 seconds and the job sometimes takes longer on CI. The job is still running when the assertion runs, and history shows intermittent failures.
+- Wrong: The export feature is broken. The same commits pass on rerun, so the feature works.
+- Wrong: The storage service is down. Storage was never reached, the job was still running.
+- Wrong: The queue library has a bug. The job completes eventually. The test just checks too early.
 
 **Fix.**
 
-- ✅ Wait until the job status is done with a deadline instead of sleeping. The test passes as soon as the job finishes and fails only on a real problem.
-- ❌ Increase the sleep to 10 seconds. Slower suite and still a guess under heavier load.
-- ❌ Retry the test 3 times automatically. The flake is hidden and real failures get retried away too.
-- ❌ Delete the test. Export loses its only coverage.
+- **Right:** Wait until the job status is done with a deadline instead of sleeping. The test passes as soon as the job finishes and fails only on a real problem.
+- Wrong: Increase the sleep to 10 seconds. Slower suite and still a guess under heavier load.
+- Wrong: Retry the test 3 times automatically. The flake is hidden and real failures get retried away too.
+- Wrong: Delete the test. Export loses its only coverage.
 
 </details>
 
@@ -2219,7 +2275,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** A longer sleep makes the suite slower and is still a guess.
 
-> **Say it in an interview.** Fixed sleeps make timing-dependent tests flaky. I wait for the condition with a deadline and track flakiness from CI history.
+> **Say it in an interview.** A sleep in a test is a guess about timing. I replace it with waiting for the condition, with a deadline, and I track flake rate per test from CI history so the worst ones get fixed instead of rerun.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20flaky-sleep-test).
 
 <a id="order-dependent-tests"></a>
 ### Tests pass alone and fail together: shared state
@@ -2249,17 +2307,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ test_eu_store changes the global currency setting and does not reset it. The pricing test passes alone and fails only after the locale tests.
-- ❌ The pricing code has a bug. It passes alone with the same code.
-- ❌ pytest is flaky. The failure is deterministic with that order.
-- ❌ The CI database is dirty. The state is an in-memory setting, not a database row.
+- **Right:** test_eu_store changes the global currency setting and does not reset it. The pricing test passes alone and fails only after the locale tests.
+- Wrong: The pricing code has a bug. It passes alone with the same code.
+- Wrong: pytest is flaky. The failure is deterministic with that order.
+- Wrong: The CI database is dirty. The state is an in-memory setting, not a database row.
 
 **Fix.**
 
-- ✅ Use a fixture that restores settings after test_eu_store and run tests in random order. Each test starts from defaults and hidden coupling surfaces early.
-- ❌ Rename the files so pricing runs first. The coupling is still there and returns when order changes.
-- ❌ Run each test file in a separate CI job. Slower and still breaks within one file.
-- ❌ Change the assertion to accept EUR. The test no longer checks the default.
+- **Right:** Use a fixture that restores settings after test_eu_store and run tests in random order. Each test starts from defaults and hidden coupling surfaces early.
+- Wrong: Rename the files so pricing runs first. The coupling is still there and returns when order changes.
+- Wrong: Run each test file in a separate CI job. Slower and still breaks within one file.
+- Wrong: Change the assertion to accept EUR. The test no longer checks the default.
 
 </details>
 
@@ -2293,7 +2351,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Strict isolation can make tests slower, for example a fresh database per test. Transactions that roll back are a cheap middle ground.
 
-> **Say it in an interview.** Pass alone, fail together means shared state. I find the polluting test, add proper teardown and randomise order in CI.
+> **Say it in an interview.** Passes alone, fails in the suite: shared state. Find the test that leaves it behind, add teardown, randomise order in CI.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20order-dependent-tests).
 
 <a id="timezone-dst-test"></a>
 ### A date test fails in CI because the runner is in UTC
@@ -2323,17 +2383,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The code groups by the machine's local day and CI runs in UTC while the expectation assumed New York time. Orders after 19:00 New York time fall on the next UTC day.
-- ❌ The fixture timestamps are malformed. They parse correctly with an offset.
-- ❌ The grouping function lost orders. The total count is the same, split across two days.
-- ❌ Jest fake timers are broken. Fake timers are not in use here.
+- **Right:** The code groups by the machine's local day and CI runs in UTC while the expectation assumed New York time. Orders after 19:00 New York time fall on the next UTC day.
+- Wrong: The fixture timestamps are malformed. They parse correctly with an offset.
+- Wrong: The grouping function lost orders. The total count is the same, split across two days.
+- Wrong: Jest fake timers are broken. Fake timers are not in use here.
 
 **Fix.**
 
-- ✅ Pass the store's time zone explicitly when computing the day and freeze the clock in tests. Same answer on every machine.
-- ❌ Set TZ=America/New_York in the CI workflow. CI goes green and stores in other zones still get wrong reports.
-- ❌ Change the expected output to the UTC split. The test would then bless the bug.
-- ❌ Skip the test on CI. The bug ships to users in other zones.
+- **Right:** Pass the store's time zone explicitly when computing the day and freeze the clock in tests. Same answer on every machine.
+- Wrong: Set TZ=America/New_York in the CI workflow. CI goes green and stores in other zones still get wrong reports.
+- Wrong: Change the expected output to the UTC split. The test would then bless the bug.
+- Wrong: Skip the test on CI. The bug ships to users in other zones.
 
 </details>
 
@@ -2367,7 +2427,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Forcing TZ in CI hides real bugs that users in other zones will see.
 
-> **Say it in an interview.** Date tests that fail only in CI are almost always time zone. I make the zone explicit in code and freeze the clock in tests.
+> **Say it in an interview.** CI runners are usually UTC. If a date test only fails there, I look for code that silently uses the machine's zone.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20timezone-dst-test).
 
 <a id="test-hits-real-api"></a>
 ### A unit test calls a real external API
@@ -2397,17 +2459,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ A unit test calls the real payment sandbox and hits its rate limit. The error is a 429 from an external host in a unit test.
-- ❌ The refund logic is wrong. The test never reached an assertion.
-- ❌ The sandbox key expired. An expired key gives 401, not 429.
-- ❌ The runner has no internet. The request got an answer from the vendor.
+- **Right:** A unit test calls the real payment sandbox and hits its rate limit. The error is a 429 from an external host in a unit test.
+- Wrong: The refund logic is wrong. The test never reached an assertion.
+- Wrong: The sandbox key expired. An expired key gives 401, not 429.
+- Wrong: The runner has no internet. The request got an answer from the vendor.
 
 **Fix.**
 
-- ✅ Stub PaymentsClient in unit tests and move vendor checks to a separate contract job. Unit tests no longer depend on the vendor.
-- ❌ Add a 30 second retry. Slower runs and still fails at busy times.
-- ❌ Ask the vendor for a higher limit. The test still depends on their uptime.
-- ❌ Run unit tests one pipeline at a time. Queues every team behind a vendor limit.
+- **Right:** Stub PaymentsClient in unit tests and move vendor checks to a separate contract job. Unit tests no longer depend on the vendor.
+- Wrong: Add a 30 second retry. Slower runs and still fails at busy times.
+- Wrong: Ask the vendor for a higher limit. The test still depends on their uptime.
+- Wrong: Run unit tests one pipeline at a time. Queues every team behind a vendor limit.
 
 </details>
 
@@ -2443,6 +2505,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Unit tests should not need the internet. I stub external clients, block network in unit jobs and keep vendor checks in a separate contract job.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20test-hits-real-api).
+
 <a id="parallel-test-race"></a>
 ### Tests race each other when run in parallel
 
@@ -2469,17 +2533,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ Parallel workers share one database and two tests insert the same fixed id. Duplicate key on id 1 with a single shared DATABASE_URL.
-- ❌ The users table migration is missing. The table exists and enforced its primary key.
-- ❌ Postgres is overloaded. Overload gives timeouts, not unique violations.
-- ❌ The signup code creates duplicate users. The collision is between two different tests.
+- **Right:** Parallel workers share one database and two tests insert the same fixed id. Duplicate key on id 1 with a single shared DATABASE_URL.
+- Wrong: The users table migration is missing. The table exists and enforced its primary key.
+- Wrong: Postgres is overloaded. Overload gives timeouts, not unique violations.
+- Wrong: The signup code creates duplicate users. The collision is between two different tests.
 
 **Fix.**
 
-- ✅ Give each xdist worker its own schema and use generated ids. Tests can no longer collide.
-- ❌ Turn parallelism off for good. The suite returns to double the time.
-- ❌ Retry failed tests once. Collisions are hidden and data bugs slip by.
-- ❌ Truncate all tables before each test. Other workers lose their rows mid-test.
+- **Right:** Give each xdist worker its own schema and use generated ids. Tests can no longer collide.
+- Wrong: Turn parallelism off for good. The suite returns to double the time.
+- Wrong: Retry failed tests once. Collisions are hidden and data bugs slip by.
+- Wrong: Truncate all tables before each test. Other workers lose their rows mid-test.
 
 </details>
 
@@ -2513,7 +2577,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Per-worker databases need setup time. They are what makes parallel tests trustworthy.
 
-> **Say it in an interview.** Parallel tests need isolated state. I give each worker its own schema and generate unique data.
+> **Say it in an interview.** Parallel tests need their own data. One schema per worker fixes most of it.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20parallel-test-race).
 
 <a id="port-in-use"></a>
 ### Test server cannot start: address already in use
@@ -2543,17 +2609,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ A leftover server from an old job still holds port 3000 on this agent. ss shows a node process from job 4411 two days ago.
-- ❌ The app has a bug binding the port. Any process would fail to bind a taken port.
-- ❌ The firewall blocks port 3000. A firewall does not cause EADDRINUSE.
-- ❌ Node is out of memory. The error is about the address, not memory.
+- **Right:** A leftover server from an old job still holds port 3000 on this agent. ss shows a node process from job 4411 two days ago.
+- Wrong: The app has a bug binding the port. Any process would fail to bind a taken port.
+- Wrong: The firewall blocks port 3000. A firewall does not cause EADDRINUSE.
+- Wrong: Node is out of memory. The error is about the address, not memory.
 
 **Fix.**
 
-- ✅ Kill the stray process, bind tests to port 0 and run on ephemeral agents. No fixed port to collide on.
-- ❌ Change the port to 3001. The next leftover process takes 3001.
-- ❌ Retry the job on the same agent. The port is still taken.
-- ❌ Reboot the agent every day. Collisions still happen between reboots.
+- **Right:** Kill the stray process, bind tests to port 0 and run on ephemeral agents. No fixed port to collide on.
+- Wrong: Change the port to 3001. The next leftover process takes 3001.
+- Wrong: Retry the job on the same agent. The port is still taken.
+- Wrong: Reboot the agent every day. Collisions still happen between reboots.
 
 </details>
 
@@ -2589,6 +2655,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Fixed ports collide on shared hosts. I use port 0 and ephemeral or containerised runners.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20port-in-use).
+
 <a id="test-db-not-migrated"></a>
 ### Integration tests fail: relation does not exist
 
@@ -2616,17 +2684,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The job restores an old snapshot and skips migrations, so the new refunds table was never created. The snapshot is from December and db:migrate is skipped.
-- ❌ The migration file has a syntax error. It never ran, so it could not fail.
-- ❌ Postgres is down. Postgres answered with a precise missing table error.
-- ❌ The spec uses the wrong table name. The name matches the new migration.
+- **Right:** The job restores an old snapshot and skips migrations, so the new refunds table was never created. The snapshot is from December and db:migrate is skipped.
+- Wrong: The migration file has a syntax error. It never ran, so it could not fail.
+- Wrong: Postgres is down. Postgres answered with a precise missing table error.
+- Wrong: The spec uses the wrong table name. The name matches the new migration.
 
 **Fix.**
 
-- ✅ Always run db:migrate after restoring the snapshot. The schema is current for every job.
-- ❌ Remove the refunds tests. The new feature goes untested.
-- ❌ Update the snapshot by hand. It goes stale again on the next migration.
-- ❌ Rerun the pipeline. The setup is the same every time.
+- **Right:** Always run db:migrate after restoring the snapshot. The schema is current for every job.
+- Wrong: Remove the refunds tests. The new feature goes untested.
+- Wrong: Update the snapshot by hand. It goes stale again on the next migration.
+- Wrong: Rerun the pipeline. The setup is the same every time.
 
 </details>
 
@@ -2662,6 +2730,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Tests must run against the schema the code expects. I run migrations in test setup and check the version.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20test-db-not-migrated).
+
 <a id="snapshot-blind-update"></a>
 ### Snapshot tests updated blindly hide a regression
 
@@ -2690,17 +2760,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The refactor removed the price element and the snapshot update blessed it without review. The snapshot diff shows the price span removed in a bulk update.
-- ❌ Playwright is flaky. The price element is genuinely gone from the snapshot and the page.
-- ❌ Staging data has no prices. The element itself is missing, not its value.
-- ❌ The smoke test selector is wrong. The test id existed before the refactor.
+- **Right:** The refactor removed the price element and the snapshot update blessed it without review. The snapshot diff shows the price span removed in a bulk update.
+- Wrong: Playwright is flaky. The price element is genuinely gone from the snapshot and the page.
+- Wrong: Staging data has no prices. The element itself is missing, not its value.
+- Wrong: The smoke test selector is wrong. The test id existed before the refactor.
 
 **Fix.**
 
-- ✅ Restore the price element, review each snapshot change and run Jest with --ci. The regression is fixed and blind updates are harder.
-- ❌ Update the smoke test to not check the price. The missing price ships to customers.
-- ❌ Run jest -u again. It saves the broken output a second time.
-- ❌ Retry the smoke job. The element is missing every time.
+- **Right:** Restore the price element, review each snapshot change and run Jest with --ci. The regression is fixed and blind updates are harder.
+- Wrong: Update the smoke test to not check the price. The missing price ships to customers.
+- Wrong: Run jest -u again. It saves the broken output a second time.
+- Wrong: Retry the smoke job. The element is missing every time.
 
 </details>
 
@@ -2736,6 +2806,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A snapshot test is only as good as the review of its diffs. I keep them small and make CI fail on obsolete or written snapshots.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20snapshot-blind-update).
+
 <a id="coverage-gate-drop"></a>
 ### Coverage gate fails after a large file is added
 
@@ -2762,17 +2834,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The new csv import module has about 31 percent coverage and drags the total below 80. The per-file table shows csv.ts far below everything else.
-- ❌ Some tests failed. The failure is the coverage threshold, not a test.
-- ❌ The coverage tool is misconfigured. Other files report normal numbers.
-- ❌ Old code lost tests. orders files are still above 90 percent.
+- **Right:** The new csv import module has about 31 percent coverage and drags the total below 80. The per-file table shows csv.ts far below everything else.
+- Wrong: Some tests failed. The failure is the coverage threshold, not a test.
+- Wrong: The coverage tool is misconfigured. Other files report normal numbers.
+- Wrong: Old code lost tests. orders files are still above 90 percent.
 
 **Fix.**
 
-- ✅ Add tests for csv.ts error and edge paths and gate on diff coverage. New code is tested and the gate measures the change.
-- ❌ Lower the threshold to 75 percent. The bar drops for everyone.
-- ❌ Exclude src/import from coverage. The untested code becomes invisible.
-- ❌ Add a test that imports csv.ts without assertions. Coverage rises and nothing is checked.
+- **Right:** Add tests for csv.ts error and edge paths and gate on diff coverage. New code is tested and the gate measures the change.
+- Wrong: Lower the threshold to 75 percent. The bar drops for everyone.
+- Wrong: Exclude src/import from coverage. The untested code becomes invisible.
+- Wrong: Add a test that imports csv.ts without assertions. Coverage rises and nothing is checked.
 
 </details>
 
@@ -2808,6 +2880,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A coverage gate should push tests for new code. I prefer diff coverage over a global number that punishes or rewards the wrong things.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20coverage-gate-drop).
+
 <a id="mocks-hide-contract-break"></a>
 ### Mocks pass while the real API changed
 
@@ -2834,17 +2908,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The customer API renamed fullName to displayName and the unit test mock still uses the old field. The real response has displayName while fixtures use fullName.
-- ❌ Staging data is missing names. The response contains a name under a different key.
-- ❌ formatName has a new bug. The code is unchanged and expects fullName.
-- ❌ The staging deploy failed. The service ran and called the API.
+- **Right:** The customer API renamed fullName to displayName and the unit test mock still uses the old field. The real response has displayName while fixtures use fullName.
+- Wrong: Staging data is missing names. The response contains a name under a different key.
+- Wrong: formatName has a new bug. The code is unchanged and expects fullName.
+- Wrong: The staging deploy failed. The service ran and called the API.
 
 **Fix.**
 
-- ✅ Update the client to displayName and add a consumer contract that the customer team verifies. Today's break is fixed and the next one fails in their pipeline.
-- ❌ Update the mock fixture only. Unit tests break correctly but no process stops it next time.
-- ❌ Skip the smoke test. The bug goes to prod.
-- ❌ Ask the customer team to rename it back. It may help today but nothing prevents the next change.
+- **Right:** Update the client to displayName and add a consumer contract that the customer team verifies. Today's break is fixed and the next one fails in their pipeline.
+- Wrong: Update the mock fixture only. Unit tests break correctly but no process stops it next time.
+- Wrong: Skip the smoke test. The bug goes to prod.
+- Wrong: Ask the customer team to rename it back. It may help today but nothing prevents the next change.
 
 </details>
 
@@ -2880,6 +2954,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Mocks encode your assumptions, so they never notice when the provider changes. Contract tests make the provider check those assumptions on every build.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20mocks-hide-contract-break).
+
 <a id="wait-for-dependency"></a>
 ### Integration tests start before the database is ready
 
@@ -2907,17 +2983,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ Tests started before Postgres finished starting because there is no health check. Early tests are refused and Postgres reports ready seconds later.
-- ❌ Postgres crashed. Later tests pass against the same database.
-- ❌ The test uses the wrong port. Later tests connect on the same port.
-- ❌ The orders code leaks connections. The failures are at startup, not exhaustion.
+- **Right:** Tests started before Postgres finished starting because there is no health check. Early tests are refused and Postgres reports ready seconds later.
+- Wrong: Postgres crashed. Later tests pass against the same database.
+- Wrong: The test uses the wrong port. Later tests connect on the same port.
+- Wrong: The orders code leaks connections. The failures are at startup, not exhaustion.
 
 **Fix.**
 
-- ✅ Add a pg_isready health check to the service so the job waits. Tests start only when the database accepts connections.
-- ❌ Add sleep 30 before tests. Wastes time on fast runners and may still be short.
-- ❌ Retry each test on connection errors. Hides real connection bugs.
-- ❌ Run tests twice. Doubles time and does not fix the order.
+- **Right:** Add a pg_isready health check to the service so the job waits. Tests start only when the database accepts connections.
+- Wrong: Add sleep 30 before tests. Wastes time on fast runners and may still be short.
+- Wrong: Retry each test on connection errors. Hides real connection bugs.
+- Wrong: Run tests twice. Doubles time and does not fix the order.
 
 </details>
 
@@ -2953,6 +3029,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Running is not ready. I wait on a real readiness check for test dependencies.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20wait-for-dependency).
+
 <a id="brittle-e2e-selectors"></a>
 ### End-to-end tests break on every UI tweak
 
@@ -2979,17 +3057,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The test selects the button by its old text and the label changed. The screenshot shows the button with the new label.
-- ❌ The checkout page is broken. The button is visible and enabled in the screenshot.
-- ❌ The timeout is too short. The element with that text will never appear.
-- ❌ Playwright browsers are outdated. The page rendered fine.
+- **Right:** The test selects the button by its old text and the label changed. The screenshot shows the button with the new label.
+- Wrong: The checkout page is broken. The button is visible and enabled in the screenshot.
+- Wrong: The timeout is too short. The element with that text will never appear.
+- Wrong: Playwright browsers are outdated. The page rendered fine.
 
 **Fix.**
 
-- ✅ Select the button by role and test id instead of text. Copy changes no longer break tests.
-- ❌ Change the selector to text=Buy now. It breaks again on the next copy change.
-- ❌ Raise the timeout to 60 seconds. Waits longer for text that will not appear.
-- ❌ Delete the checkout test. The key journey loses coverage.
+- **Right:** Select the button by role and test id instead of text. Copy changes no longer break tests.
+- Wrong: Change the selector to text=Buy now. It breaks again on the next copy change.
+- Wrong: Raise the timeout to 60 seconds. Waits longer for text that will not appear.
+- Wrong: Delete the checkout test. The most important user flow loses coverage.
 
 </details>
 
@@ -3019,11 +3097,13 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Fix now.** Update the selectors to stable roles or test ids.
 
-**Fix for good.** Select by accessible role and name or by dedicated test ids. Keep end-to-end tests few and focused on key journeys.
+**Fix for good.** Select by accessible role and name or by dedicated test ids. Keep end-to-end tests few and focused on key user flows.
 
 **Trade-offs.** Test ids add attributes to markup. They make intent explicit and stop churn.
 
 > **Say it in an interview.** E2E tests should break when behaviour breaks, not when styling changes. I use roles and test ids and keep the suite small.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20brittle-e2e-selectors).
 
 <a id="ci-only-secret-test"></a>
 ### Test passes locally and fails in CI: missing secret on fork PRs
@@ -3051,17 +3131,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ Fork pull requests do not receive secrets, so MAPS_API_KEY is empty. The event is a fork pull request and the warning says secrets are not passed.
-- ❌ The maps key was revoked. The same test passed on main an hour ago.
-- ❌ The contributor broke the geocoder. The test fails before any geocoding happens.
-- ❌ The CI runner has no internet. The error is an empty key, not a network error.
+- **Right:** Fork pull requests do not receive secrets, so MAPS_API_KEY is empty. The event is a fork pull request and the warning says secrets are not passed.
+- Wrong: The maps key was revoked. The same test passed on main an hour ago.
+- Wrong: The contributor broke the geocoder. The test fails before any geocoding happens.
+- Wrong: The CI runner has no internet. The error is an empty key, not a network error.
 
 **Fix.**
 
-- ✅ Stub the maps client in pull request tests and run the real call in a trusted post-merge job. Fork pull requests pass and secrets stay safe.
-- ❌ Switch the workflow to pull_request_target and check out the fork. Untrusted code then runs with your secrets.
-- ❌ Hardcode a key in the test. The key leaks to the public.
-- ❌ Ask contributors to add their own key. They cannot set secrets in your repository.
+- **Right:** Stub the maps client in pull request tests and run the real call in a trusted post-merge job. Fork pull requests pass and secrets stay safe.
+- Wrong: Switch the workflow to pull_request_target and check out the fork. Untrusted code then runs with your secrets.
+- Wrong: Hardcode a key in the test. The key leaks to the public.
+- Wrong: Ask contributors to add their own key. They cannot set secrets in your repository.
 
 </details>
 
@@ -3097,6 +3177,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Forks never get secrets, by design. Tests that need them belong in a trusted post-merge or approved job.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20ci-only-secret-test).
+
 <a id="random-seed-test"></a>
 ### A test fails only with some random seeds
 
@@ -3123,17 +3205,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ Random input found a real bug: slugify returns an empty string for emoji-only names. The falsifying example is emoji only and the slug is empty.
-- ❌ The test is flaky and should be retried. The failing input is recorded and fails every time.
-- ❌ Hypothesis is broken. It produced a valid input and a reproduction blob.
-- ❌ The runner locale is wrong. The bug is in handling non-letter characters.
+- **Right:** Random input found a real bug: slugify returns an empty string for emoji-only names. The falsifying example is emoji only and the slug is empty.
+- Wrong: The test is flaky and should be retried. The failing input is recorded and fails every time.
+- Wrong: Hypothesis is broken. It produced a valid input and a reproduction blob.
+- Wrong: The runner locale is wrong. The bug is in handling non-letter characters.
 
 **Fix.**
 
-- ✅ Make slugify fall back to a safe value for names with no letters and keep the generated test. The real bug is fixed and the test keeps hunting.
-- ❌ Pin a seed so the emoji case never comes up. The bug stays for real users with emoji names.
-- ❌ Filter emoji out of generated names. The test stops exploring the case that found the bug.
-- ❌ Mark the test as flaky. A real bug gets labelled as noise.
+- **Right:** Make slugify fall back to a safe value for names with no letters and keep the generated test. The real bug is fixed and the test keeps hunting.
+- Wrong: Pin a seed so the emoji case never comes up. The bug stays for real users with emoji names.
+- Wrong: Filter emoji out of generated names. The test stops exploring the case that found the bug.
+- Wrong: Mark the test as flaky. A real bug gets labelled as noise.
 
 </details>
 
@@ -3169,6 +3251,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Random tests are great at finding edge cases if the seed is logged. I make every failure replayable.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20random-seed-test).
+
 <a id="float-compare-test"></a>
 ### Floating point comparison fails on another CPU
 
@@ -3195,17 +3279,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The test compares floats exactly and money is stored as floats. The values differ only in the last digit.
-- ❌ The discount rule is wrong. The result is correct within float precision.
-- ❌ The ARM runner is faulty. Float differences across platforms are expected behaviour.
-- ❌ Jest changed toBe. toBe uses exact equality as always.
+- **Right:** The test compares floats exactly and money is stored as floats. The values differ only in the last digit.
+- Wrong: The discount rule is wrong. The result is correct within float precision.
+- Wrong: The ARM runner is faulty. Float differences across platforms are expected behaviour.
+- Wrong: Jest changed toBe. toBe uses exact equality as always.
 
 **Fix.**
 
-- ✅ Store money as integer cents and compare exactly, or use toBeCloseTo for real numbers. The comparison matches the meaning of the value.
-- ❌ Drop ARM from the matrix. The bug stays for ARM users.
-- ❌ Round to 2 digits in the test only. The code still accumulates float errors.
-- ❌ Use toEqual instead of toBe. It is still exact equality.
+- **Right:** Store money as integer cents and compare exactly, or use toBeCloseTo for real numbers. The comparison matches the meaning of the value.
+- Wrong: Drop ARM from the matrix. The bug stays for ARM users.
+- Wrong: Round to 2 digits in the test only. The code still accumulates float errors.
+- Wrong: Use toEqual instead of toBe. It is still exact equality.
 
 </details>
 
@@ -3241,6 +3325,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Never use exact equality on floats, and never use floats for money. Decimal or integer cents, and approx in tests.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20float-compare-test).
+
 <a id="env-var-pollution"></a>
 ### A test sets an environment variable and breaks later tests
 
@@ -3267,17 +3353,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ config.prod.test.ts sets API_URL and never restores it. The leaked value shows up in a later test and the test passes alone.
-- ❌ The staging mock server is down. The client never tried localhost.
-- ❌ The client defaults to prod. It reads API_URL, which was changed by another test.
-- ❌ Jest caches modules incorrectly. The value comes from process.env.
+- **Right:** config.prod.test.ts sets API_URL and never restores it. The leaked value shows up in a later test and the test passes alone.
+- Wrong: The staging mock server is down. The client never tried localhost.
+- Wrong: The client defaults to prod. It reads API_URL, which was changed by another test.
+- Wrong: Jest caches modules incorrectly. The value comes from process.env.
 
 **Fix.**
 
-- ✅ Restore process.env after each test and inject config into the client. No test sees another test's settings.
-- ❌ Run config.prod.test.ts last. Order coupling remains.
-- ❌ Hardcode localhost in the client. Breaks the real config.
-- ❌ Set API_URL again at the top of every test. Fragile and easy to forget.
+- **Right:** Restore process.env after each test and inject config into the client. No test sees another test's settings.
+- Wrong: Run config.prod.test.ts last. Order coupling remains.
+- Wrong: Hardcode localhost in the client. Breaks the real config.
+- Wrong: Set API_URL again at the top of every test. Fragile and easy to forget.
 
 </details>
 
@@ -3313,6 +3399,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Environment variables are global state. I inject config and use set-and-restore helpers in tests.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20env-var-pollution).
+
 <a id="fixture-mutation"></a>
 ### A test mutates a shared fixture object
 
@@ -3341,17 +3429,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ A test pushes into the shared cart fixture and later tests see the item. The received total equals the book added elsewhere.
-- ❌ The totals function is wrong. An empty cart would total zero, the cart was not empty.
-- ❌ Jest runs files in random order on purpose. Order shows the coupling but is not the cause.
-- ❌ The price data changed. The total equals exactly one leaked item.
+- **Right:** A test pushes into the shared cart fixture and later tests see the item. The received total equals the book added elsewhere.
+- Wrong: The totals function is wrong. An empty cart would total zero, the cart was not empty.
+- Wrong: Jest runs files in random order on purpose. Order shows the coupling but is not the cause.
+- Wrong: The price data changed. The total equals exactly one leaked item.
 
 **Fix.**
 
-- ✅ Replace the shared object with a makeCart factory. Each test starts with a fresh empty cart.
-- ❌ Clear cart.items at the start of the empty cart test only. Other tests still share the object.
-- ❌ Run that file in band. Mutation happens within one worker anyway.
-- ❌ Change the expectation to 19.99. The test then asserts the bug.
+- **Right:** Replace the shared object with a makeCart factory. Each test starts with a fresh empty cart.
+- Wrong: Clear cart.items at the start of the empty cart test only. Other tests still share the object.
+- Wrong: Run that file in band. Mutation happens within one worker anyway.
+- Wrong: Change the expectation to 19.99. The test then asserts the bug.
 
 </details>
 
@@ -3387,6 +3475,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Shared fixture objects leak between tests. I use factories that return fresh data.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20fixture-mutation).
+
 <a id="test-sharding-imbalance"></a>
 ### Test shards are unbalanced and one shard takes forever
 
@@ -3413,17 +3503,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ Shards are split by file count and all the slow end-to-end files landed in shard 4. Equal file counts with one shard four times slower.
-- ❌ Shard 4 has a hung test. It finished, just slowly, because of its files.
-- ❌ The runner for shard 4 is slower. The files it holds explain the time.
-- ❌ Too few shards. Adding shards keeps the imbalance if splitting stays by count.
+- **Right:** Shards are split by file count and all the slow end-to-end files landed in shard 4. Equal file counts with one shard four times slower.
+- Wrong: Shard 4 has a hung test. It finished, just slowly, because of its files.
+- Wrong: The runner for shard 4 is slower. The files it holds explain the time.
+- Wrong: Too few shards. Adding shards keeps the imbalance if splitting stays by count.
 
 **Fix.**
 
-- ✅ Split shards by recorded test durations. Each shard gets a similar total time.
-- ❌ Raise the job timeout to 30 minutes. Pipeline stays slow.
-- ❌ Add 4 more shards split by file. The slow files may still cluster.
-- ❌ Delete the slow e2e tests. Key journeys lose coverage.
+- **Right:** Split shards by recorded test durations. Each shard gets a similar total time.
+- Wrong: Raise the job timeout to 30 minutes. Pipeline stays slow.
+- Wrong: Add 4 more shards split by file. The slow files may still cluster.
+- Wrong: Delete the slow e2e tests. The main user flows lose coverage.
 
 </details>
 
@@ -3458,6 +3548,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Timing-based splits need stored timing data. Most CI tools and test runners support it.
 
 > **Say it in an interview.** Shard by time, not by file count. The slowest shard sets the pipeline time.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20test-sharding-imbalance).
 
 <a id="flaky-tests"></a>
 ### Flaky tests teach everyone to press rerun
@@ -3498,6 +3590,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Flaky tests cost more than runner time. They destroy trust in red builds, and then real failures get rerun into prod. I detect flakes from history, quarantine them with an owner and fix the root causes.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20flaky-tests).
+
 <a id="slow-test-suite"></a>
 ### The test suite takes over an hour
 
@@ -3537,6 +3631,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Feedback time drives behaviour. Over about ten minutes people batch and context switch. I shard tests by timing, keep a fast blocking layer and push slow end-to-end tests later in the pipeline.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20slow-test-suite).
+
 ---
 
 ## Pipeline design
@@ -3567,17 +3663,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The workflow runs fork code with repository secrets because it checks out the PR head under pull_request_target. The linter flags the trigger and the head checkout with secrets in scope.
-- ❌ The DEPLOY_TOKEN has too many scopes. Scope matters, but any secret is exposed here.
-- ❌ actions/checkout v4 is vulnerable. The checkout action does what it is told.
-- ❌ npm ci is unsafe. Installing is fine in an unprivileged context.
+- **Right:** The workflow runs fork code with repository secrets because it checks out the PR head under pull_request_target. The linter flags the trigger and the head checkout with secrets in scope.
+- Wrong: The DEPLOY_TOKEN has too many scopes. Scope matters, but any secret is exposed here.
+- Wrong: actions/checkout v4 is vulnerable. The checkout action does what it is told.
+- Wrong: npm ci is unsafe. Installing is fine in an unprivileged context.
 
 **Fix.**
 
-- ✅ Build fork code under pull_request with no secrets and move privileged steps to a workflow that only reads artifacts. Untrusted code never meets secrets.
-- ❌ Pin actions/checkout to a SHA. The trigger and checkout are still dangerous.
-- ❌ Mask DEPLOY_TOKEN in logs. The attacker's code can send it anywhere without printing it.
-- ❌ Only run the workflow on weekdays. Attackers work weekdays too.
+- **Right:** Build fork code under pull_request with no secrets and move privileged steps to a workflow that only reads artifacts. Untrusted code never meets secrets.
+- Wrong: Pin actions/checkout to a SHA. The trigger and checkout are still dangerous.
+- Wrong: Mask DEPLOY_TOKEN in logs. The attacker's code can send it anywhere without printing it.
+- Wrong: Only run the workflow on weekdays. Attackers work weekdays too.
 
 </details>
 
@@ -3611,7 +3707,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Contributors lose some automation on their pull requests. That is the price of not handing strangers your secrets.
 
-> **Say it in an interview.** pull_request_target plus checkout of the fork is remote code execution with secrets. I build untrusted code only under pull_request.
+> **Say it in an interview.** pull_request_target plus a checkout of the fork's head is the classic way to hand your secrets to a stranger. Untrusted code gets built under pull_request with no secrets. Anything privileged reads the results as data and never runs them.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20pull-request-target-pwn).
 
 <a id="secret-leak-base64"></a>
 ### Secret masked in logs but leaked through base64
@@ -3638,17 +3736,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ A debug step printed the config in base64 and masking does not recognise encoded secrets. The scanner decoded line 2 and found the key.
-- ❌ The secret was never registered as a secret. Even registered secrets are not masked after encoding.
-- ❌ The scanner is producing a false positive. The decoded content holds a real key field.
-- ❌ The deploy target is wrong. The job was blocked for leaking a secret.
+- **Right:** A debug step printed the config in base64 and masking does not recognise encoded secrets. The scanner decoded line 2 and found the key.
+- Wrong: The secret was never registered as a secret. Even registered secrets are not masked after encoding.
+- Wrong: The scanner is producing a false positive. The decoded content holds a real key field.
+- Wrong: The deploy target is wrong. The job was blocked for leaking a secret.
 
 **Fix.**
 
-- ✅ Remove the debug step, rotate the key and delete the logs. The leaked key stops working and no step prints secrets.
-- ❌ Base64 encode it twice. Still trivially decodable.
-- ❌ Make the repository private. Everyone with access can still read logs, and the key stays exposed.
-- ❌ Disable the scanner. The leak continues unseen.
+- **Right:** Remove the debug step, rotate the key and delete the logs. The leaked key stops working and no step prints secrets.
+- Wrong: Base64 encode it twice. Still trivially decodable.
+- Wrong: Make the repository private. Everyone with access can still read logs, and the key stays exposed.
+- Wrong: Disable the scanner. The leak continues unseen.
 
 </details>
 
@@ -3684,6 +3782,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Masking only matches the exact string. Encoded or split secrets are visible. I treat any printing of secrets as a leak.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20secret-leak-base64).
+
 <a id="github-token-403"></a>
 ### Release job gets 403 pushing a tag with GITHUB_TOKEN
 
@@ -3708,17 +3808,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The release job's token is read-only and needs contents write to push a tag. Permissions show contents read and the bot gets 403.
-- ❌ The token expired. An expired token gives 401, not a permission denial.
-- ❌ The tag already exists. That gives a rejected non-fast-forward or already exists message.
-- ❌ GitHub is down. GitHub answered with a precise permission error.
+- **Right:** The release job's token is read-only and needs contents write to push a tag. Permissions show contents read and the bot gets 403.
+- Wrong: The token expired. An expired token gives 401, not a permission denial.
+- Wrong: The tag already exists. That gives a rejected non-fast-forward or already exists message.
+- Wrong: GitHub is down. GitHub answered with a precise permission error.
 
 **Fix.**
 
-- ✅ Add permissions: contents: write to the release job only. The bot can push the tag and other jobs stay read-only.
-- ❌ Set the org default back to read and write. Every job in every repository gets write.
-- ❌ Use a personal access token of a maintainer. A long-lived human token in CI is a bigger risk.
-- ❌ Retry the push. The permissions do not change.
+- **Right:** Add permissions: contents: write to the release job only. The bot can push the tag and other jobs stay read-only.
+- Wrong: Set the org default back to read and write. Every job in every repository gets write.
+- Wrong: Use a personal access token of a maintainer. A long-lived human token in CI is a bigger risk.
+- Wrong: Retry the push. The permissions do not change.
 
 </details>
 
@@ -3752,7 +3852,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Granting write at the workflow level fixes it and over-privileges every job.
 
-> **Say it in an interview.** Read-only token by default, write only where a job needs it. A 403 from the bot means the job did not ask.
+> **Say it in an interview.** Read-only by default, write only for the job that needs it. A 403 for github-actions[bot] usually means the job never asked.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20github-token-403).
 
 <a id="concurrency-cancels-deploy"></a>
 ### Concurrency group cancels a deploy halfway
@@ -3778,17 +3880,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The deploy job shares a cancel-in-progress concurrency group and a newer run cancelled it mid-rollout. The cancel message names the deploy-main group.
-- ❌ The rollout failed health checks. Health checks did not fail, the job was cancelled.
-- ❌ kubectl lost connection. The platform cancelled the step on purpose.
-- ❌ The runner ran out of time. Timeouts give a different message.
+- **Right:** The deploy job shares a cancel-in-progress concurrency group and a newer run cancelled it mid-rollout. The cancel message names the deploy-main group.
+- Wrong: The rollout failed health checks. Health checks did not fail, the job was cancelled.
+- Wrong: kubectl lost connection. The platform cancelled the step on purpose.
+- Wrong: The runner ran out of time. Timeouts give a different message.
 
 **Fix.**
 
-- ✅ Set cancel-in-progress false for the deploy job and keep it true for tests. Deploys queue and finish.
-- ❌ Remove concurrency entirely. Two deploys may then run at the same time.
-- ❌ Rerun the cancelled deploy. Same rule cancels it again on the next merge.
-- ❌ Merge less often. Slows the whole team.
+- **Right:** Set cancel-in-progress false for the deploy job and keep it true for tests. Deploys queue and finish.
+- Wrong: Remove concurrency entirely. Two deploys may then run at the same time.
+- Wrong: Rerun the cancelled deploy. Same rule cancels it again on the next merge.
+- Wrong: Merge less often. Slows the whole team.
 
 </details>
 
@@ -3822,7 +3924,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Queued deploys take longer when merges are frequent. Interrupted deploys leave unknown states.
 
-> **Say it in an interview.** Cancel stale test runs, never cancel deploys. Deploys should queue and complete.
+> **Say it in an interview.** Cancel stale test runs. Never cancel a deploy halfway.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20concurrency-cancels-deploy).
 
 <a id="needs-wrong-dependency"></a>
 ### Deploy job runs before tests finish
@@ -3850,17 +3954,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ deploy-staging needs only build so it ran while unit tests were still going. The graph shows deploy and tests in parallel after build.
-- ❌ Unit tests are flaky. They failed on real errors and the deploy did not wait for them anyway.
-- ❌ Staging deployed the wrong commit. It deployed the commit under test.
-- ❌ The guard tool is wrong. The guard correctly found a deploy of a failing commit.
+- **Right:** deploy-staging needs only build so it ran while unit tests were still going. The graph shows deploy and tests in parallel after build.
+- Wrong: Unit tests are flaky. They failed on real errors and the deploy did not wait for them anyway.
+- Wrong: Staging deployed the wrong commit. It deployed the commit under test.
+- Wrong: The guard tool is wrong. The guard correctly found a deploy of a failing commit.
 
 **Fix.**
 
-- ✅ Add unit-tests and every other gate to deploy-staging needs. Deploy waits for all checks.
-- ❌ Make tests faster so they finish first. A race is still a race.
-- ❌ Deploy only on Fridays. Ordering problems do not depend on the day.
-- ❌ Roll back staging after each failure. Fixes the symptom each time.
+- **Right:** Add unit-tests and every other gate to deploy-staging needs. Deploy waits for all checks.
+- Wrong: Make tests faster so they finish first. A race is still a race.
+- Wrong: Deploy only on Fridays. Ordering problems do not depend on the day.
+- Wrong: Roll back staging after each failure. Fixes the symptom each time.
 
 </details>
 
@@ -3896,6 +4000,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Deploys must depend on every gate. Jobs without needs run in parallel by default.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20needs-wrong-dependency).
+
 <a id="artifacts-not-passed"></a>
 ### Deploy job cannot find the build output
 
@@ -3922,17 +4028,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ dist was built in another job and never uploaded as an artifact. The deploy workspace has no dist and build had no upload step.
-- ❌ The build failed silently. It produced dist on its own runner.
-- ❌ The S3 bucket does not exist. The command failed on the local path first.
-- ❌ The AWS credentials are missing. The error is about a local folder.
+- **Right:** dist was built in another job and never uploaded as an artifact. The deploy workspace has no dist and build had no upload step.
+- Wrong: The build failed silently. It produced dist on its own runner.
+- Wrong: The S3 bucket does not exist. The command failed on the local path first.
+- Wrong: The AWS credentials are missing. The error is about a local folder.
 
 **Fix.**
 
-- ✅ Upload dist in the build job and download it in deploy-staging. Deploy ships the exact build output.
-- ❌ Run npm run build again in the deploy job. It works but ships a different build than the one tested.
-- ❌ Merge the jobs back into one. Loses the separation and parallelism.
-- ❌ Use a cache to pass dist. Caches are best effort and can miss or be stale.
+- **Right:** Upload dist in the build job and download it in deploy-staging. Deploy ships the exact build output.
+- Wrong: Run npm run build again in the deploy job. It works but ships a different build than the one tested.
+- Wrong: Merge the jobs back into one. Loses the separation and parallelism.
+- Wrong: Use a cache to pass dist. Caches are best effort and can miss or be stale.
 
 </details>
 
@@ -3968,6 +4074,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Jobs do not share disks. I pass the build output as an artifact so deploy ships what was tested.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20artifacts-not-passed).
+
 <a id="if-skips-deploy"></a>
 ### An if condition silently skips the deploy
 
@@ -3992,17 +4100,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The condition checks master but the branch is now main, so the deploy is always skipped. github.ref is main while the condition expects master.
-- ❌ Deploys are paused by an environment rule. The job did not wait, it was skipped by its own condition.
-- ❌ The deploy script failed. It never ran because the job was skipped.
-- ❌ The pipeline is broken and should be red. Skipped jobs count as success, that is the trap.
+- **Right:** The condition checks master but the branch is now main, so the deploy is always skipped. github.ref is main while the condition expects master.
+- Wrong: Deploys are paused by an environment rule. The job did not wait, it was skipped by its own condition.
+- Wrong: The deploy script failed. It never ran because the job was skipped.
+- Wrong: The pipeline is broken and should be red. Skipped jobs count as success, that is the trap.
 
 **Fix.**
 
-- ✅ Change the condition to the default branch and alert when a release run creates no deployment. Deploys run and silent skips are caught.
-- ❌ Rename main back to master. Undoes a deliberate change.
-- ❌ Remove the condition. Feature branches would deploy to prod.
-- ❌ Rerun the workflow. The condition is still false.
+- **Right:** Change the condition to the default branch and alert when a release run creates no deployment. Deploys run and silent skips are caught.
+- Wrong: Rename main back to master. Undoes a deliberate change.
+- Wrong: Remove the condition. Feature branches would deploy to prod.
+- Wrong: Rerun the workflow. The condition is still false.
 
 </details>
 
@@ -4036,7 +4144,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Skipped is often green on purpose. Monitor deploys separately so green without deploy is visible.
 
-> **Say it in an interview.** A skipped job looks green. I check conditions after branch renames and alert when no deploy happened.
+> **Say it in an interview.** Skipped looks green. After any branch rename I grep the workflows for the old name, and I want an alert when a release run finishes without creating a deployment.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20if-skips-deploy).
 
 <a id="path-filter-required-check"></a>
 ### Path filters leave a required check stuck on Expected
@@ -4063,17 +4173,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The test workflow is path filtered so it never runs for docs, and its required check never reports. The PR touches only docs and test.yml only triggers on src.
-- ❌ GitHub Actions is down. The build check ran and reported.
-- ❌ The test job is queued behind other runs. No run was ever created.
-- ❌ The reviewer has not approved. The block shown is a missing status, not a review.
+- **Right:** The test workflow is path filtered so it never runs for docs, and its required check never reports. The PR touches only docs and test.yml only triggers on src.
+- Wrong: GitHub Actions is down. The build check ran and reported.
+- Wrong: The test job is queued behind other runs. No run was ever created.
+- Wrong: The reviewer has not approved. The block shown is a missing status, not a review.
 
 **Fix.**
 
-- ✅ Always trigger the workflow and skip work inside, or require a single gate job that always runs. The required check always reports.
-- ❌ Remove test from required checks. Code pull requests could then merge with failing tests.
-- ❌ Ask an admin to bypass every docs pull request. Bypass becomes routine.
-- ❌ Add a dummy commit to src. Pollutes the change.
+- **Right:** Always trigger the workflow and skip work inside, or require a single gate job that always runs. The required check always reports.
+- Wrong: Remove test from required checks. Code pull requests could then merge with failing tests.
+- Wrong: Ask an admin to bypass every docs pull request. Bypass becomes routine.
+- Wrong: Add a dummy commit to src. Pollutes the change.
 
 </details>
 
@@ -4109,6 +4219,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A required check must always report. I filter inside jobs or use an always-on gate job instead of trigger path filters.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20path-filter-required-check).
+
 <a id="dirty-self-hosted-workspace"></a>
 ### Self-hosted runner workspace has files from an old job
 
@@ -4137,17 +4249,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ A deleted file remained in the reused workspace and was bundled into the build. git status shows the untracked legacy file.
-- ❌ The feature flag service is down. Flags were loaded from a stale file in the bundle.
-- ❌ The commit is wrong. The commit does not contain the legacy file.
-- ❌ Smoke tests are flaky. The stale file causes the same failure each time.
+- **Right:** A deleted file remained in the reused workspace and was bundled into the build. git status shows the untracked legacy file.
+- Wrong: The feature flag service is down. Flags were loaded from a stale file in the bundle.
+- Wrong: The commit is wrong. The commit does not contain the legacy file.
+- Wrong: Smoke tests are flaky. The stale file causes the same failure each time.
 
 **Fix.**
 
-- ✅ Clean the workspace at job start and move to ephemeral agents. The build contains only the commit's files.
-- ❌ Delete the file by hand on that agent. Other agents may have their own leftovers.
-- ❌ Add legacy-flags.json to .gitignore. It still sits on disk and gets bundled.
-- ❌ Retry on another agent. Works only by luck and leaves the dirty agent in the pool.
+- **Right:** Clean the workspace at job start and move to ephemeral agents. The build contains only the commit's files.
+- Wrong: Delete the file by hand on that agent. Other agents may have their own leftovers.
+- Wrong: Add legacy-flags.json to .gitignore. It still sits on disk and gets bundled.
+- Wrong: Retry on another agent. Works only by luck and leaves the dirty agent in the pool.
 
 </details>
 
@@ -4183,6 +4295,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Persistent runners carry leftovers between jobs. I clean or use ephemeral runners so builds see only the commit.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20dirty-self-hosted-workspace).
+
 <a id="runner-image-update"></a>
 ### Runner image update removes a tool the pipeline used
 
@@ -4207,17 +4321,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ ubuntu-latest moved to a new image that does not include yq and the workflow never installs it. The image version changed and yq is not found.
-- ❌ Chart.yaml is malformed. yq never ran, so the file was never read.
-- ❌ The PATH is broken by a previous step. This is the first step using a tool missing from the new image.
-- ❌ Network is down. command not found is a local error.
+- **Right:** ubuntu-latest moved to a new image that does not include yq and the workflow never installs it. The image version changed and yq is not found.
+- Wrong: Chart.yaml is malformed. yq never ran, so the file was never read.
+- Wrong: The PATH is broken by a previous step. This is the first step using a tool missing from the new image.
+- Wrong: Network is down. command not found is a local error.
 
 **Fix.**
 
-- ✅ Install yq explicitly at a pinned version in the workflow. The pipeline no longer depends on image contents.
-- ❌ Rerun until a runner with the old image picks it up. The old image is gone.
-- ❌ Replace yq with grep and sed. Fragile YAML parsing.
-- ❌ Switch to ubuntu-latest again. It already is latest, which is the problem.
+- **Right:** Install yq explicitly at a pinned version in the workflow. The pipeline no longer depends on image contents.
+- Wrong: Rerun until a runner with the old image picks it up. The old image is gone.
+- Wrong: Replace yq with grep and sed. Fragile YAML parsing.
+- Wrong: Switch to ubuntu-latest again. It already is latest, which is the problem.
 
 </details>
 
@@ -4253,6 +4367,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** ubuntu-latest is a moving target. I install the tools I need explicitly and treat image upgrades as changes.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20runner-image-update).
+
 <a id="api-rate-limit-ci"></a>
 ### CI hits the API rate limit downloading releases
 
@@ -4278,17 +4394,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ Unauthenticated release API calls from 40 runners sharing one IP used up the 60 per hour limit. Limit 60, remaining 0 and a shared egress IP.
-- ❌ The token lacks permissions. No token was sent.
-- ❌ Helm removed the latest release. The API refused before returning any release.
-- ❌ The runner has no internet. It reached the API and got an answer.
+- **Right:** Unauthenticated release API calls from 40 runners sharing one IP used up the 60 per hour limit. Limit 60, remaining 0 and a shared egress IP.
+- Wrong: The token lacks permissions. No token was sent.
+- Wrong: Helm removed the latest release. The API refused before returning any release.
+- Wrong: The runner has no internet. It reached the API and got an answer.
 
 **Fix.**
 
-- ✅ Pass a token to the setup step and cache or pin the tool version. Calls are authenticated and fewer are needed.
-- ❌ Retry with backoff for an hour. Jobs wait an hour.
-- ❌ Add more runners. They share the same IP and allowance.
-- ❌ Use version latest everywhere. That still calls the API, and adds drift.
+- **Right:** Pass a token to the setup step and cache or pin the tool version. Calls are authenticated and fewer are needed.
+- Wrong: Retry with backoff for an hour. Jobs wait an hour.
+- Wrong: Add more runners. They share the same IP and allowance.
+- Wrong: Use version latest everywhere. That still calls the API, and adds drift.
 
 </details>
 
@@ -4324,6 +4440,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Anonymous API calls share a tiny per-IP allowance behind NAT. I authenticate and cache tool downloads.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20api-rate-limit-ci).
+
 <a id="cron-utc-surprise"></a>
 ### Nightly job runs at the wrong time: cron is in UTC
 
@@ -4348,17 +4466,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The cron is evaluated in UTC so 2 AM UTC is 6 PM local, outside the window. The run started at 02:00Z which is 18:00 local.
-- ❌ The guard window is misconfigured. The guard is right, the job ran at the wrong local time.
-- ❌ The runner clock is wrong. Timestamps are consistent UTC.
-- ❌ GitHub delayed the schedule. It ran on time, in UTC.
+- **Right:** The cron is evaluated in UTC so 2 AM UTC is 6 PM local, outside the window. The run started at 02:00Z which is 18:00 local.
+- Wrong: The guard window is misconfigured. The guard is right, the job ran at the wrong local time.
+- Wrong: The runner clock is wrong. Timestamps are consistent UTC.
+- Wrong: GitHub delayed the schedule. It ran on time, in UTC.
 
 **Fix.**
 
-- ✅ Rewrite the cron for 10:00 UTC with a comment for the local time, and decide how DST should behave. The job runs in the intended window.
-- ❌ Remove the guard. The heavy export runs during peak hours.
-- ❌ Change the runner time zone. Schedules are evaluated by the platform in UTC regardless.
-- ❌ Run the job by hand every night. Daily toil that someone will forget.
+- **Right:** Rewrite the cron for 10:00 UTC with a comment for the local time, and decide how DST should behave. The job runs in the intended window.
+- Wrong: Remove the guard. The heavy export runs during peak hours.
+- Wrong: Change the runner time zone. Schedules are evaluated by the platform in UTC regardless.
+- Wrong: Run the job by hand every night. Daily toil that someone will forget.
 
 </details>
 
@@ -4394,6 +4512,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** CI cron is UTC. I write schedules in UTC and handle local time on purpose when the business needs it.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20cron-utc-surprise).
+
 <a id="manual-approval-bottleneck"></a>
 ### Manual approval gate waits all weekend
 
@@ -4418,17 +4538,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The prod environment needs one of two named people and both are away. The job is waiting on reviewers who are both away.
-- ❌ The deploy failed. It never started, it is waiting.
-- ❌ Checks are still running. All checks passed on Friday.
-- ❌ The runner pool is empty. Waiting for review happens before a runner is used.
+- **Right:** The prod environment needs one of two named people and both are away. The job is waiting on reviewers who are both away.
+- Wrong: The deploy failed. It never started, it is waiting.
+- Wrong: Checks are still running. All checks passed on Friday.
+- Wrong: The runner pool is empty. Waiting for review happens before a runner is used.
 
 **Fix.**
 
-- ✅ Make an on-call team the approver and automate approval for standard changes. Someone can always approve and routine changes do not wait.
-- ❌ Remove protection from prod. Anything can deploy anytime.
-- ❌ Share alice's login. Breaks accountability and security.
-- ❌ Wait until Monday. The hotfix stays waiting.
+- **Right:** Make an on-call team the approver and automate approval for standard changes. Someone can always approve and routine changes do not wait.
+- Wrong: Remove protection from prod. Anything can deploy anytime.
+- Wrong: Share alice's login. Breaks accountability and security.
+- Wrong: Wait until Monday. The hotfix stays waiting.
 
 </details>
 
@@ -4464,6 +4584,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A manual gate with two named people is a single point of failure for delivery. I use team approvers and automate standard changes.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20manual-approval-bottleneck).
+
 <a id="reusable-workflow-unpinned"></a>
 ### Shared reusable workflow changed and broke every repo
 
@@ -4488,17 +4610,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The shared workflow at main renamed a required input and every caller uses main. The error names the new input and main changed minutes ago.
-- ❌ Each repository's ci.yml is broken. They were unchanged.
-- ❌ GitHub Actions rejected valid YAML. The validation names a real missing input.
-- ❌ Node 22 is not supported. The error is about a workflow input.
+- **Right:** The shared workflow at main renamed a required input and every caller uses main. The error names the new input and main changed minutes ago.
+- Wrong: Each repository's ci.yml is broken. They were unchanged.
+- Wrong: GitHub Actions rejected valid YAML. The validation names a real missing input.
+- Wrong: Node 22 is not supported. The error is about a workflow input.
 
 **Fix.**
 
-- ✅ Revert the change, tag reusable workflow versions and pin consumers to a major tag. Consumers upgrade deliberately.
-- ❌ Edit all fifty repositories today. Lots of churn and still unpinned.
-- ❌ Make every input optional forever. Hides mistakes and grows the interface.
-- ❌ Rerun failed jobs. The workflow is still invalid.
+- **Right:** Revert the change, tag reusable workflow versions and pin consumers to a major tag. Consumers upgrade deliberately.
+- Wrong: Edit all fifty repositories today. Lots of churn and still unpinned.
+- Wrong: Make every input optional forever. Hides mistakes and grows the interface.
+- Wrong: Rerun failed jobs. The workflow is still invalid.
 
 </details>
 
@@ -4534,6 +4656,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Reusable workflows are a shared library. I version them and pin consumers so one change cannot break everyone at once.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20reusable-workflow-unpinned).
+
 <a id="merge-queue-required-check"></a>
 ### Merge queue stalls because checks do not run on queue branches
 
@@ -4558,17 +4682,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The test workflow does not trigger on merge_group so queue branches never get the required check. Triggers list lacks merge_group and the queue waits on test.
-- ❌ Tests are slow. No run exists at all.
-- ❌ The pull request has conflicts. The queue created a branch successfully.
-- ❌ Runners are offline. No job was ever queued.
+- **Right:** The test workflow does not trigger on merge_group so queue branches never get the required check. Triggers list lacks merge_group and the queue waits on test.
+- Wrong: Tests are slow. No run exists at all.
+- Wrong: The pull request has conflicts. The queue created a branch successfully.
+- Wrong: Runners are offline. No job was ever queued.
 
 **Fix.**
 
-- ✅ Add merge_group to the required workflows' triggers. Checks run for queue entries and the queue merges.
-- ❌ Disable the merge queue. Back to untested merge results.
-- ❌ Make test not required. The queue merges untested.
-- ❌ Increase the queue timeout. It still waits for a check that never runs.
+- **Right:** Add merge_group to the required workflows' triggers. Checks run for queue entries and the queue merges.
+- Wrong: Disable the merge queue. Back to untested merge results.
+- Wrong: Make test not required. The queue merges untested.
+- Wrong: Increase the queue timeout. It still waits for a check that never runs.
 
 </details>
 
@@ -4604,6 +4728,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Merge queues need the checks to trigger on the queue event. Otherwise the queue waits forever.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20merge-queue-required-check).
+
 <a id="build-vs-deploy-rebuild"></a>
 ### Prod deploy rebuilds the app instead of promoting the tested artifact
 
@@ -4629,17 +4755,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The prod job rebuilt the image and got a different base than staging tested. Digests differ for the same commit and the new image lacks a library.
-- ❌ The prod cluster is misconfigured. The image itself crashes on a missing library.
-- ❌ The code commit is broken. Staging passed with the same commit.
-- ❌ The registry corrupted the image. The rebuild produced a valid but different image.
+- **Right:** The prod job rebuilt the image and got a different base than staging tested. Digests differ for the same commit and the new image lacks a library.
+- Wrong: The prod cluster is misconfigured. The image itself crashes on a missing library.
+- Wrong: The code commit is broken. Staging passed with the same commit.
+- Wrong: The registry corrupted the image. The rebuild produced a valid but different image.
 
 **Fix.**
 
-- ✅ Promote the staging digest to prod and pin base images by digest. Prod runs exactly what passed staging.
-- ❌ Add libssl to the Dockerfile and rebuild. Prod still runs a different untested image.
-- ❌ Retry the prod build. It rebuilds again.
-- ❌ Disable the progress deadline. The pods still crash.
+- **Right:** Promote the staging digest to prod and pin base images by digest. Prod runs exactly what passed staging.
+- Wrong: Add libssl to the Dockerfile and rebuild. Prod still runs a different untested image.
+- Wrong: Retry the prod build. It rebuilds again.
+- Wrong: Disable the progress deadline. The pods still crash.
 
 </details>
 
@@ -4675,6 +4801,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Build once, promote the digest. Rebuilding per environment ships untested artifacts.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20build-vs-deploy-rebuild).
+
 <a id="runner-exhaustion"></a>
 ### Runner exhaustion: jobs wait for hours
 
@@ -4682,7 +4810,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| A release push doubles the commit rate while some runners are offline. | A fixed runner pool with no autoscaling and no alert on queue wait. | Size CI for peaks and measure wait time, not just job time. |
+| A release push doubles the commit rate while some runners are offline. | A fixed runner pool with no autoscaling and no alert on queue wait. | Size CI for peaks and measure wait time as well as job time. |
 
 **In plain words.** CI runners are the machines that run your builds. If you have four and each build takes fifteen minutes, you can do sixteen builds an hour. If people push more than that, builds wait in line. If two runners break, the line grows twice as fast.
 
@@ -4712,6 +4840,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Autoscaling costs money and can hit cloud quotas. Warm pools cost money when idle. Set a budget and a maximum.
 
 > **Say it in an interview.** CI is a queueing system. If arrival rate beats service rate, wait time grows without bound. I autoscale runners on queue length, cancel superseded jobs and alert on wait time.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20runner-exhaustion).
 
 <a id="ci-queue-spike"></a>
 ### The team doubles and CI does not
@@ -4751,6 +4881,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** CI capacity is a capacity planning problem like any other. I autoscale, track wait time and plan runner budget with headcount.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20ci-queue-spike).
+
 <a id="pipeline-config-sprawl"></a>
 ### Every repository has its own copy of the pipeline
 
@@ -4788,6 +4920,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Central templates can become rigid and slow to change. Allow extension points and keep the template small.
 
 > **Say it in an interview.** Copy-pasted pipelines drift and hide risk. I prefer versioned shared templates owned by a platform team, with required checks enforced centrally.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20pipeline-config-sprawl).
 
 <a id="expired-ci-credentials"></a>
 ### A long-lived CI credential expires and nothing deploys
@@ -4827,6 +4961,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Static CI keys expire, leak and outlive their owners. I use per-job federated credentials, and where I cannot, I track expiry and alert early.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20expired-ci-credentials).
+
 <a id="expired-cert-pipeline"></a>
 ### An expired certificate stops the pipeline
 
@@ -4861,9 +4997,11 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Fix for good.** Automate renewal with a tool such as cert-manager or ACME. Alert at thirty, fourteen and seven days. Keep an inventory of certificates used by delivery systems.
 
-**Trade-offs.** Automated renewal can fail silently too. Monitor the expiry date, not just the renewal job.
+**Trade-offs.** Automated renewal can fail silently too. Monitor the expiry date itself. A renewal job can report success and leave the old certificate in place.
 
 > **Say it in an interview.** Certificate expiry is a scheduled outage. I automate renewal, alert on days left from outside and keep an inventory.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20expired-cert-pipeline).
 
 <a id="staging-not-like-prod"></a>
 ### Staging does not look like prod
@@ -4897,11 +5035,13 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Fix now.** Fix the specific difference behind the latest incident.
 
-**Fix for good.** Build every environment from the same code and values with only small, explicit overlays. Keep versions in sync. Use production-like data volumes, anonymised. Test failure modes, not just happy paths.
+**Fix for good.** Build every environment from the same code and values with only small, explicit overlays. Keep versions in sync. Use production-like data volumes, anonymised. Test failure modes too.
 
 **Trade-offs.** A full copy of prod is expensive. Match what matters for risk: versions, config, topology and data shape. Scale can be smaller if you test performance separately.
 
 > **Say it in an interview.** Staging is a prediction tool. I keep it built from the same code and versions as prod, with known small differences, and I track which incidents it missed.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20staging-not-like-prod).
 
 <a id="shared-staging-contention"></a>
 ### One shared staging environment for twenty teams
@@ -4941,6 +5081,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A single shared staging is a queue and a blast radius. I give each change its own short-lived environment built from the prod templates.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20shared-staging-contention).
+
 <a id="test-data-problems"></a>
 ### Tests depend on data that someone else deleted
 
@@ -4978,6 +5120,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Self-contained tests are slower to write and run. They are far more reliable.
 
 > **Say it in an interview.** Shared test data is shared state. I make tests create their own data with factories and use anonymised or synthetic data for realism.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20test-data-problems).
 
 <a id="ephemeral-env-sprawl"></a>
 ### Ephemeral environments that never die
@@ -5017,6 +5161,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Automating creation without deletion is a cost leak. I tie preview environments to the pull request lifecycle, add a time to live and run a reaper.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20ephemeral-env-sprawl).
+
 <a id="ci-cost-explosion"></a>
 ### The CI bill triples in a quarter
 
@@ -5054,6 +5200,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Cost cuts can slow pipelines and hurt developers. Measure developer wait time alongside cost.
 
 > **Say it in an interview.** CI cost is driven by volume times duration times machine size. I attribute it to teams, remove waste like superseded runs and big matrices, and watch wait time so savings do not slow people down.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20ci-cost-explosion).
 
 <a id="runner-autoscaling-cost"></a>
 ### Runner autoscaling without a ceiling
@@ -5093,6 +5241,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Every autoscaler needs a ceiling and an alarm. I cap runner pools, set quotas per team and alert on unusual run counts.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20runner-autoscaling-cost).
+
 <a id="artifact-storage-growth"></a>
 ### Artifact storage grows forever
 
@@ -5131,6 +5281,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Artifacts need retention by type. I keep releases and in-use digests, expire snapshots and pull request builds and check usage before deleting.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20artifact-storage-growth).
+
 ---
 
 ## Docker and images
@@ -5163,17 +5315,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ There is no .dockerignore so the host node_modules, built for macOS, is copied over the image's own install. Huge context and a missing Linux native module after COPY . .
-- ❌ Rollup is broken. The Linux binary would be installed by npm ci inside the image.
-- ❌ The registry is slow. Context transfer is local, not the registry.
-- ❌ The base image lacks Node. npm ran inside the image.
+- **Right:** There is no .dockerignore so the host node_modules, built for macOS, is copied over the image's own install. Huge context and a missing Linux native module after COPY . .
+- Wrong: Rollup is broken. The Linux binary would be installed by npm ci inside the image.
+- Wrong: The registry is slow. Context transfer is local, not the registry.
+- Wrong: The base image lacks Node. npm ran inside the image.
 
 **Fix.**
 
-- ✅ Add a .dockerignore excluding node_modules, .git and dist. Small context and the image keeps its own Linux install.
-- ❌ Run npm ci on the host before building. Copies host binaries again.
-- ❌ Install rollup Linux binary manually. Hides the context problem.
-- ❌ Use a bigger runner. Context and binary mismatch remain.
+- **Right:** Add a .dockerignore excluding node_modules, .git and dist. Small context and the image keeps its own Linux install.
+- Wrong: Run npm ci on the host before building. Copies host binaries again.
+- Wrong: Install rollup Linux binary manually. Hides the context problem.
+- Wrong: Use a bigger runner. Context and binary mismatch remain.
 
 </details>
 
@@ -5209,6 +5361,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** The build context is everything the daemon can see. I keep it small with .dockerignore and copy only what the image needs.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20missing-dockerignore).
+
 <a id="layer-cache-busted"></a>
 ### Every code change reinstalls all dependencies in Docker
 
@@ -5236,17 +5390,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ COPY . . comes before npm ci so any source change busts the install layer. The install ran fully although only app.ts changed.
-- ❌ The GHA cache is broken. The cache cannot help a layer whose input changed.
-- ❌ npm is slow today. It runs every time because of layer order.
-- ❌ The base image changed. Step 1 was cached.
+- **Right:** COPY . . comes before npm ci so any source change busts the install layer. The install ran fully although only app.ts changed.
+- Wrong: The GHA cache is broken. The cache cannot help a layer whose input changed.
+- Wrong: npm is slow today. It runs every time because of layer order.
+- Wrong: The base image changed. Step 1 was cached.
 
 **Fix.**
 
-- ✅ Copy package.json and the lockfile, run npm ci, then copy the source. The install layer is reused when only code changes.
-- ❌ Raise the stage budget. Every build stays slow.
-- ❌ Use a bigger runner. The same install still runs each time.
-- ❌ Skip the docker build on small changes. Ships without a new image.
+- **Right:** Copy package.json and the lockfile, run npm ci, then copy the source. The install layer is reused when only code changes.
+- Wrong: Raise the stage budget. Every build stays slow.
+- Wrong: Use a bigger runner. The same install still runs each time.
+- Wrong: Skip the docker build on small changes. Ships without a new image.
 
 </details>
 
@@ -5282,6 +5436,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Layer order decides cache hits. Manifests first, install, then source.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20layer-cache-busted).
+
 <a id="multistage-missing-files"></a>
 ### Multi-stage build: the final image is missing files
 
@@ -5307,17 +5463,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The final stage copies only dist and the app reads templates from outside it. ENOENT on /app/templates while only dist was copied.
-- ❌ The template file has a syntax error. The file does not exist in the image.
-- ❌ Port 8080 is blocked. The app crashed before listening.
-- ❌ The base image is wrong. Node started and ran the app.
+- **Right:** The final stage copies only dist and the app reads templates from outside it. ENOENT on /app/templates while only dist was copied.
+- Wrong: The template file has a syntax error. The file does not exist in the image.
+- Wrong: Port 8080 is blocked. The app crashed before listening.
+- Wrong: The base image is wrong. Node started and ran the app.
 
 **Fix.**
 
-- ✅ Copy templates from the build stage and keep the container smoke test. The file exists and future omissions fail in CI.
-- ❌ Use a single stage image with everything. Bigger image with build tools in prod.
-- ❌ Mount templates as a volume in prod. Adds a deploy dependency to fix a build bug.
-- ❌ Remove the smoke test. The crash moves to staging.
+- **Right:** Copy templates from the build stage and keep the container smoke test. The file exists and future omissions fail in CI.
+- Wrong: Use a single stage image with everything. Bigger image with build tools in prod.
+- Wrong: Mount templates as a volume in prod. Adds a deploy dependency to fix a build bug.
+- Wrong: Remove the smoke test. The crash moves to staging.
 
 </details>
 
@@ -5353,6 +5509,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Multi-stage builds keep images slim but can drop runtime files. I smoke test the final image in CI.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20multistage-missing-files).
+
 <a id="root-user-policy"></a>
 ### Pod rejected: container runs as root
 
@@ -5377,17 +5535,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The image runs as root and the namespace enforces restricted pod security. The error names runAsNonRoot and the image has no user.
-- ❌ The deployer lacks RBAC rights. The deployment was configured. Pods were rejected by policy.
-- ❌ The image is missing. Admission ran before any image pull.
-- ❌ The namespace does not exist. The deployment applied in it.
+- **Right:** The image runs as root and the namespace enforces restricted pod security. The error names runAsNonRoot and the image has no user.
+- Wrong: The deployer lacks RBAC rights. The deployment was configured. Pods were rejected by policy.
+- Wrong: The image is missing. Admission ran before any image pull.
+- Wrong: The namespace does not exist. The deployment applied in it.
 
 **Fix.**
 
-- ✅ Add USER 10001 in the Dockerfile and set runAsNonRoot in the pod securityContext. Pods meet the policy.
-- ❌ Label the namespace privileged. Removes protection for everything there.
-- ❌ Set runAsUser 0 explicitly. Still root, still rejected.
-- ❌ Deploy to another namespace without policy. Moves the risk elsewhere.
+- **Right:** Add USER 10001 in the Dockerfile and set runAsNonRoot in the pod securityContext. Pods meet the policy.
+- Wrong: Label the namespace privileged. Removes protection for everything there.
+- Wrong: Set runAsUser 0 explicitly. Still root, still rejected.
+- Wrong: Deploy to another namespace without policy. Moves the risk elsewhere.
 
 </details>
 
@@ -5423,6 +5581,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Containers should not run as root. I set USER in the image and runAsNonRoot in the spec, and check it in CI.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20root-user-policy).
+
 <a id="exec-format-error"></a>
 ### exec format error: image built for the wrong CPU architecture
 
@@ -5451,17 +5611,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The image was built for arm64 and the nodes are amd64. exec format error with mismatched architectures.
-- ❌ The binary is not executable. That gives permission denied.
-- ❌ The app has a config error. The binary never started.
-- ❌ The node is out of memory. OOM gives exit code 137, not exec format.
+- **Right:** The image was built for arm64 and the nodes are amd64. exec format error with mismatched architectures.
+- Wrong: The binary is not executable. That gives permission denied.
+- Wrong: The app has a config error. The binary never started.
+- Wrong: The node is out of memory. OOM gives exit code 137, not exec format.
 
 **Fix.**
 
-- ✅ Build the image in CI for linux/amd64 or multi-arch and redeploy. Binaries match the nodes.
-- ❌ Add arm64 nodes for this service. Works but hides the hand-built image process.
-- ❌ chmod +x the binary. Permissions are not the issue.
-- ❌ Restart the pods. The same image fails again.
+- **Right:** Build the image in CI for linux/amd64 or multi-arch and redeploy. Binaries match the nodes.
+- Wrong: Add arm64 nodes for this service. Works but hides the hand-built image process.
+- Wrong: chmod +x the binary. Permissions are not the issue.
+- Wrong: Restart the pods. The same image fails again.
 
 </details>
 
@@ -5495,7 +5655,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Multi-arch builds take longer, especially with emulation. Native runners for each arch are faster.
 
-> **Say it in an interview.** exec format error is an architecture mismatch. I build in CI for the target platform, multi-arch if needed.
+> **Say it in an interview.** exec format error means the binary is for the wrong CPU. Usually an image someone built on an arm64 laptop and pushed by hand.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20exec-format-error).
 
 <a id="latest-tag-moved"></a>
 ### FROM node:latest moved and the build broke
@@ -5522,17 +5684,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ node:latest moved to a new major and a native module does not support it yet. The base resolved to Node 24 while the last green build used 22.
-- ❌ The lockfile changed. The commit did not change dependencies.
-- ❌ make is missing. make ran and failed compiling for the new ABI.
-- ❌ Docker Hub is down. The base was pulled successfully.
+- **Right:** node:latest moved to a new major and a native module does not support it yet. The base resolved to Node 24 while the last green build used 22.
+- Wrong: The lockfile changed. The commit did not change dependencies.
+- Wrong: make is missing. make ran and failed compiling for the new ABI.
+- Wrong: Docker Hub is down. The base was pulled successfully.
 
 **Fix.**
 
-- ✅ Pin FROM node:22-bookworm-slim with a digest and update via a bot. Builds are reproducible and upgrades are reviewed.
-- ❌ Upgrade better-sqlite3 blindly. There may be no compatible release yet.
-- ❌ Retry the build. latest still points to 24.
-- ❌ Clear the Docker cache. Pulls the same new base.
+- **Right:** Pin FROM node:22-bookworm-slim with a digest and update via a bot. Builds are reproducible and upgrades are reviewed.
+- Wrong: Upgrade better-sqlite3 blindly. There may be no compatible release yet.
+- Wrong: Retry the build. latest still points to 24.
+- Wrong: Clear the Docker cache. Pulls the same new base.
 
 </details>
 
@@ -5568,6 +5730,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** latest is a moving target. I pin base images by version and digest and let a bot propose updates.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20latest-tag-moved).
+
 <a id="apt-unpinned"></a>
 ### apt-get install fails: package version not found
 
@@ -5593,17 +5757,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ apt-get update is a stale cached layer and the pinned curl version was removed from the mirror. update is CACHED and the exact .deb returns 404.
-- ❌ The network is down. The mirror answered 404.
-- ❌ curl does not exist in Debian. The package exists with a newer version.
-- ❌ The base image is corrupted. Earlier steps ran fine.
+- **Right:** apt-get update is a stale cached layer and the pinned curl version was removed from the mirror. update is CACHED and the exact .deb returns 404.
+- Wrong: The network is down. The mirror answered 404.
+- Wrong: curl does not exist in Debian. The package exists with a newer version.
+- Wrong: The base image is corrupted. Earlier steps ran fine.
 
 **Fix.**
 
-- ✅ Put apt-get update and install in one RUN and pin to the release or use a snapshot mirror. The index is fresh and the version exists.
-- ❌ Add --fix-missing. The file is still gone.
-- ❌ Disable the Docker cache forever. Slow builds and still a missing exact version.
-- ❌ Copy a .deb from a laptop. Unverified binaries in the image.
+- **Right:** Put apt-get update and install in one RUN and pin to the release or use a snapshot mirror. The index is fresh and the version exists.
+- Wrong: Add --fix-missing. The file is still gone.
+- Wrong: Disable the Docker cache forever. Slow builds and still a missing exact version.
+- Wrong: Copy a .deb from a laptop. Unverified binaries in the image.
 
 </details>
 
@@ -5639,6 +5803,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** apt update and install belong in the same layer. For exact versions I use a snapshot mirror.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20apt-unpinned).
+
 <a id="secret-in-layer"></a>
 ### A secret baked into an image layer
 
@@ -5664,17 +5830,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The token was copied into an earlier layer and deleting it later does not remove it. The secret is in the COPY layer even though a later layer removes the file.
-- ❌ Trivy is giving a false positive. The layer really contains .npmrc with a token.
-- ❌ The token is expired so it does not matter. It may still be valid and anyone can read it.
-- ❌ The final stage is fine. This is a single-stage image.
+- **Right:** The token was copied into an earlier layer and deleting it later does not remove it. The secret is in the COPY layer even though a later layer removes the file.
+- Wrong: Trivy is giving a false positive. The layer really contains .npmrc with a token.
+- Wrong: The token is expired so it does not matter. It may still be valid and anyone can read it.
+- Wrong: The final stage is fine. This is a single-stage image.
 
 **Fix.**
 
-- ✅ Revoke the token and use a BuildKit secret mount for npm ci. The secret is never stored in a layer.
-- ❌ Squash the image. Old pushed layers already leaked, and squashing is easy to forget.
-- ❌ Pass the token as a build arg. Build args are stored in image history.
-- ❌ Ignore secrets in the scan. The leaked token stays in the image.
+- **Right:** Revoke the token and use a BuildKit secret mount for npm ci. The secret is never stored in a layer.
+- Wrong: Squash the image. Old pushed layers already leaked, and squashing is easy to forget.
+- Wrong: Pass the token as a build arg. Build args are stored in image history.
+- Wrong: Ignore secrets in the scan. The leaked token stays in the image.
 
 </details>
 
@@ -5710,6 +5876,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Deleting a file in a later layer does not remove it from the image. I use build secret mounts.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20secret-in-layer).
+
 <a id="entrypoint-cmd-confusion"></a>
 ### ENTRYPOINT and CMD combine into a broken command
 
@@ -5735,17 +5903,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ ENTRYPOINT is node and CMD also starts with node, so the container runs node node server.js. Inspect shows both and node tries to load a module named node.
-- ❌ server.js is missing. Node failed on a module called node first.
-- ❌ The base image lacks Node. Node ran and printed its loader error.
-- ❌ The working directory is wrong. The path shows /app, which is correct.
+- **Right:** ENTRYPOINT is node and CMD also starts with node, so the container runs node node server.js. Inspect shows both and node tries to load a module named node.
+- Wrong: server.js is missing. Node failed on a module called node first.
+- Wrong: The base image lacks Node. Node ran and printed its loader error.
+- Wrong: The working directory is wrong. The path shows /app, which is correct.
 
 **Fix.**
 
-- ✅ Set ENTRYPOINT node with CMD server.js, or use only CMD node server.js. The container runs the right command.
-- ❌ Add a file called node to the image. Nonsense workaround.
-- ❌ Override the command in Kubernetes. Every consumer needs the override.
-- ❌ Use a shell form ENTRYPOINT. Breaks signal handling and still duplicates.
+- **Right:** Set ENTRYPOINT node with CMD server.js, or use only CMD node server.js. The container runs the right command.
+- Wrong: Add a file called node to the image. Nonsense workaround.
+- Wrong: Override the command in Kubernetes. Every consumer needs the override.
+- Wrong: Use a shell form ENTRYPOINT. Breaks signal handling and still duplicates.
 
 </details>
 
@@ -5781,6 +5949,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** CMD is appended to ENTRYPOINT. I keep the executable in one and arguments in the other, and run the image in CI.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20entrypoint-cmd-confusion).
+
 <a id="pid1-signals"></a>
 ### Container ignores SIGTERM and gets killed after 30 seconds
 
@@ -5806,17 +5976,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The app runs under sh as PID 1 and never receives SIGTERM, so it is killed with requests in flight. PID 1 is sh and pods are killed at the grace period.
-- ❌ The readiness probe is too slow. The failures are at termination, not startup.
-- ❌ The grace period is too short. The app never started shutting down at all.
-- ❌ The load balancer is broken. Resets happen when pods are killed.
+- **Right:** The app runs under sh as PID 1 and never receives SIGTERM, so it is killed with requests in flight. PID 1 is sh and pods are killed at the grace period.
+- Wrong: The readiness probe is too slow. The failures are at termination, not startup.
+- Wrong: The grace period is too short. The app never started shutting down at all.
+- Wrong: The load balancer is broken. Resets happen when pods are killed.
 
 **Fix.**
 
-- ✅ Use exec form CMD node server.js or tini, handle SIGTERM and add a short preStop sleep. The app drains connections and exits cleanly.
-- ❌ Raise the grace period to 120 seconds. Still killed, just later.
-- ❌ Set the restart policy to Always. It already is and does not affect shutdown.
-- ❌ Deploy only at night. Fewer users see the errors, they still happen.
+- **Right:** Use exec form CMD node server.js or tini, handle SIGTERM and add a short preStop sleep. The app drains connections and exits cleanly.
+- Wrong: Raise the grace period to 120 seconds. Still killed, just later.
+- Wrong: Set the restart policy to Always. It already is and does not affect shutdown.
+- Wrong: Deploy only at night. Fewer users see the errors, they still happen.
 
 </details>
 
@@ -5850,7 +6020,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** An init process adds a tiny binary. It also reaps zombie processes.
 
-> **Say it in an interview.** PID 1 gets the signals. With shell form CMD the app never hears SIGTERM. I use exec form or tini and handle shutdown.
+> **Say it in an interview.** If pods always take exactly the grace period to stop, the app is not getting SIGTERM. Shell-form CMD is the usual reason. I switch to exec form or tini and make the app drain connections.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20pid1-signals).
 
 <a id="scan-blocks-critical-cve"></a>
 ### Image scan blocks the release on a critical CVE
@@ -5877,17 +6049,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The two-month-old base image has a critical libssl CVE with a fixed version available. The report shows installed and fixed versions and an old base.
-- ❌ The app code has a vulnerability. The finding is in a system library.
-- ❌ Trivy database is outdated. It found a recent CVE, so it is current.
-- ❌ The scanner is too strict. A critical with a fix is exactly what it should block.
+- **Right:** The two-month-old base image has a critical libssl CVE with a fixed version available. The report shows installed and fixed versions and an old base.
+- Wrong: The app code has a vulnerability. The finding is in a system library.
+- Wrong: Trivy database is outdated. It found a recent CVE, so it is current.
+- Wrong: The scanner is too strict. A critical with a fix is exactly what it should block.
 
 **Fix.**
 
-- ✅ Rebuild on the current patched base and schedule regular base rebuilds. The CVE is gone and future ones are patched faster.
-- ❌ Add the CVE to the ignore list with no expiry. A fixable critical stays forever.
-- ❌ Remove the scan step. Every future vulnerability ships.
-- ❌ Lower the gate to HIGH only. The critical still ships.
+- **Right:** Rebuild on the current patched base and schedule regular base rebuilds. The CVE is gone and future ones are patched faster.
+- Wrong: Add the CVE to the ignore list with no expiry. A fixable critical stays forever.
+- Wrong: Remove the scan step. Every future vulnerability ships.
+- Wrong: Lower the gate to HIGH only. The critical still ships.
 
 </details>
 
@@ -5922,6 +6094,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Strict gates can block urgent fixes. A reviewed exception with expiry is better than turning the gate off.
 
 > **Say it in an interview.** When a scan blocks on a CVE with a fix available, I rebuild on the patched base. Exceptions are time-limited and reviewed.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20scan-blocks-critical-cve).
 
 <a id="image-tag-mutation"></a>
 ### Someone re-pushed the same tag with different code
@@ -5962,6 +6136,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A tag is a pointer, a digest is the content. I deploy by digest, make tags immutable and use one tag per build so what we test is what we run.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20image-tag-mutation).
+
 <a id="registry-outage"></a>
 ### The container registry is down and nothing can deploy
 
@@ -5999,6 +6175,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Mirrors cost storage and need syncing. They can serve stale images if the sync stops, so monitor the sync.
 
 > **Say it in an interview.** The registry is a tier-0 dependency of delivery and of scale-out. I mirror per region, pull through a cache and test the outage.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20registry-outage).
 
 <a id="registry-rate-limit"></a>
 ### Public registry rate limits throttle CI
@@ -6038,6 +6216,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Shared NAT plus anonymous pulls means you share one small allowance. I authenticate and pull through a cache so public limits do not decide my deploy speed.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20registry-rate-limit).
+
 <a id="image-bloat"></a>
 ### Bloated images slow every build and every pod start
 
@@ -6075,6 +6255,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Very minimal images have no shell for debugging. Use ephemeral debug containers instead of shipping tools in every image.
 
 > **Say it in an interview.** Image size is paid on every push and every pull. I use multi-stage builds, slim bases and a size budget, and debug with ephemeral containers.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20image-bloat).
 
 <a id="rebuild-per-environment"></a>
 ### Prod runs a different build from the one staging tested
@@ -6114,6 +6296,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Build once, promote many. The artifact that passed staging is the one that goes to prod, identified by digest, with config injected per environment.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20rebuild-per-environment).
+
 <a id="registry-cleanup-in-use"></a>
 ### A cleanup job deletes images that are still running
 
@@ -6142,7 +6326,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **How to confirm it.** Pull errors that say the manifest is not found. Registry audit logs showing deletions. Running image digests that no longer exist in the registry.
 
-**Going deeper (advanced).** Some registries support rules that keep images pulled recently, which is a useful proxy for in use. A better source of truth is the cluster inventory plus the GitOps repository. Tools can export all running digests to a keep list that the cleanup job reads. Also protect images needed for rollback, not just the current one.
+**Going deeper (advanced).** Some registries support rules that keep images pulled recently, which is a useful proxy for in use. A better source of truth is the cluster inventory plus the GitOps repository. Tools can export all running digests to a keep list that the cleanup job reads. Also keep the images you would roll back to.
 
 **Fix now.** Rebuild and push the image, or restore it from a mirror, then redeploy by digest.
 
@@ -6151,6 +6335,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Smarter retention keeps more images and costs more storage. It is much cheaper than an outage.
 
 > **Say it in an interview.** Retention must know what is in use. I exclude digests referenced by clusters and manifests and always run cleanup in report mode first.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20registry-cleanup-in-use).
 
 ---
 
@@ -6182,17 +6368,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The deploy uses tag 4c1e9a2 but the build pushed sha-4c1e9a2. manifest unknown for a tag that differs from the pushed one.
-- ❌ Registry credentials expired. That gives unauthorized, not manifest unknown.
-- ❌ The node has no disk. Disk issues show as different events.
-- ❌ The image is too big. Size does not cause manifest unknown.
+- **Right:** The deploy uses tag 4c1e9a2 but the build pushed sha-4c1e9a2. manifest unknown for a tag that differs from the pushed one.
+- Wrong: Registry credentials expired. That gives unauthorized, not manifest unknown.
+- Wrong: The node has no disk. Disk issues show as different events.
+- Wrong: The image is too big. Size does not cause manifest unknown.
 
 **Fix.**
 
-- ✅ Pass the pushed digest from the build job to the deploy job. The deploy references an image that exists.
-- ❌ Push the image again by hand with the short tag. Fixes once and the mismatch returns.
-- ❌ Set imagePullPolicy Never. Nodes do not have the image.
-- ❌ Delete the pods. New pods pull the same missing tag.
+- **Right:** Pass the pushed digest from the build job to the deploy job. The deploy references an image that exists.
+- Wrong: Push the image again by hand with the short tag. Fixes once and the mismatch returns.
+- Wrong: Set imagePullPolicy Never. Nodes do not have the image.
+- Wrong: Delete the pods. New pods pull the same missing tag.
 
 </details>
 
@@ -6226,7 +6412,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Digests are less readable. Record the tag alongside.
 
-> **Say it in an interview.** ImagePullBackOff with manifest unknown means the tag is not there. I deploy the digest that the build actually pushed.
+> **Say it in an interview.** manifest unknown means the tag is not in the registry. I stop computing tags in the deploy job and pass it the digest the build job actually pushed.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20imagepullbackoff-tag).
 
 <a id="imagepullbackoff-auth"></a>
 ### ImagePullBackOff: unauthorized from a private registry
@@ -6253,17 +6441,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The new billing namespace has no registry pull secret. unauthorized and no regcred in the namespace.
-- ❌ The image tag is wrong. A missing tag gives manifest unknown.
-- ❌ Helm timed out because the chart is broken. It timed out waiting for pods that cannot pull.
-- ❌ The registry is down. It answered with an auth challenge.
+- **Right:** The new billing namespace has no registry pull secret. unauthorized and no regcred in the namespace.
+- Wrong: The image tag is wrong. A missing tag gives manifest unknown.
+- Wrong: Helm timed out because the chart is broken. It timed out waiting for pods that cannot pull.
+- Wrong: The registry is down. It answered with an auth challenge.
 
 **Fix.**
 
-- ✅ Create the pull secret through the namespace template and reference it from the service account. Pods can pull and new namespaces get it automatically.
-- ❌ Make the registry public. Exposes all private images.
-- ❌ Increase the helm timeout. Pods still cannot pull.
-- ❌ Build the image on the node. Not how clusters work.
+- **Right:** Create the pull secret through the namespace template and reference it from the service account. Pods can pull and new namespaces get it automatically.
+- Wrong: Make the registry public. Exposes all private images.
+- Wrong: Increase the helm timeout. Pods still cannot pull.
+- Wrong: Build the image on the node. Not how clusters work.
 
 </details>
 
@@ -6299,6 +6487,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Unauthorized pulls in one namespace mean that namespace lacks credentials. I template pull secrets with namespaces or use node identity.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20imagepullbackoff-auth).
+
 <a id="crashloop-missing-env"></a>
 ### CrashLoopBackOff after deploy: missing environment variable
 
@@ -6325,17 +6515,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The new version requires PAYMENT_WEBHOOK_SECRET and the manifest does not set it. The previous container log names the missing variable.
-- ❌ The pod is out of memory. OOM shows OOMKilled, not a config error.
-- ❌ The readiness probe is wrong. The process exits before any probe.
-- ❌ The image is missing. The container started and logged an error.
+- **Right:** The new version requires PAYMENT_WEBHOOK_SECRET and the manifest does not set it. The previous container log names the missing variable.
+- Wrong: The pod is out of memory. OOM shows OOMKilled, not a config error.
+- Wrong: The readiness probe is wrong. The process exits before any probe.
+- Wrong: The image is missing. The container started and logged an error.
 
 **Fix.**
 
-- ✅ Add PAYMENT_WEBHOOK_SECRET from a Secret to the deployment in the same change as the code. Pods start with their config.
-- ❌ Increase restart backoff. It still crashes.
-- ❌ Delete the pods. Replacements crash the same way.
-- ❌ Make the app ignore the missing secret. Webhooks would be accepted unverified.
+- **Right:** Add PAYMENT_WEBHOOK_SECRET from a Secret to the deployment in the same change as the code. Pods start with their config.
+- Wrong: Increase restart backoff. It still crashes.
+- Wrong: Delete the pods. Replacements crash the same way.
+- Wrong: Make the app ignore the missing secret. Webhooks would be accepted unverified.
 
 </details>
 
@@ -6369,7 +6559,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Defaults for new variables make rollouts smoother but can hide misconfiguration.
 
-> **Say it in an interview.** CrashLoopBackOff is a symptom. kubectl logs --previous shows the cause, here a missing variable that should ship with the code.
+> **Say it in an interview.** kubectl logs --previous. Nine times out of ten the answer is in the last crash.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20crashloop-missing-env).
 
 <a id="readiness-probe-failing"></a>
 ### Rollout stuck: readiness probe fails on the new version
@@ -6399,17 +6591,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The readiness probe calls /healthz but the new version serves /health. The probe gets 404 and the app routes show /health.
-- ❌ The app is crashing. The pod is Running.
-- ❌ The service selector is wrong. Readiness is checked before services matter.
-- ❌ The node is overloaded. A 404 is an app answer, not overload.
+- **Right:** The readiness probe calls /healthz but the new version serves /health. The probe gets 404 and the app routes show /health.
+- Wrong: The app is crashing. The pod is Running.
+- Wrong: The service selector is wrong. Readiness is checked before services matter.
+- Wrong: The node is overloaded. A 404 is an app answer, not overload.
 
 **Fix.**
 
-- ✅ Point the readiness probe at /health in the same change as the route. Pods become Ready and the rollout completes.
-- ❌ Remove the readiness probe. Traffic reaches pods before they can serve.
-- ❌ Raise progressDeadlineSeconds. The probe still gets 404.
-- ❌ Change the probe to a TCP check. Hides real readiness.
+- **Right:** Point the readiness probe at /health in the same change as the route. Pods become Ready and the rollout completes.
+- Wrong: Remove the readiness probe. Traffic reaches pods before they can serve.
+- Wrong: Raise progressDeadlineSeconds. The probe still gets 404.
+- Wrong: Change the probe to a TCP check. Hides real readiness.
 
 </details>
 
@@ -6445,6 +6637,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Running but not ready means the probe is failing. I read the probe event, usually a path, port or timeout mismatch.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20readiness-probe-failing).
+
 <a id="pending-unschedulable"></a>
 ### Pods stay Pending: requests too large to schedule
 
@@ -6470,17 +6664,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The pod requests 16 CPUs while nodes have about 8 allocatable. FailedScheduling says Insufficient cpu on all nodes.
-- ❌ The image cannot be pulled. The pod was never scheduled to a node.
-- ❌ The namespace quota is full. Quota errors appear at creation, not as scheduling failures.
-- ❌ The cluster is down. The scheduler responded with a reason.
+- **Right:** The pod requests 16 CPUs while nodes have about 8 allocatable. FailedScheduling says Insufficient cpu on all nodes.
+- Wrong: The image cannot be pulled. The pod was never scheduled to a node.
+- Wrong: The namespace quota is full. Quota errors appear at creation, not as scheduling failures.
+- Wrong: The cluster is down. The scheduler responded with a reason.
 
 **Fix.**
 
-- ✅ Set requests from measured usage, around 1 CPU and 2Gi here. The pod fits on existing nodes.
-- ❌ Remove requests completely. Pods get BestEffort QoS and are evicted first.
-- ❌ Add more nodes of the same size. No single node can fit 16 CPUs.
-- ❌ Delete other pods. Even an empty node is too small.
+- **Right:** Set requests from measured usage, around 1 CPU and 2Gi here. The pod fits on existing nodes.
+- Wrong: Remove requests completely. Pods get BestEffort QoS and are evicted first.
+- Wrong: Add more nodes of the same size. No single node can fit 16 CPUs.
+- Wrong: Delete other pods. Even an empty node is too small.
 
 </details>
 
@@ -6516,6 +6710,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Pending with FailedScheduling is the scheduler saying nothing fits. I compare requests with allocatable and fix the requests or the node pool.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20pending-unschedulable).
+
 <a id="oomkilled-after-deploy"></a>
 ### OOMKilled right after a deploy
 
@@ -6541,17 +6737,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The new version loads a 1.4 GB index into a 1Gi limit and is OOMKilled. Reason OOMKilled with the app loading more than the limit.
-- ❌ The node is out of memory. The container hit its own limit.
-- ❌ The app has a crash bug in parsing. It was killed by the kernel, not by an exception.
-- ❌ The readiness probe kills it. Probe failures do not cause OOMKilled.
+- **Right:** The new version loads a 1.4 GB index into a 1Gi limit and is OOMKilled. Reason OOMKilled with the app loading more than the limit.
+- Wrong: The node is out of memory. The container hit its own limit.
+- Wrong: The app has a crash bug in parsing. It was killed by the kernel, not by an exception.
+- Wrong: The readiness probe kills it. Probe failures do not cause OOMKilled.
 
 **Fix.**
 
-- ✅ Roll back, then stream or page the index, or raise the limit based on measured usage. Memory fits the limit.
-- ❌ Remove the memory limit. One pod can starve the node.
-- ❌ Increase replicas. Each replica still exceeds its limit.
-- ❌ Restart pods on a schedule. They die anyway.
+- **Right:** Roll back, then stream or page the index, or raise the limit based on measured usage. Memory fits the limit.
+- Wrong: Remove the memory limit. One pod can starve the node.
+- Wrong: Increase replicas. Each replica still exceeds its limit.
+- Wrong: Restart pods on a schedule. They die anyway.
 
 </details>
 
@@ -6577,7 +6773,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **How to confirm it.** kubectl describe shows Last State Terminated, Reason OOMKilled, exit code 137.
 
-**Going deeper (advanced).** JVM and Node heaps should be sized below the container limit, for example 75 percent, leaving room for native memory. Requests equal to limits gives Guaranteed QoS for memory. Watch working set, not just RSS.
+**Going deeper (advanced).** JVM and Node heaps should be sized below the container limit, for example 75 percent, leaving room for native memory. Requests equal to limits gives Guaranteed QoS for memory. Watch working set. RSS on its own misleads.
 
 **Fix now.** Roll back, or raise the memory limit after checking actual usage.
 
@@ -6586,6 +6782,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Higher limits cost money and can hide leaks.
 
 > **Say it in an interview.** OOMKilled after a deploy means the new version needs more memory or leaks. I check usage, roll back and fix the cause.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20oomkilled-after-deploy).
 
 <a id="configmap-not-rolled"></a>
 ### ConfigMap changed but pods still use the old config
@@ -6613,17 +6811,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The ConfigMap changed but the deployment did not, so running pods still have the old env. ConfigMap configured, deployment unchanged and the pod shows false.
-- ❌ The feature code is broken. The env inside the pod is false.
-- ❌ The smoke test is wrong. The variable really is false in the pod.
-- ❌ kubectl apply failed. It reports configured.
+- **Right:** The ConfigMap changed but the deployment did not, so running pods still have the old env. ConfigMap configured, deployment unchanged and the pod shows false.
+- Wrong: The feature code is broken. The env inside the pod is false.
+- Wrong: The smoke test is wrong. The variable really is false in the pod.
+- Wrong: kubectl apply failed. It reports configured.
 
 **Fix.**
 
-- ✅ Add a config checksum annotation or generated ConfigMap names so config changes roll pods. Pods restart with new config automatically.
-- ❌ Restart pods by hand after each change. Easy to forget on the next change.
-- ❌ Put the value in the image. Mixes config into the build.
-- ❌ Delete the ConfigMap and recreate it. Pods still do not restart.
+- **Right:** Add a config checksum annotation or generated ConfigMap names so config changes roll pods. Pods restart with new config automatically.
+- Wrong: Restart pods by hand after each change. Easy to forget on the next change.
+- Wrong: Put the value in the image. Mixes config into the build.
+- Wrong: Delete the ConfigMap and recreate it. Pods still do not restart.
 
 </details>
 
@@ -6659,6 +6857,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Pods do not reload env from a changed ConfigMap. I tie config to rollouts with a hash annotation or generated names.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20configmap-not-rolled).
+
 <a id="immutable-field-apply"></a>
 ### kubectl apply fails: field is immutable
 
@@ -6683,17 +6883,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The pull request changed the Deployment selector, which is immutable. The error names spec.selector and the diff changes it.
-- ❌ The deployer lacks permissions. That gives Forbidden.
-- ❌ The YAML is invalid. The server parsed it and rejected one field.
-- ❌ The service is misconfigured. The service applied fine.
+- **Right:** The pull request changed the Deployment selector, which is immutable. The error names spec.selector and the diff changes it.
+- Wrong: The deployer lacks permissions. That gives Forbidden.
+- Wrong: The YAML is invalid. The server parsed it and rejected one field.
+- Wrong: The service is misconfigured. The service applied fine.
 
 **Fix.**
 
-- ✅ Revert the selector and add the new name as an extra label. Apply succeeds and selectors stay stable.
-- ❌ Use kubectl apply --force. It deletes and recreates, causing downtime.
-- ❌ Edit the live object by hand. The field is still immutable.
-- ❌ Retry the apply. The field is still immutable, so it is rejected again.
+- **Right:** Revert the selector and add the new name as an extra label. Apply succeeds and selectors stay stable.
+- Wrong: Use kubectl apply --force. It deletes and recreates, causing downtime.
+- Wrong: Edit the live object by hand. The field is still immutable.
+- Wrong: Retry the apply. The field is still immutable, so it is rejected again.
 
 </details>
 
@@ -6729,6 +6929,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Selectors are immutable. I keep them stable and migrate with a new Deployment if they must change.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20immutable-field-apply).
+
 <a id="helm-pending-upgrade"></a>
 ### Helm says another operation is in progress
 
@@ -6756,17 +6958,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ A cancelled run left revision 42 in pending-upgrade and Helm refuses new upgrades. History shows pending-upgrade from a cancelled run.
-- ❌ The chart has a template error. Helm stopped before rendering.
-- ❌ The cluster is unreachable. Helm read history from the cluster.
-- ❌ Another team is deploying right now. The pending run was cancelled 18 minutes ago.
+- **Right:** A cancelled run left revision 42 in pending-upgrade and Helm refuses new upgrades. History shows pending-upgrade from a cancelled run.
+- Wrong: The chart has a template error. Helm stopped before rendering.
+- Wrong: The cluster is unreachable. Helm read history from the cluster.
+- Wrong: Another team is deploying right now. The pending run was cancelled 18 minutes ago.
 
 **Fix.**
 
-- ✅ Run helm rollback api 41, redeploy and stop cancelling deploy jobs. The release returns to deployed and upgrades work.
-- ❌ Uninstall the release. Deletes the running service.
-- ❌ Retry in a loop. The state never clears by itself.
-- ❌ Rename the release. Creates a duplicate service.
+- **Right:** Run helm rollback api 41, redeploy and stop cancelling deploy jobs. The release returns to deployed and upgrades work.
+- Wrong: Uninstall the release. Deletes the running service.
+- Wrong: Retry in a loop. The state never clears by itself.
+- Wrong: Rename the release. Creates a duplicate service.
 
 </details>
 
@@ -6800,7 +7002,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Atomic upgrades roll back automatically, which can hide what went wrong. Keep the logs.
 
-> **Say it in an interview.** pending-upgrade is a stuck Helm lock from an interrupted run. I roll back to the last good revision and stop cancelling deploy jobs.
+> **Say it in an interview.** pending-upgrade is Helm's lock left behind by an interrupted run. helm rollback to the last deployed revision clears it, and the real fix is to stop cancelling deploy jobs.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20helm-pending-upgrade).
 
 <a id="helm-failed-release"></a>
 ### Helm release in failed state after a bad hook
@@ -6829,17 +7033,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ A failed migration hook job from the last upgrade still exists and blocks the new hook. jobs.batch api-migrate already exists and no delete policy is set.
-- ❌ The cluster is out of capacity. The error is about an existing job.
-- ❌ The chart version is wrong. Helm rendered the hook fine.
-- ❌ RBAC blocks job creation. That would be Forbidden.
+- **Right:** A failed migration hook job from the last upgrade still exists and blocks the new hook. jobs.batch api-migrate already exists and no delete policy is set.
+- Wrong: The cluster is out of capacity. The error is about an existing job.
+- Wrong: The chart version is wrong. Helm rendered the hook fine.
+- Wrong: RBAC blocks job creation. That would be Forbidden.
 
 **Fix.**
 
-- ✅ Delete the old job, fix the migration and add a hook delete policy. Hooks run cleanly on each upgrade.
-- ❌ Remove the hook. Migrations stop running.
-- ❌ Uninstall and reinstall. Downtime and lost history.
-- ❌ Increase the timeout. The job still exists.
+- **Right:** Delete the old job, fix the migration and add a hook delete policy. Hooks run cleanly on each upgrade.
+- Wrong: Remove the hook. Migrations stop running.
+- Wrong: Uninstall and reinstall. Downtime and lost history.
+- Wrong: Increase the timeout. The job still exists.
 
 </details>
 
@@ -6875,6 +7079,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Failed Helm hooks leave objects behind. I set hook delete policies and prefer explicit migration steps.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20helm-failed-release).
+
 <a id="ssa-field-conflict"></a>
 ### Server-side apply conflict with another field manager
 
@@ -6900,17 +7106,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The manifest sets replicas while the HPA owns that field. The conflict names spec.replicas and the autoscaler manager.
-- ❌ RBAC denies the apply. The error is a conflict, not Forbidden.
-- ❌ The manifest is invalid. It parsed and conflicted on one field.
-- ❌ The HPA is broken. It is working and owns replicas.
+- **Right:** The manifest sets replicas while the HPA owns that field. The conflict names spec.replicas and the autoscaler manager.
+- Wrong: RBAC denies the apply. The error is a conflict, not Forbidden.
+- Wrong: The manifest is invalid. It parsed and conflicted on one field.
+- Wrong: The HPA is broken. It is working and owns replicas.
 
 **Fix.**
 
-- ✅ Remove replicas from the Deployment manifest. The HPA owns scaling and apply succeeds.
-- ❌ Use --force-conflicts. The pipeline resets replicas to 3 every deploy.
-- ❌ Delete the HPA. Loses autoscaling.
-- ❌ Go back to client-side apply. Hides the fight.
+- **Right:** Remove replicas from the Deployment manifest. The HPA owns scaling and apply succeeds.
+- Wrong: Use --force-conflicts. The pipeline resets replicas to 3 every deploy.
+- Wrong: Delete the HPA. Loses autoscaling.
+- Wrong: Go back to client-side apply. Hides the fight.
 
 </details>
 
@@ -6946,6 +7152,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Server-side apply tracks field owners. If the HPA owns replicas, the manifest should not set it.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20ssa-field-conflict).
+
 <a id="rbac-forbidden-deployer"></a>
 ### Deployer service account is forbidden in the namespace
 
@@ -6970,17 +7178,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The deployer service account has no RoleBinding in shop-prod. can-i is yes in staging and no in prod.
-- ❌ The kubeconfig points to the wrong cluster. The API server recognised the namespace and user.
-- ❌ The deployment manifest is invalid. Authorization failed first.
-- ❌ Admission policy rejected it. Policy errors say denied by a webhook or policy.
+- **Right:** The deployer service account has no RoleBinding in shop-prod. can-i is yes in staging and no in prod.
+- Wrong: The kubeconfig points to the wrong cluster. The API server recognised the namespace and user.
+- Wrong: The deployment manifest is invalid. Authorization failed first.
+- Wrong: Admission policy rejected it. Policy errors say denied by a webhook or policy.
 
 **Fix.**
 
-- ✅ Add a namespace-scoped deployer RoleBinding through the namespace template. The pipeline can deploy with least privilege.
-- ❌ Bind cluster-admin to the CI account. CI gets full control of every namespace.
-- ❌ Use a personal kubeconfig in CI. Ties deploys to a person.
-- ❌ Retry the deploy. Permissions do not change.
+- **Right:** Add a namespace-scoped deployer RoleBinding through the namespace template. The pipeline can deploy with least privilege.
+- Wrong: Bind cluster-admin to the CI account. CI gets full control of every namespace.
+- Wrong: Use a personal kubeconfig in CI. Ties deploys to a person.
+- Wrong: Retry the deploy. Permissions do not change.
 
 </details>
 
@@ -7016,6 +7224,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Forbidden for the deployer means a missing binding. I add a namespace-scoped role, not cluster admin.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20rbac-forbidden-deployer).
+
 <a id="admission-policy-rejects"></a>
 ### Kyverno policy rejects the manifest
 
@@ -7042,17 +7252,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The log-shipper sidecar has no resource limits and the policy requires them. The failure points at containers index 1 limits.
-- ❌ The deployer lacks RBAC. The request reached admission.
-- ❌ Kyverno is down. It answered with a specific rule failure.
-- ❌ The main container is wrong. The path points to container 1, the sidecar.
+- **Right:** The log-shipper sidecar has no resource limits and the policy requires them. The failure points at containers index 1 limits.
+- Wrong: The deployer lacks RBAC. The request reached admission.
+- Wrong: Kyverno is down. It answered with a specific rule failure.
+- Wrong: The main container is wrong. The path points to container 1, the sidecar.
 
 **Fix.**
 
-- ✅ Add requests and limits to the sidecar and run kyverno apply in CI. The manifest passes and future violations fail early.
-- ❌ Ask for a policy exception for the namespace. Weakens the rule for everything there.
-- ❌ Disable the webhook. Removes all policy.
-- ❌ Retry the apply. The policy denies the same manifest again.
+- **Right:** Add requests and limits to the sidecar and run kyverno apply in CI. The manifest passes and future violations fail early.
+- Wrong: Ask for a policy exception for the namespace. Weakens the rule for everything there.
+- Wrong: Disable the webhook. Removes all policy.
+- Wrong: Retry the apply. The policy denies the same manifest again.
 
 </details>
 
@@ -7088,6 +7298,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** When admission rejects a manifest, I read the policy rule, fix the manifest and run the same policies in CI.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20admission-policy-rejects).
+
 <a id="pdb-blocks-rollout"></a>
 ### PodDisruptionBudget blocks a node drain during cluster upgrade
 
@@ -7115,17 +7327,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The ledger PDB requires 2 available with only 2 replicas, so zero disruptions are allowed. ALLOWED DISRUPTIONS is 0.
-- ❌ The node is broken. Other pods were evicted.
-- ❌ kubectl has a bug. It correctly respected the budget.
-- ❌ The ledger pod is stuck terminating. It was never allowed to start terminating.
+- **Right:** The ledger PDB requires 2 available with only 2 replicas, so zero disruptions are allowed. ALLOWED DISRUPTIONS is 0.
+- Wrong: The node is broken. Other pods were evicted.
+- Wrong: kubectl has a bug. It correctly respected the budget.
+- Wrong: The ledger pod is stuck terminating. It was never allowed to start terminating.
 
 **Fix.**
 
-- ✅ Set the PDB to maxUnavailable 1 and run at least 3 replicas. Drains can proceed one pod at a time.
-- ❌ Delete the PDB. Upgrades can take all pods down at once.
-- ❌ Drain with --disable-eviction. Bypasses the budget and risks downtime.
-- ❌ Raise the drain timeout. It waits for something that will never happen.
+- **Right:** Set the PDB to maxUnavailable 1 and run at least 3 replicas. Drains can proceed one pod at a time.
+- Wrong: Delete the PDB. Upgrades can take all pods down at once.
+- Wrong: Drain with --disable-eviction. Bypasses the budget and risks downtime.
+- Wrong: Raise the drain timeout. It waits for something that will never happen.
 
 </details>
 
@@ -7161,6 +7373,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A PDB that allows zero disruptions blocks every drain. I set maxUnavailable 1 and enough replicas.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20pdb-blocks-rollout).
+
 <a id="progress-deadline-exceeded"></a>
 ### Rollout fails with ProgressDeadlineExceeded
 
@@ -7186,23 +7400,23 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The init container waits for a migrator service that does not exist in staging. Init log shows no such host for migrator.
-- ❌ The app container crashes. It never started, pods are in Init.
-- ❌ The progress deadline is too short. The init container would wait forever.
-- ❌ Image pull failed. Pods reached init execution.
+- **Right:** The init container waits for a migrator service that does not exist in staging. Init log shows no such host for migrator.
+- Wrong: The app container crashes. It never started, pods are in Init.
+- Wrong: The progress deadline is too short. The init container would wait forever.
+- Wrong: Image pull failed. Pods reached init execution.
 
 **Fix.**
 
-- ✅ Deploy the migrator to staging or remove the dependency, and print pod events and logs on failed rollouts. Pods start and future failures show their cause.
-- ❌ Raise the deadline to an hour. Still waits forever.
-- ❌ Delete the init container in staging only. Staging stops matching prod.
-- ❌ Rerun the deploy. The service is still missing.
+- **Right:** Deploy the migrator to staging or remove the dependency, and print pod events and logs on failed rollouts. Pods start and future failures show their cause.
+- Wrong: Raise the deadline to an hour. Still waits forever.
+- Wrong: Delete the init container in staging only. Staging stops matching prod.
+- Wrong: Rerun the deploy. The service is still missing.
 
 </details>
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| An init container pointed at a missing endpoint. | The pipeline reported the symptom without the evidence. | A failed deploy should print why, not just that. |
+| An init container pointed at a missing endpoint. | The pipeline reported the symptom without the evidence. | A failed deploy should print why it failed. |
 
 **In plain words.** Kubernetes gives a rollout a time limit to make progress. If it does not, it reports a deadline exceeded. That message is like a check engine light. You have to look at the pods to find the actual problem.
 
@@ -7232,6 +7446,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Progress deadline exceeded only says it did not finish. I make the pipeline print pod events and logs so the real cause is visible.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20progress-deadline-exceeded).
+
 <a id="missing-secret-ref"></a>
 ### CreateContainerConfigError: secret not found
 
@@ -7257,17 +7473,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The deployment references a stripe-keys Secret that exists in staging but not prod. secret not found in prod while staging has a manual copy.
-- ❌ The image is broken. The container was never created.
-- ❌ RBAC blocks reading the secret. That gives forbidden.
-- ❌ The secret value is wrong. It does not exist at all.
+- **Right:** The deployment references a stripe-keys Secret that exists in staging but not prod. secret not found in prod while staging has a manual copy.
+- Wrong: The image is broken. The container was never created.
+- Wrong: RBAC blocks reading the secret. That gives forbidden.
+- Wrong: The secret value is wrong. It does not exist at all.
 
 **Fix.**
 
-- ✅ Declare stripe-keys as an ExternalSecret in both environments, synced before the deployment. The secret exists wherever the deployment does.
-- ❌ Copy the staging secret into prod. Prod gets staging keys.
-- ❌ Mark the reference optional. The app starts without its keys.
-- ❌ Restart the pods. The secret is still missing.
+- **Right:** Declare stripe-keys as an ExternalSecret in both environments, synced before the deployment. The secret exists wherever the deployment does.
+- Wrong: Copy the staging secret into prod. Prod gets staging keys.
+- Wrong: Mark the reference optional. The app starts without its keys.
+- Wrong: Restart the pods. The secret is still missing.
 
 </details>
 
@@ -7303,6 +7519,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** CreateContainerConfigError usually means a referenced Secret or ConfigMap is missing. I declare secrets alongside the deployment through a secret operator.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20missing-secret-ref).
+
 ---
 
 ## IaC and config management
@@ -7332,17 +7550,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The ci-terraform role lacks sqs:CreateQueue for the new queue. The error names the role, action and resource.
-- ❌ The queue name is invalid. Name errors are validation errors, not 403.
-- ❌ The plan file is stale. Apply reached the API and was denied.
-- ❌ The region is wrong. The ARN shows the intended region.
+- **Right:** The ci-terraform role lacks sqs:CreateQueue for the new queue. The error names the role, action and resource.
+- Wrong: The queue name is invalid. Name errors are validation errors, not 403.
+- Wrong: The plan file is stale. Apply reached the API and was denied.
+- Wrong: The region is wrong. The ARN shows the intended region.
 
 **Fix.**
 
-- ✅ Add the SQS actions the module needs to the ci-terraform role through a reviewed change. Apply can create the queue with least privilege.
-- ❌ Attach AdministratorAccess to the pipeline role. Any pipeline compromise owns the account.
-- ❌ Create the queue by hand and import it later. Drift and manual steps.
-- ❌ Retry the apply. Permissions do not change.
+- **Right:** Add the SQS actions the module needs to the ci-terraform role through a reviewed change. Apply can create the queue with least privilege.
+- Wrong: Attach AdministratorAccess to the pipeline role. Any pipeline compromise owns the account.
+- Wrong: Create the queue by hand and import it later. Drift and manual steps.
+- Wrong: Retry the apply. Permissions do not change.
 
 </details>
 
@@ -7376,7 +7594,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Granting admin to the pipeline removes friction and makes any pipeline compromise a full account compromise.
 
-> **Say it in an interview.** AccessDenied in apply names the missing action. I add exactly that to the pipeline role and keep the role in code.
+> **Say it in an interview.** The error names the missing action. I add exactly that action to the pipeline role in code, nothing broader.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20tf-access-denied).
 
 <a id="tf-import-existing"></a>
 ### Terraform fails because the resource already exists
@@ -7402,17 +7622,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The bucket exists in the account but not in Terraform state. BucketAlreadyOwnedByYou and no state entry.
-- ❌ Another company owns the bucket name. The message says you already own it.
-- ❌ The pipeline role lacks permissions. That would be 403 AccessDenied.
-- ❌ The state file is corrupted. State is valid, it just lacks this resource.
+- **Right:** The bucket exists in the account but not in Terraform state. BucketAlreadyOwnedByYou and no state entry.
+- Wrong: Another company owns the bucket name. The message says you already own it.
+- Wrong: The pipeline role lacks permissions. That would be 403 AccessDenied.
+- Wrong: The state file is corrupted. State is valid, it just lacks this resource.
 
 **Fix.**
 
-- ✅ Add an import block for aws_s3_bucket.assets and apply until the plan is clean. Terraform adopts the bucket without recreating it.
-- ❌ Delete the bucket and let Terraform create it. Loses the assets.
-- ❌ Rename the bucket in code. Creates a second bucket and leaves the first unmanaged.
-- ❌ Remove the bucket from code. Stays unmanaged.
+- **Right:** Add an import block for aws_s3_bucket.assets and apply until the plan is clean. Terraform adopts the bucket without recreating it.
+- Wrong: Delete the bucket and let Terraform create it. Loses the assets.
+- Wrong: Rename the bucket in code. Creates a second bucket and leaves the first unmanaged.
+- Wrong: Remove the bucket from code. Stays unmanaged.
 
 </details>
 
@@ -7448,6 +7668,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Already exists means reality has it and state does not. I import with an import block and check that the plan is clean.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20tf-import-existing).
+
 <a id="tf-cycle"></a>
 ### Terraform reports a dependency cycle
 
@@ -7472,17 +7694,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The app and db security groups reference each other in inline rules. The cycle lists both and each ingress references the other.
-- ❌ The provider has a bug. Cycles are a graph error from Terraform core.
-- ❌ The state is locked. Locks give a lock error.
-- ❌ The VPC does not exist. Planning never reached the API.
+- **Right:** The app and db security groups reference each other in inline rules. The cycle lists both and each ingress references the other.
+- Wrong: The provider has a bug. Cycles are a graph error from Terraform core.
+- Wrong: The state is locked. Locks give a lock error.
+- Wrong: The VPC does not exist. Planning never reached the API.
 
 **Fix.**
 
-- ✅ Remove inline cross rules and add separate security group rule resources. The groups can be created first and rules after.
-- ❌ Add depends_on between them. Adds another edge to the loop.
-- ❌ Apply with -target in two steps. A one-time hack that breaks again.
-- ❌ Merge both groups into one. Removes the separation you wanted.
+- **Right:** Remove inline cross rules and add separate security group rule resources. The groups can be created first and rules after.
+- Wrong: Add depends_on between them. Adds another edge to the loop.
+- Wrong: Apply with -target in two steps. A one-time hack that breaks again.
+- Wrong: Merge both groups into one. Removes the separation you wanted.
 
 </details>
 
@@ -7518,6 +7740,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A Terraform cycle means A needs B and B needs A at create time. I break it with separate rule resources.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20tf-cycle).
+
 <a id="tf-provider-upgrade-break"></a>
 ### Provider major upgrade breaks the plan
 
@@ -7545,17 +7769,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The loose constraint let the lockfile jump to provider 6, which removed the acl argument. Lockfile moved majors and the argument is unsupported.
-- ❌ s3.tf has a typo. acl worked for years with the old provider.
-- ❌ Terraform core is too old. The error is about a provider argument.
-- ❌ The bucket was deleted. Plan failed before reading resources.
+- **Right:** The loose constraint let the lockfile jump to provider 6, which removed the acl argument. Lockfile moved majors and the argument is unsupported.
+- Wrong: s3.tf has a typo. acl worked for years with the old provider.
+- Wrong: Terraform core is too old. The error is about a provider argument.
+- Wrong: The bucket was deleted. Plan failed before reading resources.
 
 **Fix.**
 
-- ✅ Constrain aws to ~> 5.82, restore the lockfile and plan the major upgrade separately. Plans work and the upgrade is deliberate.
-- ❌ Delete the acl line. Changes bucket behaviour without review.
-- ❌ Delete the lockfile. Picks the newest again.
-- ❌ Run with -lock=false. Unrelated to versions.
+- **Right:** Constrain aws to ~> 5.82, restore the lockfile and plan the major upgrade separately. Plans work and the upgrade is deliberate.
+- Wrong: Delete the acl line. Changes bucket behaviour without review.
+- Wrong: Delete the lockfile. Picks the newest again.
+- Wrong: Run with -lock=false. Unrelated to versions.
 
 </details>
 
@@ -7591,6 +7815,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Provider majors break arguments. I constrain to a major and upgrade deliberately with the guide.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20tf-provider-upgrade-break).
+
 <a id="ansible-not-idempotent"></a>
 ### Ansible playbook is not idempotent and changes every run
 
@@ -7620,17 +7846,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The task appends with shell echo so it changes the file on every run. Idempotence failed on the echo task.
-- ❌ nginx is broken. The restart succeeded.
-- ❌ Molecule is misconfigured. It correctly ran the playbook twice.
-- ❌ The handler is wrong. The handler only runs because the task changes.
+- **Right:** The task appends with shell echo so it changes the file on every run. Idempotence failed on the echo task.
+- Wrong: nginx is broken. The restart succeeded.
+- Wrong: Molecule is misconfigured. It correctly ran the playbook twice.
+- Wrong: The handler is wrong. The handler only runs because the task changes.
 
 **Fix.**
 
-- ✅ Use lineinfile or a template for the gzip setting. The second run reports no changes.
-- ❌ Add changed_when: false. Hides that the file grows each run.
-- ❌ Remove the restart handler. Real config changes stop applying.
-- ❌ Skip the idempotence step. Every run keeps restarting nginx.
+- **Right:** Use lineinfile or a template for the gzip setting. The second run reports no changes.
+- Wrong: Add changed_when: false. Hides that the file grows each run.
+- Wrong: Remove the restart handler. Real config changes stop applying.
+- Wrong: Skip the idempotence step. Every run keeps restarting nginx.
 
 </details>
 
@@ -7666,6 +7892,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A playbook should converge. I test idempotence by running twice in CI and expecting no changes.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20ansible-not-idempotent).
+
 <a id="ansible-wrong-inventory"></a>
 ### Ansible ran against the wrong hosts
 
@@ -7692,23 +7920,23 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The pipeline passed the whole inventories directory so the web group merged staging and prod hosts. The recap includes prod hosts and -i points at the directory.
-- ❌ The prod hosts were mislabelled as staging. Their names and inventory file are prod.
-- ❌ --limit web is wrong. It limited to web, which now spans both environments.
-- ❌ Ansible has a bug. Merging inventories is documented behaviour.
+- **Right:** The pipeline passed the whole inventories directory so the web group merged staging and prod hosts. The recap includes prod hosts and -i points at the directory.
+- Wrong: The prod hosts were mislabelled as staging. Their names and inventory file are prod.
+- Wrong: --limit web is wrong. It limited to web, which now spans both environments.
+- Wrong: Ansible has a bug. Merging inventories is documented behaviour.
 
 **Fix.**
 
-- ✅ Use one inventory per environment and separate credentials so staging runs cannot reach prod. The wrong target is unreachable.
-- ❌ Rename the prod group. The next shared name causes the same thing.
-- ❌ Add a confirmation prompt. People click yes.
-- ❌ Run playbooks only from laptops. Less control and audit.
+- **Right:** Use one inventory per environment and separate credentials so staging runs cannot reach prod. The wrong target is unreachable.
+- Wrong: Rename the prod group. The next shared name causes the same thing.
+- Wrong: Add a confirmation prompt. People click yes.
+- Wrong: Run playbooks only from laptops. Less control and audit.
 
 </details>
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| Passing the inventory directory instead of one file. | Inventories were merged and credentials allowed access to every environment. | Make the wrong target unreachable, not just unlikely. |
+| Passing the inventory directory instead of one file. | Inventories were merged and credentials allowed access to every environment. | Make the wrong target unreachable. Unlikely is not enough. |
 
 **In plain words.** Ansible's inventory is the list of servers to change. If you give it all the lists at once, a group name like web can include production machines too. A staging run then touches production.
 
@@ -7738,6 +7966,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Inventory scope is blast radius. I separate inventories and credentials per environment.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20ansible-wrong-inventory).
+
 <a id="cfn-update-rollback-failed"></a>
 ### CloudFormation stack stuck in UPDATE_ROLLBACK_FAILED
 
@@ -7762,17 +7992,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The rollback failed because a Lambda version the stack owned was deleted by hand. Rollback cannot find version 41 deleted from the console.
-- ❌ The template is invalid. The deploy was refused because of stack state.
-- ❌ The pipeline role lacks permissions. The error is a state validation error.
-- ❌ CloudFormation is down. It answered with a precise state.
+- **Right:** The rollback failed because a Lambda version the stack owned was deleted by hand. Rollback cannot find version 41 deleted from the console.
+- Wrong: The template is invalid. The deploy was refused because of stack state.
+- Wrong: The pipeline role lacks permissions. The error is a state validation error.
+- Wrong: CloudFormation is down. It answered with a precise state.
 
 **Fix.**
 
-- ✅ Continue the update rollback, skipping only the deleted version after confirming it is unused, then deploy and block console changes. The stack recovers and drift is prevented.
-- ❌ Delete the whole stack. Deletes the service.
-- ❌ Retry the deploy. The stack state blocks it.
-- ❌ Create a new stack with another name. Two stacks own similar resources.
+- **Right:** Continue the update rollback, skipping only the deleted version after confirming it is unused, then deploy and block console changes. The stack recovers and drift is prevented.
+- Wrong: Delete the whole stack. Deletes the service.
+- Wrong: Retry the deploy. The stack state blocks it.
+- Wrong: Create a new stack with another name. Two stacks own similar resources.
 
 </details>
 
@@ -7808,6 +8038,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** UPDATE_ROLLBACK_FAILED usually means someone changed a resource by hand. I fix the resource, continue the rollback and stop manual changes.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20cfn-update-rollback-failed).
+
 <a id="packer-ami-fails"></a>
 ### Packer AMI build fails on a provisioning step
 
@@ -7836,17 +8068,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ apt hit an interactive config prompt for sshd_config and the non-interactive build could not answer. dpkg failed at the conffile prompt.
-- ❌ The AWS credentials expired. The build launched and provisioned the instance.
-- ❌ openssh-server is broken upstream. It needs a config decision, not a fix.
-- ❌ The instance ran out of disk. The error is end of file on stdin.
+- **Right:** apt hit an interactive config prompt for sshd_config and the non-interactive build could not answer. dpkg failed at the conffile prompt.
+- Wrong: The AWS credentials expired. The build launched and provisioned the instance.
+- Wrong: openssh-server is broken upstream. It needs a config decision, not a fix.
+- Wrong: The instance ran out of disk. The error is end of file on stdin.
 
 **Fix.**
 
-- ✅ Set DEBIAN_FRONTEND=noninteractive and dpkg force-confold options in the script. The upgrade completes without prompts.
-- ❌ Remove the upgrade step. Images miss security updates.
-- ❌ Retry nightly until it passes. It prompts every time.
-- ❌ Build images by hand. Loses reproducibility.
+- **Right:** Set DEBIAN_FRONTEND=noninteractive and dpkg force-confold options in the script. The upgrade completes without prompts.
+- Wrong: Remove the upgrade step. Images miss security updates.
+- Wrong: Retry nightly until it passes. It prompts every time.
+- Wrong: Build images by hand. Loses reproducibility.
 
 </details>
 
@@ -7881,6 +8113,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Pinned source images need updates. A filter for most recent drifts silently.
 
 > **Say it in an interview.** Golden image builds are pipelines too. I pin sources, make provisioning non-interactive and smoke test the image.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20packer-ami-fails).
 
 <a id="terraform-state-drift"></a>
 ### Real infrastructure drifts away from the Terraform code
@@ -7921,6 +8155,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Drift means the code is lying. I run plan on a schedule, alert on any diff, restrict console writes and require a pull request for every emergency change.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20terraform-state-drift).
+
 <a id="terraform-state-lock"></a>
 ### A stuck state lock blocks every infrastructure change
 
@@ -7939,7 +8175,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 3. The lock is never released.
 4. Every later plan and apply fails with a lock error.
 5. An urgent change waits while people argue about force-unlock.
-6. Someone confirms the old job is dead and unlocks.
+6. Someone confirms the old job is dead and runs force-unlock.
 7. The team writes a runbook and splits the state.
 
 **Key terms.** State file: Terraform's record of the resources it manages. State lock: A lock that stops two runs from changing state at once. Force-unlock: Removing a lock by hand, safe only when the holder is gone.
@@ -7958,7 +8194,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Force-unlock is dangerous if used casually. The runbook must include checking that the holder is gone.
 
-> **Say it in an interview.** A state lock protects you from corruption, so a stuck one is a safety feature in the wrong place. I run Terraform from CI so locks have owners, keep a runbook for unlocks and split state to shrink the blast radius.
+> **Say it in an interview.** A stuck state lock is a safety feature that outlived its owner. Before force-unlock I check that the run holding it is really dead.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20terraform-state-lock).
 
 <a id="plan-replaces-resource"></a>
 ### A small change in the plan means destroy and recreate
@@ -7967,7 +8205,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| A change to an attribute that cannot be updated in place. | Plans were reviewed by eye and nothing machine-checked destructive actions. | Read the plan for what it removes, not just what it adds. |
+| A change to an attribute that cannot be updated in place. | Plans were reviewed by eye and nothing machine-checked destructive actions. | Read the plan for what it removes first. |
 
 **In plain words.** Some settings on cloud resources cannot be changed. To change them, Terraform deletes the old resource and makes a new one. For a web server that is fine. For a database it means the data is gone. The preview says so, but in a long preview it is easy to miss.
 
@@ -7997,6 +8235,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Guards block some legitimate replacements. Use an explicit override with a second reviewer.
 
 > **Say it in an interview.** The scariest line in a plan is 'must be replaced'. I block destroy and replace of stateful resources by policy, add prevent destroy and surface destructive actions at the top of reviews.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20plan-replaces-resource).
 
 <a id="module-upgrade-defaults"></a>
 ### A module upgrade quietly changes a default
@@ -8037,6 +8277,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Defaults are part of a module's API. I pin versions, upgrade deliberately and set important values explicitly so a new default cannot surprise me.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20module-upgrade-defaults).
+
 <a id="manual-hotfix-overwritten"></a>
 ### The next apply overwrites last night's manual hotfix
 
@@ -8075,6 +8317,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A fix that is not in code will be undone by the next apply. I require a follow-up pull request for every console change and alert on drift until it lands.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20manual-hotfix-overwritten).
+
 <a id="count-index-shift"></a>
 ### Removing one item from a list recreates everything after it
 
@@ -8112,6 +8356,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Migrating from count to for_each takes careful state moves. Do it once, with a plan that shows no changes at the end.
 
 > **Say it in an interview.** count ties identity to position, so removing an item shifts everything after it. I use for_each with stable keys and moved blocks to migrate.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20count-index-shift).
 
 <a id="destroy-wrong-workspace"></a>
 ### Destroy runs in the production workspace by mistake
@@ -8152,6 +8398,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Humans will eventually type the right command in the wrong place. I make prod applies CI-only, separate prod credentials and block destroy by policy.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20destroy-wrong-workspace).
+
 <a id="provider-version-drift"></a>
 ### A new provider version changes how a resource is read
 
@@ -8190,6 +8438,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Provider upgrades are code changes even if no file changes. I commit the lockfile and upgrade on purpose with a plan per environment.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20provider-version-drift).
+
 <a id="secrets-in-state"></a>
 ### Secrets sit in plain text in the Terraform state
 
@@ -8197,7 +8447,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| A security review or a leak of the state bucket. | State was treated as ordinary config with broad read access. | Know where your secrets really live, not just where you meant to put them. |
+| A security review or a leak of the state bucket. | State was treated as ordinary config with broad read access. | Know where your secrets actually end up. It is rarely only where you meant to put them. |
 
 **In plain words.** Terraform remembers details about everything it creates, in a file called state. Some of those details are secrets, like database passwords. Hiding them on screen does not remove them from the file. So whoever can read the file can read the passwords.
 
@@ -8227,6 +8477,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Keeping secrets out of state can mean more moving parts. Treat state as a secret store anyway, because some values will always end up there.
 
 > **Say it in an interview.** Terraform state is a secrets file whether you like it or not. I encrypt it, restrict access to the pipeline and keep secret values in a secret manager.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20secrets-in-state).
 
 <a id="monolithic-state"></a>
 ### One giant state file for everything
@@ -8266,6 +8518,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** State boundaries are blast radius boundaries. I split state by service, environment and lifecycle so each change can only touch what it should.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20monolithic-state).
+
 <a id="config-drift"></a>
 ### Config drift: every server is a little different
 
@@ -8304,6 +8558,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Hand-edited servers drift into unique snowflakes. I manage config from one source and replace servers instead of editing them.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20config-drift).
+
 ---
 
 ## Versioning and release
@@ -8334,17 +8590,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ Two parallel release runs computed the same version and the other one pushed it first. Run 771 pushed v3.2.0 seconds earlier.
-- ❌ The token cannot push tags. Another run pushed successfully with the same token.
-- ❌ Someone tagged by hand. The tag came from run 771.
-- ❌ The version tool is broken. It computed correctly from the state it saw.
+- **Right:** Two parallel release runs computed the same version and the other one pushed it first. Run 771 pushed v3.2.0 seconds earlier.
+- Wrong: The token cannot push tags. Another run pushed successfully with the same token.
+- Wrong: Someone tagged by hand. The tag came from run 771.
+- Wrong: The version tool is broken. It computed correctly from the state it saw.
 
 **Fix.**
 
-- ✅ Queue release jobs with a concurrency group and rerun this one. Each release sees the latest tag.
-- ❌ Force push the tag. Rewrites a published release.
-- ❌ Delete v3.2.0 and retry. Breaks consumers who already pulled it.
-- ❌ Add a random suffix to versions. Breaks semantic versioning for consumers.
+- **Right:** Queue release jobs with a concurrency group and rerun this one. Each release sees the latest tag.
+- Wrong: Force push the tag. Rewrites a published release.
+- Wrong: Delete v3.2.0 and retry. Breaks consumers who already pulled it.
+- Wrong: Add a random suffix to versions. Breaks semantic versioning for consumers.
 
 </details>
 
@@ -8378,7 +8634,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Serialised releases are slower when merges are frequent. Correct versions matter more.
 
-> **Say it in an interview.** Version calculation is a race when releases run in parallel. I serialise the release job.
+> **Say it in an interview.** Two release jobs read the same latest tag at the same time. Serialise the release job.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20duplicate-tag).
 
 <a id="semver-breaking-minor"></a>
 ### A breaking change shipped as a minor version
@@ -8404,17 +8662,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ A public function was removed but the commit type only triggers a minor bump. The guard reports removal with next version 2.4.0.
-- ❌ api-extractor is misconfigured. It correctly detected a removed function.
-- ❌ Consumers pinned wrong ranges. Caret ranges are standard and trust semver.
-- ❌ The release token is missing. The failure is the API check.
+- **Right:** A public function was removed but the commit type only triggers a minor bump. The guard reports removal with next version 2.4.0.
+- Wrong: api-extractor is misconfigured. It correctly detected a removed function.
+- Wrong: Consumers pinned wrong ranges. Caret ranges are standard and trust semver.
+- Wrong: The release token is missing. The failure is the API check.
 
 **Fix.**
 
-- ✅ Mark the commit as a breaking change so the release becomes 3.0.0, or keep the function deprecated. The version tells consumers the truth.
-- ❌ Disable the semver guard. The broken minor ships.
-- ❌ Tell consumers to pin exact versions. Pushes the burden onto every user.
-- ❌ Release as a patch. Even more wrong.
+- **Right:** Mark the commit as a breaking change so the release becomes 3.0.0, or keep the function deprecated. The version tells consumers the truth.
+- Wrong: Disable the semver guard. The broken minor ships.
+- Wrong: Tell consumers to pin exact versions. Pushes the burden onto every user.
+- Wrong: Release as a patch. Even more wrong.
 
 </details>
 
@@ -8450,6 +8708,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Semver is a promise to consumers. I check the public API in CI so a breaking change cannot ship as a minor.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20semver-breaking-minor).
+
 <a id="hotfix-not-merged-back"></a>
 ### Hotfix shipped on the release branch and regressed later
 
@@ -8475,17 +8735,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The hotfix exists only on release/4.2 and 4.3 was cut from main without it. The fix commit is not on main.
-- ❌ A new bug with the same symptom. The same regression test fails the same way.
-- ❌ Staging data changed. The crash is a code bug fixed in 4.2.1.
-- ❌ The test is flaky. It fails deterministically.
+- **Right:** The hotfix exists only on release/4.2 and 4.3 was cut from main without it. The fix commit is not on main.
+- Wrong: A new bug with the same symptom. The same regression test fails the same way.
+- Wrong: Staging data changed. The crash is a code bug fixed in 4.2.1.
+- Wrong: The test is flaky. It fails deterministically.
 
 **Fix.**
 
-- ✅ Cherry-pick the hotfix to main, ship 4.3.1 and automate merge-back pull requests. The fix lives on main and future releases keep it.
-- ❌ Re-apply the fix only on release/4.3. The same mistake repeats for 4.4.
-- ❌ Skip the regression test. The crash ships.
-- ❌ Roll back to 4.2.1. Loses the new release's features.
+- **Right:** Cherry-pick the hotfix to main, ship 4.3.1 and automate merge-back pull requests. The fix lives on main and future releases keep it.
+- Wrong: Re-apply the fix only on release/4.3. The same mistake repeats for 4.4.
+- Wrong: Skip the regression test. The crash ships.
+- Wrong: Roll back to 4.2.1. Loses the new release's features.
 
 </details>
 
@@ -8521,6 +8781,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Hotfixes must flow back to main. I fix on main and cherry-pick, or automate the merge-back.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20hotfix-not-merged-back).
+
 <a id="build-number-collision"></a>
 ### Two pipelines produce the same build number
 
@@ -8545,17 +8807,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The new CI's run counter restarted so build 512 collides with an old Jenkins build. The existing tag is from Jenkins and run_number restarted.
-- ❌ The registry is broken. Immutability correctly refused an overwrite.
-- ❌ The image is identical. The two digests are different.
-- ❌ Docker login failed. The registry answered with an immutability error.
+- **Right:** The new CI's run counter restarted so build 512 collides with an old Jenkins build. The existing tag is from Jenkins and run_number restarted.
+- Wrong: The registry is broken. Immutability correctly refused an overwrite.
+- Wrong: The image is identical. The two digests are different.
+- Wrong: Docker login failed. The registry answered with an immutability error.
 
 **Fix.**
 
-- ✅ Include the commit SHA in the build identifier and keep tags immutable. Every build label is unique and traceable.
-- ❌ Turn off tag immutability. The old build gets overwritten silently.
-- ❌ Add 1000 to the run number. Collisions just move.
-- ❌ Retry the push. The tag still exists.
+- **Right:** Include the commit SHA in the build identifier and keep tags immutable. Every build label is unique and traceable.
+- Wrong: Turn off tag immutability. The old build gets overwritten silently.
+- Wrong: Add 1000 to the run number. Collisions just move.
+- Wrong: Retry the push. The tag still exists.
 
 </details>
 
@@ -8591,6 +8853,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Build numbers should be unique and traceable. I include the commit SHA and make tags immutable.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20build-number-collision).
+
 <a id="release-branch-drift"></a>
 ### Release branch drifted far from main
 
@@ -8616,17 +8880,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The release branch is 9 months and 412 commits behind main so the fix does not apply cleanly. Conflicts in files that changed on both sides.
-- ❌ git is corrupted. git reported normal conflicts.
-- ❌ The fix commit is broken. It applies cleanly to main.
-- ❌ Permissions block the cherry-pick. Conflicts are local.
+- **Right:** The release branch is 9 months and 412 commits behind main so the fix does not apply cleanly. Conflicts in files that changed on both sides.
+- Wrong: git is corrupted. git reported normal conflicts.
+- Wrong: The fix commit is broken. It applies cleanly to main.
+- Wrong: Permissions block the cherry-pick. Conflicts are local.
 
 **Fix.**
 
-- ✅ Backport by hand with tests now, then shorten release branch life and limit supported versions. The fix ships and drift shrinks.
-- ❌ Merge main into release/3.x. Ships months of unreleased features to a patch release.
-- ❌ Skip the security fix on 3.x. Leaves supported customers vulnerable.
-- ❌ Use git cherry-pick --strategy ours. Silently drops the fix.
+- **Right:** Backport by hand with tests now, then shorten release branch life and limit supported versions. The fix ships and drift shrinks.
+- Wrong: Merge main into release/3.x. Ships months of unreleased features to a patch release.
+- Wrong: Skip the security fix on 3.x. Leaves supported customers vulnerable.
+- Wrong: Use git cherry-pick --strategy ours. Silently drops the fix.
 
 </details>
 
@@ -8662,6 +8926,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Long-lived release branches diverge and make every fix expensive. I keep them short and release from main often.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20release-branch-drift).
+
 ---
 
 ## Git workflows
@@ -8690,17 +8956,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The lockfile was hand-merged and now has a wrong integrity hash. EINTEGRITY right after a manual conflict resolution.
-- ❌ The registry served a tampered package. The mismatch came from the edited lockfile.
-- ❌ npm cache corruption. CI starts with a clean cache.
-- ❌ Node version mismatch. Integrity is independent of Node.
+- **Right:** The lockfile was hand-merged and now has a wrong integrity hash. EINTEGRITY right after a manual conflict resolution.
+- Wrong: The registry served a tampered package. The mismatch came from the edited lockfile.
+- Wrong: npm cache corruption. CI starts with a clean cache.
+- Wrong: Node version mismatch. Integrity is independent of Node.
 
 **Fix.**
 
-- ✅ Take main's lockfile, rerun npm install and commit the regenerated file. The lockfile is consistent.
-- ❌ Delete integrity fields. Removes tamper protection.
-- ❌ Use npm install in CI. Hides the broken lockfile.
-- ❌ Clear the cache and retry. The file is still wrong.
+- **Right:** Take main's lockfile, rerun npm install and commit the regenerated file. The lockfile is consistent.
+- Wrong: Delete integrity fields. Removes tamper protection.
+- Wrong: Use npm install in CI. Hides the broken lockfile.
+- Wrong: Clear the cache and retry. The file is still wrong.
 
 </details>
 
@@ -8734,7 +9000,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Regenerating may update transitive versions slightly. Review the diff.
 
-> **Say it in an interview.** Never resolve lockfile conflicts by hand. Take one side and regenerate.
+> **Say it in an interview.** Never hand-merge a lockfile. Take one side and regenerate.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20lockfile-merge-conflict).
 
 <a id="rebase-gone-wrong"></a>
 ### A rebase dropped commits from a feature branch
@@ -8760,17 +9028,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The interactive rebase dropped the commit that added the tax package. The branch lost two commits and the reflog shows add tax package before the rebase.
-- ❌ Go modules are misconfigured. The package is local and missing.
-- ❌ main removed the tax package. The package was added on this branch.
-- ❌ CI checked out the wrong branch. It is the branch after the force push.
+- **Right:** The interactive rebase dropped the commit that added the tax package. The branch lost two commits and the reflog shows add tax package before the rebase.
+- Wrong: Go modules are misconfigured. The package is local and missing.
+- Wrong: main removed the tax package. The package was added on this branch.
+- Wrong: CI checked out the wrong branch. It is the branch after the force push.
 
 **Fix.**
 
-- ✅ Reset to the pre-rebase head from the reflog, redo the rebase and push with force-with-lease. The commits are back.
-- ❌ Rewrite the tax package from memory. Wastes time and may differ.
-- ❌ Delete the branch and start over. Loses work that the reflog can recover.
-- ❌ Rerun the CI workflow. The dropped code is still missing.
+- **Right:** Reset to the pre-rebase head from the reflog, redo the rebase and push with force-with-lease. The commits are back.
+- Wrong: Rewrite the tax package from memory. Wastes time and may differ.
+- Wrong: Delete the branch and start over. Loses work that the reflog can recover.
+- Wrong: Rerun the CI workflow. The dropped code is still missing.
 
 </details>
 
@@ -8806,6 +9074,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Lost commits after a rebase are almost always in the reflog. I recover from there and use force-with-lease.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20rebase-gone-wrong).
+
 <a id="protected-branch-blocks"></a>
 ### Bot cannot push to a protected branch
 
@@ -8830,17 +9100,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The bot pushes straight to main, which now requires pull requests and checks. GH006 says changes must be made through a pull request.
-- ❌ The bot token expired. That gives authentication errors.
-- ❌ There is a merge conflict. The rejection is from protection rules.
-- ❌ GitHub is down. It returned a specific rule error.
+- **Right:** The bot pushes straight to main, which now requires pull requests and checks. GH006 says changes must be made through a pull request.
+- Wrong: The bot token expired. That gives authentication errors.
+- Wrong: There is a merge conflict. The rejection is from protection rules.
+- Wrong: GitHub is down. It returned a specific rule error.
 
 **Fix.**
 
-- ✅ Make the bot open a pull request and enable auto-merge when checks pass. Automation follows the same gates.
-- ❌ Remove protection from main. Humans can skip review too.
-- ❌ Give the bot an admin personal token. Broad, long-lived power.
-- ❌ Retry the push. The rule still applies.
+- **Right:** Make the bot open a pull request and enable auto-merge when checks pass. Automation follows the same gates.
+- Wrong: Remove protection from main. Humans can skip review too.
+- Wrong: Give the bot an admin personal token. Broad, long-lived power.
+- Wrong: Retry the push. The rule still applies.
 
 </details>
 
@@ -8876,6 +9146,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Branch protection should apply to bots too. I make automation open pull requests and auto-merge on green.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20protected-branch-blocks).
+
 <a id="signed-commits-required"></a>
 ### Merge blocked: commits must be signed
 
@@ -8899,17 +9171,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ Two commits were made without a signing key and the branch requires signatures. The commits show no signature.
-- ❌ The key expired. There is no signature at all.
-- ❌ CI checks failed on the pull request. The block is a signature rule.
-- ❌ The reviewer did not approve. The message is about signatures.
+- **Right:** Two commits were made without a signing key and the branch requires signatures. The commits show no signature.
+- Wrong: The key expired. There is no signature at all.
+- Wrong: CI checks failed on the pull request. The block is a signature rule.
+- Wrong: The reviewer did not approve. The message is about signatures.
 
 **Fix.**
 
-- ✅ Configure signing and re-sign the commits with a rebase. All commits verify and merge is allowed.
-- ❌ Ask an admin to bypass. Defeats the rule.
-- ❌ Disable signature requirement. Weakens provenance for everyone.
-- ❌ Open a new pull request with the same commits. They are still unsigned.
+- **Right:** Configure signing and re-sign the commits with a rebase. All commits verify and merge is allowed.
+- Wrong: Ask an admin to bypass. Defeats the rule.
+- Wrong: Disable signature requirement. Weakens provenance for everyone.
+- Wrong: Open a new pull request with the same commits. They are still unsigned.
 
 </details>
 
@@ -8945,6 +9217,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Required signing proves who made a commit. When it blocks, I set up a key and re-sign with a rebase.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20signed-commits-required).
+
 <a id="large-file-rejected"></a>
 ### Push rejected: file exceeds the size limit
 
@@ -8970,17 +9244,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ The dump is still in an earlier unpushed commit even though a later commit deleted it. Log shows add then remove, and the server sees the file.
-- ❌ The remote is down. It ran a pre-receive hook.
-- ❌ The branch is protected. The hook complains about file size.
-- ❌ LFS is misconfigured. The file was never in LFS.
+- **Right:** The dump is still in an earlier unpushed commit even though a later commit deleted it. Log shows add then remove, and the server sees the file.
+- Wrong: The remote is down. It ran a pre-receive hook.
+- Wrong: The branch is protected. The hook complains about file size.
+- Wrong: LFS is misconfigured. The file was never in LFS.
 
 **Fix.**
 
-- ✅ Rewrite the unpushed commits to drop the dump and add a large file pre-commit hook. The push contains no large object.
-- ❌ Delete the file again. History still has it.
-- ❌ Zip the file and push. Still too big and still in history.
-- ❌ Force push the branch. The size limit applies to force pushes too.
+- **Right:** Rewrite the unpushed commits to drop the dump and add a large file pre-commit hook. The push contains no large object.
+- Wrong: Delete the file again. History still has it.
+- Wrong: Zip the file and push. Still too big and still in history.
+- Wrong: Force push the branch. The size limit applies to force pushes too.
 
 </details>
 
@@ -9016,6 +9290,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A large file in any commit blocks the push. I remove it from unpushed history and use LFS for big files.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20large-file-rejected).
+
 <a id="pre-receive-secret-block"></a>
 ### Push blocked: secret detected by push protection
 
@@ -9043,17 +9319,17 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- ✅ A real-format Stripe key is in a test fixture and push protection blocked it. The rule names the key type, file and commit.
-- ❌ The branch is protected. The rule is push protection for secrets.
-- ❌ The fixture is too large. The block is about a secret.
-- ❌ GitHub is misreading JSON. It detected a key pattern.
+- **Right:** A real-format Stripe key is in a test fixture and push protection blocked it. The rule names the key type, file and commit.
+- Wrong: The branch is protected. The rule is push protection for secrets.
+- Wrong: The fixture is too large. The block is about a secret.
+- Wrong: GitHub is misreading JSON. It detected a key pattern.
 
 **Fix.**
 
-- ✅ Remove the key from the commit, use an obviously fake value and revoke the real key. The push succeeds and nothing leaks.
-- ❌ Mark it as a false positive and push. A real key enters history.
-- ❌ Base64 encode the key in the fixture. Hides it from the scanner, not from people.
-- ❌ Push to a different branch. The same rule applies.
+- **Right:** Remove the key from the commit, use an obviously fake value and revoke the real key. The push succeeds and nothing leaks.
+- Wrong: Mark it as a false positive and push. A real key enters history.
+- Wrong: Base64 encode the key in the fixture. Hides it from the scanner, not from people.
+- Wrong: Push to a different branch. The same rule applies.
 
 </details>
 
@@ -9088,6 +9364,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Allowing the push as a false positive is possible but should be rare and recorded.
 
 > **Say it in an interview.** Push protection blocking a secret is the system working. I remove it from history and revoke it if it was real.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20pre-receive-secret-block).
 
 <a id="long-lived-branches"></a>
 ### Long-lived feature branches and merge hell
@@ -9128,6 +9406,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Long-lived branches hide integration risk until the worst moment. I keep branches to a day or two, put unfinished work behind flags, and keep pull requests small so review is real and lead time is short.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20long-lived-branches).
+
 <a id="force-push-main"></a>
 ### A force push wipes history on main
 
@@ -9166,6 +9446,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Protection slows down emergency fixes a little. Keep a documented break-glass path with an audit trail instead of leaving the branch open.
 
 > **Say it in an interview.** Main is a shared production asset, so I protect it like one. No force push, no deletion, required checks and a logged break-glass path.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20force-push-main).
 
 <a id="codeowners-bottleneck"></a>
 ### One code owner blocks every merge
@@ -9206,6 +9488,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Review is a queue. If one person owns a busy path, their calendar becomes your lead time. I make teams the owners, run a rotation and measure time to first review.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20codeowners-bottleneck).
+
 <a id="monorepo-build-all"></a>
 ### The monorepo builds and tests everything on every change
 
@@ -9245,6 +9529,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** In a monorepo the pipeline must scale with the change, not with the repository. I use the dependency graph to build only affected targets, cache remotely and keep a nightly full run.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20monorepo-build-all).
+
 <a id="large-binary-git"></a>
 ### Large binaries committed to git slow every clone
 
@@ -9282,6 +9568,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** History rewrites break every existing clone and every open pull request. LFS adds a second storage system to manage and pay for.
 
 > **Say it in an interview.** Git is for source, not for big binaries. I keep large files in LFS or an artifact store, block them with a size check, and use shallow clones in CI.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20large-binary-git).
 
 <a id="monorepo-shared-lib-blast"></a>
 ### A shared library change breaks forty services at once
@@ -9321,6 +9609,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Versioning slows the spread of fixes as well as bugs. Running every consumer's tests is expensive. Pick the trade-off per library based on how many depend on it.
 
 > **Say it in an interview.** A shared library has the blast radius of all its consumers. I test reverse dependencies and roll out library changes in waves.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20monorepo-shared-lib-blast).
 
 ---
 
@@ -9365,6 +9655,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A tag is a pointer someone else controls. I pin third-party actions to commit SHAs, update them through reviewed pull requests, allowlist actions and keep job permissions minimal so a compromise has little to take.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20unpinned-action-compromised).
+
 <a id="typosquatting"></a>
 ### A typosquatted package sneaks into the build
 
@@ -9404,6 +9696,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Adding a dependency is giving code execution to a stranger. I review new packages, route installs through a scanned mirror and disable install scripts by default.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20typosquatting).
+
 <a id="secret-committed"></a>
 ### A cloud key is committed to the repository
 
@@ -9433,7 +9727,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **How to confirm it.** Secret scanning on the repository and history. Provider leak notifications. Cloud audit logs showing the key used from unknown addresses.
 
-**Going deeper (advanced).** Rotate, do not just revoke, when other systems depend on the key, and check every place the key could have been cached. Scanners combine pattern matching for known token formats with entropy checks for generic secrets. Many providers run partner programs that auto-revoke tokens found in public code. A history rewrite helps with hygiene but not with exposure, because clones and forks keep the old commits.
+**Going deeper (advanced).** Rotate rather than only revoke when other systems depend on the key, and check every place the key could have been cached. Scanners combine pattern matching for known token formats with entropy checks for generic secrets. Many providers run partner programs that auto-revoke tokens found in public code. A history rewrite helps with hygiene but not with exposure, because clones and forks keep the old commits.
 
 **Fix now.** Revoke the key first, then investigate. Check audit logs for its use. Remove it from history only after it is revoked.
 
@@ -9442,6 +9736,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Scanners have false positives that annoy developers. Tune them and allow documented exceptions rather than turning them off.
 
 > **Say it in an interview.** A committed secret is compromised, full stop. I revoke first, investigate second, and prevent it with push protection and short-lived credentials so there are fewer long-lived keys to leak.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20secret-committed).
 
 <a id="secrets-in-ci-logs"></a>
 ### A debug step prints secrets into CI logs
@@ -9481,6 +9777,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Masking only catches the exact string, so I never print environments, register derived values as secrets, and treat logs as sensitive with limited access and retention.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20secrets-in-ci-logs).
+
 <a id="overly-broad-ci-token"></a>
 ### The CI token can do anything
 
@@ -9505,7 +9803,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **What you see.** A test job that only needed to read code had admin rights to production. After a dependency compromise, the attacker used that token to create users and change infrastructure.
 
-**Why it happens.** It is easy to give CI one powerful credential that works for everything. Then every job, including those that run untrusted code like pull request tests, holds that power. Any compromise of any step becomes a compromise of production.
+**Why it happens.** It is easy to give CI one admin credential that works for everything. Then every job, including those that run untrusted code like pull request tests, holds that power. Any compromise of any step becomes a compromise of production.
 
 **How to confirm it.** List the permissions of every token and role CI uses. Check which jobs actually use which permissions. Cloud access analysis tools can show unused permissions.
 
@@ -9518,6 +9816,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Many narrow roles are more work to manage. Start with the biggest risks: production write access and anything reachable from pull requests.
 
 > **Say it in an interview.** Every CI job is a place an attacker might run code. I give jobs short-lived, narrowly scoped credentials bound to the branch and environment, and keep production deploy rights away from build and test jobs.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20overly-broad-ci-token).
 
 <a id="self-hosted-runner-compromise"></a>
 ### A persistent self-hosted runner is backdoored
@@ -9558,6 +9858,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A persistent runner is shared state between jobs of different trust levels. I use ephemeral runners, split pools by trust and keep fork pull requests far from release runners.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20self-hosted-runner-compromise).
+
 <a id="unsigned-artifacts"></a>
 ### Nobody can prove an image came from your pipeline
 
@@ -9586,7 +9888,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **How to confirm it.** List images running in production and check for signatures and provenance. Look at registry audit logs for pushes that did not come from CI identities.
 
-**Going deeper (advanced).** Sigstore's cosign supports keyless signing with short-lived certificates bound to an OIDC identity, recorded in a transparency log. Verification should check the identity and issuer, not just that a signature exists, or any signer would pass. Policy engines such as Kyverno or Sigstore policy-controller can enforce this. Sign the digest, not the tag, because tags move.
+**Going deeper (advanced).** Sigstore's cosign supports keyless signing with short-lived certificates bound to an OIDC identity, recorded in a transparency log. Verification should check the identity and issuer. If it only checks that a signature exists, any signer passes. Policy engines such as Kyverno or Sigstore policy-controller can enforce this. Sign the digest, not the tag, because tags move.
 
 **Fix now.** Restrict push rights to the CI identity. Rebuild and redeploy anything with unknown origin.
 
@@ -9595,6 +9897,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Admission verification adds a dependency on the policy engine and can block deploys if misconfigured. Start in audit mode and keep a break-glass path.
 
 > **Say it in an interview.** Signing answers 'did this come from our pipeline'. I sign in CI, attach provenance and verify at admission, starting in audit mode before enforcing.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20unsigned-artifacts).
 
 <a id="base-image-cves"></a>
 ### Old base images carry hundreds of known vulnerabilities
@@ -9635,6 +9939,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** An image is a snapshot that ages. I keep few approved bases, rebuild dependents when a base is patched, scan continuously and keep images minimal.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20base-image-cves).
+
 <a id="oidc-trust-too-broad"></a>
 ### The cloud role trusts every branch and every fork
 
@@ -9673,6 +9979,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Removing stored keys is half the job. The trust policy decides who can become the role, so I bind it to the exact repository and a protected environment.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20oidc-trust-too-broad).
+
 <a id="dependency-confusion"></a>
 ### Dependency confusion: the public package wins
 
@@ -9701,7 +10009,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **How to confirm it.** Check resolved package sources in lockfiles. Search public registries for your internal package names. Look for unexpected install scripts.
 
-**Going deeper (advanced).** Each ecosystem handles this differently. npm scopes, Python index configuration, and Maven repository ordering all have traps. A single proxy that fronts both private and public registries and refuses public packages with internal names is the most robust fix. Lockfiles with integrity hashes also block silent source changes.
+**Going deeper (advanced).** Each ecosystem handles this differently. npm scopes, Python index configuration, and Maven repository ordering all have traps. A single proxy that fronts both private and public registries and refuses public packages with internal names is the most reliable fix. Lockfiles with integrity hashes also block silent source changes.
 
 **Fix now.** Pin the internal package to the private registry and rebuild. Investigate machines that installed the public copy.
 
@@ -9710,6 +10018,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Migrating to scoped names touches many projects. Do it once and enforce it for new packages.
 
 > **Say it in an interview.** If resolution can pick public over private for the same name, an attacker can win. I use scoped internal names pinned to the private registry and one proxy with clear rules.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20dependency-confusion).
 
 <a id="sbom-missing"></a>
 ### A new vulnerability is announced and nobody knows where the library is
@@ -9739,7 +10049,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **How to confirm it.** Try to answer 'which running services include library X version Y' in under an hour. If you cannot, you have this gap.
 
-**Going deeper (advanced).** Generate SBOMs from the built artifact, not just the manifest, so vendored and system packages appear. Attach them as signed attestations so they cannot be swapped. Combine with VEX to record which findings do not apply. Some regulations and customers now ask for SBOMs, which makes this a delivery requirement as well as a security one.
+**Going deeper (advanced).** Generate SBOMs from the built artifact rather than the manifest, so vendored and system packages appear. Attach them as signed attestations so they cannot be swapped. Combine with VEX to record which findings do not apply. Some regulations and customers now ask for SBOMs, which makes this a delivery requirement as well as a security one.
 
 **Fix now.** Scan running images with a tool that lists packages, and start from the internet-facing services.
 
@@ -9748,6 +10058,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** SBOMs are only useful if they are complete and queryable. Generating them without an index gives you files nobody reads.
 
 > **Say it in an interview.** When the next big library vulnerability lands, the question is where it is running. I generate SBOMs in CI, index them and link them to what is deployed.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20sbom-missing).
 
 ---
 
@@ -9792,6 +10104,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** GitOps makes git a global deploy button. I stage syncs by cluster with health checks between them and validate rendered manifests in CI.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20gitops-broken-manifest).
+
 <a id="helm-values-drift"></a>
 ### Helm values in prod drift from staging
 
@@ -9829,6 +10143,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Some differences between environments are real, such as sizes and endpoints. Keep them in a small, documented list.
 
 > **Say it in an interview.** Staging only predicts prod if their differences are small and known. I render and diff every environment in CI and keep overlays minimal.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20helm-values-drift).
 
 <a id="admission-webhook-blocks-deploys"></a>
 ### A failing admission webhook blocks every deploy
@@ -9869,6 +10185,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A fail-closed webhook is a single point of failure for the whole control plane. I scope it tightly, exclude system namespaces, run it highly available and fail open where policy is not critical.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20admission-webhook-blocks-deploys).
+
 <a id="crd-upgrade-ordering"></a>
 ### Custom resources are applied before their CRD exists
 
@@ -9906,6 +10224,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Separate waves make syncs slower and add configuration. They make failures clear and partial applies rare.
 
 > **Say it in an interview.** Order matters in Kubernetes. CRDs first, then controllers, then custom resources. I encode that order in sync waves and test upgrades from the old version.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20crd-upgrade-ordering).
 
 <a id="k8s-upgrade-removed-api"></a>
 ### A cluster upgrade removes an API your manifests still use
@@ -9945,6 +10265,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Kubernetes upgrades are delivery changes. I scan for removed APIs, read the changelog for behaviour changes and upgrade a non-prod cluster first with real deploys running.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20k8s-upgrade-removed-api).
+
 <a id="kustomize-overlay-mistake"></a>
 ### A kustomize patch silently applies to the wrong objects
 
@@ -9952,7 +10274,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| A patch with a target broader than intended. | Reviewers saw the patch, not its effect on rendered manifests. | Review the output, not just the instructions. |
+| A patch with a target broader than intended. | Reviewers saw the patch, not its effect on rendered manifests. | Review the output too, not only the instructions. |
 
 **In plain words.** Kustomize lets you take a base set of files and patch them for each environment. A patch says 'find objects like this and change them'. If the 'like this' is too broad, it changes many objects. You only see that if you look at the final result.
 
@@ -9982,7 +10304,9 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Trade-offs.** Rendered diffs can be long. Summarise changes by object so reviewers see the scope at a glance.
 
-> **Say it in an interview.** Kustomize is easy to get wrong because the result is not in the diff. I render overlays in CI and review the rendered diff, not just the patch.
+> **Say it in an interview.** Kustomize is easy to get wrong because the result is not in the diff. I render overlays in CI and review the rendered diff as well as the patch.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20kustomize-overlay-mistake).
 
 <a id="namespace-deletion-cascade"></a>
 ### Pruning deletes a namespace and everything inside it
@@ -10022,6 +10346,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Pruning is a delete button driven by git. I protect namespaces and stateful objects from prune and preview deletions before they happen.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20namespace-deletion-cascade).
+
 <a id="argo-self-heal-fight"></a>
 ### On-call scales up by hand and GitOps scales it back down
 
@@ -10059,6 +10385,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Pausing sync is easy to forget to undo. Alert on apps paused for longer than a set time.
 
 > **Say it in an interview.** Self-heal will undo your incident fix. I make git the fast path for emergencies, let autoscalers own replicas and document how to pause and resume sync.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20argo-self-heal-fight).
 
 ---
 
@@ -10102,6 +10430,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Detection without action is half a control. When canary analysis fails, the system rolls back on its own and a human decides later whether to try again.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20no-automated-rollback).
+
 <a id="canary-wrong-metric"></a>
 ### The canary watches CPU while users get errors
 
@@ -10140,6 +10470,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** More metrics mean more chances of false failures. Pick a few strong SLIs and require consistent failure over time.
 
 > **Say it in an interview.** A canary that watches the wrong metric gives false confidence. I judge canaries on the SLIs users feel, success rate and latency per endpoint, plus a business signal.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20canary-wrong-metric).
 
 <a id="partial-deploy"></a>
 ### The deploy missed one server and old code woke up
@@ -10180,6 +10512,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Mixed versions plus a reused flag is a classic disaster. I verify versions across the fleet before enabling anything, replace hosts instead of patching them and never reuse a flag for a new meaning.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20partial-deploy).
+
 <a id="flag-without-kill-switch"></a>
 ### The new feature has a flag but no way to turn it off fast
 
@@ -10219,6 +10553,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A flag that needs a redeploy is not a kill switch. I evaluate flags at runtime with safe defaults, wrap risky paths and rehearse turning them off before launch.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20flag-without-kill-switch).
+
 <a id="hotfix-bypasses-pipeline"></a>
 ### The hotfix skipped the pipeline and broke something else
 
@@ -10256,6 +10592,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** A fast lane runs fewer tests, so it carries more risk than the full pipeline. It still carries far less risk than no pipeline.
 
 > **Say it in an interview.** If the pipeline is too slow for an emergency, people will bypass it. I build a fast lane that keeps the critical checks and is faster than doing it by hand.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20hotfix-bypasses-pipeline).
 
 <a id="big-batch-release"></a>
 ### A quarterly release ships three months of changes at once
@@ -10296,6 +10634,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Big batches make every failure a mystery and every rollback a loss. I ship small batches often and separate deploy from release with flags.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20big-batch-release).
+
 <a id="progressive-delivery"></a>
 ### Progressive delivery: rings, percentages and automatic gates
 
@@ -10333,6 +10673,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Each ring adds time. Tune bake time per risk level. Low-risk changes can move fast, risky ones wait longer.
 
 > **Say it in an interview.** Progressive delivery turns every deploy into a series of small bets. I use rings with automated gates and bake time sized to the risk of the change.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20progressive-delivery).
 
 <a id="schema-drift-envs"></a>
 ### Staging and prod schemas have drifted apart
@@ -10372,6 +10714,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Schema drift makes staging a lie. I apply every change through migrations, block manual DDL and diff schemas on a schedule.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20schema-drift-envs).
+
 <a id="migration-coupled-to-deploy"></a>
 ### Every deploy runs migrations at startup
 
@@ -10410,6 +10754,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Migrations are a deploy step, not a startup task. I run them once, before the rollout, and keep them compatible with the running version.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20migration-coupled-to-deploy).
+
 ---
 
 ## Process and culture
@@ -10443,7 +10789,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **How to confirm it.** Ask how long it takes to list every change in the last hour across code, config, flags and infrastructure. If it is more than a minute, this is a gap.
 
-**Going deeper (advanced).** Tag metrics with version so a canary comparison and a post-deploy regression are a group-by away. Correlate change events with alert start times automatically and show the top suspects in the alert itself. Include changes made by automation, such as autoscalers and controllers, not just humans.
+**Going deeper (advanced).** Tag metrics with version so a canary comparison and a post-deploy regression are a group-by away. Correlate change events with alert start times automatically and show the top suspects in the alert itself. Include changes made by automation, such as autoscalers and controllers, as well as people.
 
 **Fix now.** Ask in chat who changed what and roll back the most likely change.
 
@@ -10452,6 +10798,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Change events from many tools need some plumbing and a common format. It pays back on the first incident.
 
 > **Say it in an interview.** Most incidents follow a change, so 'what changed' must be one query. I send every deploy, config, flag and infra change as an event and tag telemetry with the version.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20deploy-without-markers).
 
 <a id="dora-metrics"></a>
 ### Measuring delivery with DORA metrics
@@ -10491,6 +10839,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** I use the four DORA metrics as a balanced view of speed and stability, collected automatically, and I use them to find bottlenecks rather than to rank teams.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20dora-metrics).
+
 <a id="release-health-checks"></a>
 ### The deploy is green but the release is broken
 
@@ -10511,7 +10861,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 5. The team rolls back the release.
 6. Synthetic login checks are added as a deploy gate.
 
-**Key terms.** Smoke test: A quick check that the most basic functions work. Synthetic transaction: An automated user journey run against production. Bake window: Time spent watching a release before declaring it done.
+**Key terms.** Smoke test: A quick check that the most basic functions work. Synthetic transaction: A scripted user flow run against production. Bake window: Time spent watching a release before declaring it done.
 
 **What you see.** The pipeline shows every step green. Pods are running. Users cannot log in.
 
@@ -10523,11 +10873,13 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Fix now.** Roll back and add a smoke test for the broken path.
 
-**Fix for good.** Add post-deploy verification: synthetic transactions for key journeys and SLI checks over a bake window. Fail and roll back the deploy if they fail.
+**Fix for good.** Add post-deploy verification: synthetic transactions for key user flows and SLI checks over a bake window. Fail and roll back the deploy if they fail.
 
-**Trade-offs.** Synthetic checks need upkeep and test accounts. Keep them few and focused on the most important journeys.
+**Trade-offs.** Synthetic checks need upkeep and test accounts. Keep them few and focused on the most important flows.
 
-> **Say it in an interview.** A green pipeline means the deploy ran, not that it works. I verify releases with synthetic journeys and SLI checks before calling them done.
+> **Say it in an interview.** A green pipeline means the deploy ran, not that it works. I verify releases with synthetic checks of key flows and SLI checks before calling them done.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20release-health-checks).
 
 <a id="pipeline-observability"></a>
 ### Nobody monitors the pipeline itself
@@ -10566,6 +10918,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Instrumenting CI takes effort. The delivery platform is used by every engineer every day, so its health pays back widely.
 
 > **Say it in an interview.** The pipeline is a production system for engineers. I give it SLOs for queue time, duration and availability, and I track failure reasons.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20pipeline-observability).
 
 <a id="cab-vs-guardrails"></a>
 ### A weekly change board approves every deploy
@@ -10606,6 +10960,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Weekly approval boards slow delivery and do not reduce failures much. I replace them with peer review and automated guardrails with an audit trail, and keep human review for the rare high-risk change.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20cab-vs-guardrails).
+
 <a id="platform-as-product"></a>
 ### The platform team builds tools nobody uses
 
@@ -10644,6 +11000,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** A platform is a product with internal customers. I measure adoption and developer time saved, talk to users and make the golden path the easiest one.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20platform-as-product).
+
 <a id="golden-paths"></a>
 ### Every team builds its own pipeline from scratch
 
@@ -10653,7 +11011,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 |---|---|---|
 | A new service needs to go to production. | No shared, supported starting point for new services. | Make the safe, standard way the fastest way to start. |
 
-**In plain words.** A golden path is a ready-made road for a common journey. Instead of every team figuring out how to build, test, deploy and monitor a new service, they start from a template that already does it well. They can leave the road if they really need to.
+**In plain words.** A golden path is a ready-made road for a common task. Instead of every team figuring out how to build, test, deploy and monitor a new service, they start from a template that already does it well. They can leave the road if they really need to.
 
 **Step by step.**
 
@@ -10681,6 +11039,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Golden paths fit common cases. Leave an escape hatch for teams with real needs, and learn from why they used it.
 
 > **Say it in an interview.** A golden path makes the right way the easy way. I provide templates with delivery, observability and security built in, keep an escape hatch and improve the path from feedback.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20golden-paths).
 
 <a id="ticket-ops"></a>
 ### Every infrastructure request is a ticket and a wait
@@ -10720,6 +11080,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** Ticket ops turns a team into a queue. I automate the common requests as self-service with guardrails and let the platform team own the automation instead of the tickets.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20ticket-ops).
+
 <a id="pipeline-on-call"></a>
 ### Nobody is on call for the pipeline
 
@@ -10758,6 +11120,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** The pipeline is production for engineers. I give it an on-call rotation, SLO alerts and a status page.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20pipeline-on-call).
+
 <a id="delivery-toil"></a>
 ### Release managers spend days on manual release steps
 
@@ -10795,6 +11159,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Automation takes time to build and needs maintenance. Manual toil costs that time again every release.
 
 > **Say it in an interview.** Manual release steps are toil with error risk. I list them, automate the riskiest first and track toil hours as a metric.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20delivery-toil).
 
 ---
 
@@ -10838,6 +11204,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** AI makes writing code cheap but review and verification are still expensive. I keep generated changes small, test against requirements and ship through the same canary as any change.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20ai-code-passes-review).
+
 <a id="agent-broad-permissions"></a>
 ### A coding agent has admin rights to production
 
@@ -10858,7 +11226,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 5. The agent deletes them.
 6. The team gives agents separate, limited identities.
 
-**Key terms.** Agent: An AI system that takes actions, not just gives answers. Sandbox: An isolated environment with limited access. Human in the loop: Requiring a person to approve certain actions.
+**Key terms.** Agent: An AI system that runs commands or edits files instead of only answering. Sandbox: An isolated environment with limited access. Human in the loop: Requiring a person to approve certain actions.
 
 **What you see.** An AI agent asked to clean up test resources deletes production resources instead. It had the same admin credentials as the engineer who started it.
 
@@ -10876,6 +11244,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 > **Say it in an interview.** An agent is a new kind of identity. I give it its own least-privilege, short-lived credentials, block destructive prod actions without approval and sandbox it by default.
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20agent-broad-permissions).
+
 <a id="prompt-injected-pipeline"></a>
 ### A prompt injection in an issue makes the CI agent leak secrets
 
@@ -10883,7 +11253,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| An attacker posts text with hidden instructions. | An agent processed untrusted input while holding secrets and powerful tools. | Never combine untrusted input, private data and the ability to act in one agent. |
+| An attacker posts text with hidden instructions. | An agent processed untrusted input while holding secrets and tools that can write. | Never combine untrusted input, private data and the ability to act in one agent. |
 
 **In plain words.** AI tools read text and follow instructions in it. If an attacker hides instructions in a bug report, an AI bot reading it might obey. If that bot can see your secrets, it might reveal them. Keeping such bots away from secrets limits what an attacker can trick them into doing.
 
@@ -10913,6 +11283,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Sandboxed agents can do less. That is the right default when input comes from strangers.
 
 > **Say it in an interview.** Prompt injection means any text the agent reads can act like a command. I keep agents that read untrusted input away from secrets and privileged tools.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20prompt-injected-pipeline).
 
 <a id="ai-review-false-confidence"></a>
 ### An AI reviewer approves and humans stop looking
@@ -10951,6 +11323,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 **Trade-offs.** Requiring both adds time. Use the bot to make human review faster, not to replace it.
 
 > **Say it in an interview.** AI review is a good linter with opinions. I keep human review accountable for intent and risk and measure what the bot misses.
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20ai-review-false-confidence).
 
 ---
 
@@ -10997,6 +11371,8 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 Sources: <https://www.openwall.com/lists/oss-security/2024/03/29/4>, <https://nvd.nist.gov/vuln/detail/CVE-2024-3094>
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20xz-backdoor-2024).
+
 <a id="tj-actions-2025"></a>
 ### tj-actions/changed-files 2025: a popular GitHub Action was compromised
 
@@ -11038,6 +11414,8 @@ Sources: <https://www.openwall.com/lists/oss-security/2024/03/29/4>, <https://nv
 
 Sources: <https://github.com/advisories/GHSA-mrrh-fwg8-r2c3>, <https://nvd.nist.gov/vuln/detail/CVE-2025-30066>
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20tj-actions-2025).
+
 <a id="codecov-2021"></a>
 ### Codecov 2021: a modified uploader script exfiltrated CI secrets
 
@@ -11077,6 +11455,8 @@ Sources: <https://github.com/advisories/GHSA-mrrh-fwg8-r2c3>, <https://nvd.nist.
 > **Say it in an interview.** Codecov 2021 is the curl-pipe-bash problem in CI. I pin and verify every downloaded tool, keep secrets out of jobs that do not need them and restrict runner egress.
 
 Sources: <https://about.codecov.io/security-update/>
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20codecov-2021).
 
 <a id="solarwinds-2020"></a>
 ### SolarWinds 2020: a compromised build system shipped signed malware
@@ -11119,6 +11499,8 @@ Sources: <https://about.codecov.io/security-update/>
 
 Sources: <https://www.cisa.gov/news-events/directives/ed-21-01-mitigate-solarwinds-orion-code-compromise>
 
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20solarwinds-2020).
+
 <a id="left-pad-2016"></a>
 ### left-pad 2016: an unpublished package broke builds everywhere
 
@@ -11126,7 +11508,7 @@ Sources: <https://www.cisa.gov/news-events/directives/ed-21-01-mitigate-solarwin
 
 | Trigger | Underlying root cause | Lesson learned |
 |---|---|---|
-| An author unpublished packages, including a widely used tiny one. | Builds depended on live availability of every transitive package in a public registry. | You depend on everything in your tree, not just what you chose. |
+| An author unpublished packages, including a widely used tiny one. | Builds depended on live availability of every transitive package in a public registry. | You depend on everything in your tree, including packages you never chose. |
 
 **In plain words.** left-pad was an eleven line function that adds spaces to the start of text. Thousands of projects used it without knowing, because other packages they used depended on it. When its author removed it from npm, all those builds broke at once. npm put it back and changed its rules.
 
@@ -11159,3 +11541,5 @@ Sources: <https://www.cisa.gov/news-events/directives/ed-21-01-mitigate-solarwin
 > **Say it in an interview.** left-pad showed how much the ecosystem depends on tiny packages and how fragile live installs from a registry are. I mirror dependencies and keep lockfiles so an upstream removal does not stop my builds.
 
 Sources: <https://blog.npmjs.org/post/141577284765/kik-left-pad-and-npm>
+
+Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20left-pad-2016).

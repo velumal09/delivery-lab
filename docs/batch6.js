@@ -71,7 +71,7 @@ export const BATCH6 = [
     talk: "The S3 2017 outage came from a correct procedure with a wrong input. The fix was in the tool: rate limits and minimum capacity guards. I build tools so a typo cannot remove too much at once.",
     trigger: "A mistyped input to a capacity removal command.",
     rootCause: "The tool allowed a large removal in one step with no minimum capacity safeguard.",
-    lesson: "Guard tools against big mistakes, not just against bad actors.",
+    lesson: "Guard tools against big honest mistakes as well as bad actors.",
     sources: ["https://aws.amazon.com/message/41926/"],
     basics: "Engineers at AWS followed a normal procedure to take a few servers out of service. A typo in the command took out many more, including ones that core parts of S3 needed. Restarting those parts took hours. Many websites that relied on S3 went down with it.",
     steps: [
@@ -452,7 +452,7 @@ export const BATCH6 = [
     talk: "left-pad showed how much the ecosystem depends on tiny packages and how fragile live installs from a registry are. I mirror dependencies and keep lockfiles so an upstream removal does not stop my builds.",
     trigger: "An author unpublished packages, including a widely used tiny one.",
     rootCause: "Builds depended on live availability of every transitive package in a public registry.",
-    lesson: "You depend on everything in your tree, not just what you chose.",
+    lesson: "You depend on everything in your tree, including packages you never chose.",
     sources: ["https://blog.npmjs.org/post/141577284765/kik-left-pad-and-npm"],
     basics: "left-pad was an eleven line function that adds spaces to the start of text. Thousands of projects used it without knowing, because other packages they used depended on it. When its author removed it from npm, all those builds broke at once. npm put it back and changed its rules.",
     steps: [

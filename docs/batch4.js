@@ -40,7 +40,7 @@ export const BATCH4 = [
     fixNow: "Confirm the holding run is dead, then force-unlock with the lock ID. Run a plan to check state is sane.",
     fixLong: "Run Terraform only from CI, not laptops, so every lock has a traceable owner. Set lock timeouts so runs wait a bit instead of failing at once. Write a runbook for stuck locks. Split large states so one lock blocks less.",
     tradeoff: "Force-unlock is dangerous if used casually. The runbook must include checking that the holder is gone.",
-    talk: "A state lock protects you from corruption, so a stuck one is a safety feature in the wrong place. I run Terraform from CI so locks have owners, keep a runbook for unlocks and split state to shrink the blast radius.",
+    talk: "A stuck state lock is a safety feature that outlived its owner. Before force-unlock I check that the run holding it is really dead.",
     trigger: "A Terraform run that crashed while holding the lock.",
     rootCause: "One large state with runs from many places and no runbook for stuck locks.",
     lesson: "Every lock needs an owner and a documented way to break it safely.",
@@ -51,7 +51,7 @@ export const BATCH4 = [
       "The lock is never released.",
       "Every later plan and apply fails with a lock error.",
       "An urgent change waits while people argue about force-unlock.",
-      "Someone confirms the old job is dead and unlocks.",
+      "Someone confirms the old job is dead and runs force-unlock.",
       "The team writes a runbook and splits the state."
     ],
     terms: [["State file", "Terraform's record of the resources it manages."], ["State lock", "A lock that stops two runs from changing state at once."], ["Force-unlock", "Removing a lock by hand, safe only when the holder is gone."]],
@@ -70,7 +70,7 @@ export const BATCH4 = [
     talk: "The scariest line in a plan is 'must be replaced'. I block destroy and replace of stateful resources by policy, add prevent destroy and surface destructive actions at the top of reviews.",
     trigger: "A change to an attribute that cannot be updated in place.",
     rootCause: "Plans were reviewed by eye and nothing machine-checked destructive actions.",
-    lesson: "Read the plan for what it removes, not just what it adds.",
+    lesson: "Read the plan for what it removes first.",
     basics: "Some settings on cloud resources cannot be changed. To change them, Terraform deletes the old resource and makes a new one. For a web server that is fine. For a database it means the data is gone. The preview says so, but in a long preview it is easy to miss.",
     steps: [
       "An engineer renames a database resource in the code.",
@@ -224,7 +224,7 @@ export const BATCH4 = [
     talk: "Terraform state is a secrets file whether you like it or not. I encrypt it, restrict access to the pipeline and keep secret values in a secret manager.",
     trigger: "A security review or a leak of the state bucket.",
     rootCause: "State was treated as ordinary config with broad read access.",
-    lesson: "Know where your secrets really live, not just where you meant to put them.",
+    lesson: "Know where your secrets actually end up. It is rarely only where you meant to put them.",
     basics: "Terraform remembers details about everything it creates, in a file called state. Some of those details are secrets, like database passwords. Hiding them on screen does not remove them from the file. So whoever can read the file can read the passwords.",
     steps: [
       "Terraform creates a database with a generated password.",
@@ -430,10 +430,10 @@ export const BATCH4 = [
     fixNow: "Revert the patch and re-sync.",
     fixLong: "Render every overlay in CI and post the diff on the pull request. Use specific patch targets. Add policy checks on rendered output, such as limits and required labels.",
     tradeoff: "Rendered diffs can be long. Summarise changes by object so reviewers see the scope at a glance.",
-    talk: "Kustomize is easy to get wrong because the result is not in the diff. I render overlays in CI and review the rendered diff, not just the patch.",
+    talk: "Kustomize is easy to get wrong because the result is not in the diff. I render overlays in CI and review the rendered diff as well as the patch.",
     trigger: "A patch with a target broader than intended.",
     rootCause: "Reviewers saw the patch, not its effect on rendered manifests.",
-    lesson: "Review the output, not just the instructions.",
+    lesson: "Review the output too, not only the instructions.",
     basics: "Kustomize lets you take a base set of files and patch them for each environment. A patch says 'find objects like this and change them'. If the 'like this' is too broad, it changes many objects. You only see that if you look at the final result.",
     steps: [
       "An engineer adds a patch to lower memory for one service.",

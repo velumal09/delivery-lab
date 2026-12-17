@@ -2,97 +2,111 @@
 
 [![ci](https://github.com/velumal09/delivery-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/velumal09/delivery-lab/actions/workflows/ci.yml)
 
-**Learn DevOps by fixing broken pipelines.** 192 hands-on DevOps scenarios. 103 of them open as a failing CI run that you read, diagnose and fix in the browser. Builds, tests, pipeline design, Docker, Kubernetes deploys, Terraform, Ansible and Git, shown in GitHub Actions, Jenkins and GitLab CI style. Every entry also has a full write-up: what you see, a plain-words explanation, a step-by-step timeline, a glossary, the trigger, the root cause, how to confirm it, the fix now, the fix for good, the trade-offs, the lesson and a short interview answer.
+Learn DevOps by fixing broken pipelines.
 
-**[Open the live lab](https://velumal09.github.io/delivery-lab/)** or read everything in [SCENARIOS.md](SCENARIOS.md).
+This is a collection of 192 delivery failures. 103 of them are failing CI runs you can open in the browser, read and fix. The rest are written up in the same format, and 55 of those also run in a small delivery simulation. Most are the everyday kind: `npm ci` refusing a stale lockfile, a build killed with exit code 137, `ImagePullBackOff` after a tag mix-up, a Terraform state lock nobody owns.
 
-Sister project: **[Resilience Lab](https://velumal09.github.io/resilience-lab/)**, learn SRE by breaking things. Resilience Lab covers what happens to a running system. Delivery Lab covers everything that has to go right before the code gets there.
+Live site: <https://velumal09.github.io/delivery-lab/>. Everything is also in [SCENARIOS.md](SCENARIOS.md).
 
-## The problem
+The sister project is [Resilience Lab](https://velumal09.github.io/resilience-lab/). That one is about systems that are already running. This one is about getting changes there.
 
-Most DevOps work is reading a red pipeline and working out why. ERESOLVE, exit code 137, ImagePullBackOff, a state lock, a 403 from the workflow token, a test that only fails on Tuesdays. Tutorials teach the happy path. The skill that matters is reading a real failing log, separating the cause from the noise and choosing a fix that does not just make the build green today. This lab gives you a pile of realistic red pipelines to practise on, with no setup.
+<!-- DRAFT: Vinoth to edit -->
+## Why I built this
 
-## The Pipeline console
+I have spent years on call for pipelines and deploys. Most of the outages I saw did not start with hardware or traffic. They started with a change. After I put Resilience Lab out, a few people asked for the same thing for DevOps and CI, so this is that. It is a teaching model built from common failure patterns, not production advice for your setup.
+<!-- /DRAFT -->
 
-Pick a red run, or press **Random red pipeline**.
+## How it works
 
-1. **Read the run.** A stage graph (checkout, install, lint, build, unit tests, integration tests, docker build, scan, push, deploy staging, smoke tests, deploy prod) shows which stage failed, which were skipped and how long each took. Below it is the log of the failing step with line numbers, timestamps and colours for errors and warnings. The log is dressed for the tool: npm, pip, Maven, Gradle, Go, Cargo, pytest, Jest, Playwright, BuildKit, kubectl, Helm, Terraform, Ansible, Packer, CloudFormation and git.
-2. **Pick the root cause.** Several plausible diagnoses. Wrong ones explain why they are wrong.
-3. **Pick the fix.** Several realistic fixes, including the tempting shortcuts (add --force, raise the timeout, retry, disable the check). Each explains its consequence.
-4. **Re-run the pipeline.** The stages run again. A wrong fix stays red. The right fix turns every stage green and shows time to green, your score and the full write-up.
+Open an entry marked **Pipeline console**. You get:
 
-Hints reveal the key log lines step by step. Hints, wrong diagnoses and wrong fixes cost points.
+- a stage graph from checkout to deploy prod, with the failed stage marked and the later ones skipped
+- the log of the failing step, with line numbers and timestamps, dressed as GitHub Actions, Jenkins or GitLab CI output
+- a few possible root causes and a few possible fixes
 
-## Four modes
+Pick a cause, then a fix, then press **Re-run pipeline**. A wrong fix stays red at the same stage. The right one turns every stage green. The wrong options say why they are wrong. Some of them are the shortcuts people really take, like `--force`, a longer timeout or "just retry".
 
-| Mode | What it is | Good for |
-|---|---|---|
-| **Pipeline console** (default) | 103 failing runs to diagnose and fix, filterable by topic, searchable by error text. | Hands-on practice |
-| **Learn** | The full library of 192 entries with every write-up. Pipeline entries open the console. Release-level entries open the delivery metrics console. | Studying a concept in depth |
-| **Fix-it quiz** | A random red pipeline and three minutes to get it green. Score for speed, few hints and few wrong guesses. Streaks are saved in your browser. | Interview practice |
-| **Delivery metrics** | The release-level view. Inject one of 62 delivery faults, toggle 56 gates and watch deployment frequency, lead time, change failure rate, time to restore, queue, build trust and blast radius move. | Seeing why gates cost lead time |
+There are three hints. The first points at the log line to read. The second says what is going on. The third names the fix. Each one costs points.
+
+## Modes
+
+| Mode | What it is |
+|---|---|
+| Learn | The library. Search by error text (`ERESOLVE`, `137`, `state lock`) or filter by topic. Pipeline entries open the console in a side panel. |
+| Fix-it quiz | A random red pipeline and three minutes. You score for speed and for not needing hints. |
+| Sandbox | A small delivery simulation. Break something, then turn a gate on and watch lead time, change failure rate and time to restore. |
 
 ## What is covered
 
-| Topic | Entries | Examples |
+| Topic | Entries | A few examples |
 |---|---|---|
-| Build failures | 28 | npm ERESOLVE, lockfile out of sync, pip ResolutionImpossible, Maven version conflict, private registry 401, DNS EAI_AGAIN, bad merge compile error, wrong Node version, missing env var, OOM exit 137, disk full, build timeout, case-sensitive paths, CRLF, native modules, dead cache keys, stale cached outputs, stale generated code, matrix failures, submodules, shallow clones, LFS pointers, warm-cache-only builds |
-| Test failures | 20 | sleeps, shared state, time zones, real network calls, parallel races, ports in use, unmigrated test DB, blind snapshot updates, coverage gates, mocks hiding contract breaks, wait-for readiness, brittle e2e selectors, fork PRs without secrets, random seeds, floats, env var pollution, fixture mutation, unbalanced shards |
-| Pipeline design | 28 | pull_request_target with fork code, secrets leaked via base64, workflow token 403, concurrency cancelling deploys, wrong needs, artifacts not passed, if skipping deploys, path filters and required checks, dirty self-hosted runners, runner image updates, API rate limits, cron in UTC, approval bottlenecks, unpinned reusable workflows, merge queue triggers, rebuild versus promote, runner capacity, environments, CI cost |
-| Docker and images | 17 | missing .dockerignore, layer order, multi-stage missing files, root user blocked, exec format error, moving latest tag, apt pins, secrets in layers, ENTRYPOINT and CMD, PID 1 signals, critical CVE gate, digests, registries |
-| Kubernetes deploy errors | 16 | ImagePullBackOff (tag and auth), CrashLoopBackOff, failing readiness, Pending, OOMKilled, ConfigMap not rolled, immutable fields, Helm pending-upgrade and failed hooks, server-side apply conflicts, RBAC forbidden, Kyverno rejections, PDB blocking drains, progress deadline, missing secret |
-| IaC and config management | 19 | Terraform drift, state lock, replace plans, module defaults, count index shift, wrong workspace, AccessDenied, import, cycles, provider upgrades, Ansible idempotence and inventory scope, CloudFormation UPDATE_ROLLBACK_FAILED, Packer prompts |
-| Versioning and release | 5 | duplicate tags, breaking change as a minor, hotfix not merged back, build number collisions, release branch drift |
-| Git workflows | 12 | lockfile conflicts, rebase gone wrong, protected branches, signed commits, large files, push protection, force push, CODEOWNERS, trunk-based development |
-| Supply chain and security | 11 | compromised actions, typosquatting, committed secrets, over-broad tokens, OIDC trust, self-hosted runner compromise, signing, SBOMs |
-| GitOps and Kubernetes delivery | 8 | broken manifest synced everywhere, Helm values drift, webhook outages, CRD ordering, removed APIs, prune deleting a namespace |
-| Deploys and releases | 9 | canary without rollback, canary on the wrong metric, kill switches, hotfix bypass, big batches, progressive delivery |
-| Process and culture | 10 | CAB versus guardrails, platform as product, golden paths, ticket ops, DORA metrics, deploy markers |
-| AI-assisted delivery | 4 | AI code passing review, agents with admin rights, prompt-injected CI agents |
-| Famous public incidents | 5 | xz 2024, tj-actions/changed-files 2025, Codecov 2021, SolarWinds 2020, left-pad 2016 |
+| Build failures | 28 | `ERESOLVE`, lockfile out of sync, pip `ResolutionImpossible`, Maven version conflict, private registry 401, exit 137, `ENOSPC`, CRLF line endings, shallow clones |
+| Test failures | 20 | sleeps in tests, shared state, time zones, real network calls, parallel races, `EADDRINUSE`, brittle selectors |
+| Pipeline design | 28 | `pull_request_target` with fork code, workflow token 403, concurrency cancelling a deploy, `if` skipping a job, required checks stuck on Expected |
+| Docker and images | 17 | no `.dockerignore`, layer order, `exec format error`, `FROM node:latest`, secrets left in a layer, PID 1 and SIGTERM |
+| Kubernetes deploy errors | 16 | `ImagePullBackOff`, `CrashLoopBackOff`, Pending, `OOMKilled`, immutable selector, Helm `pending-upgrade`, RBAC forbidden |
+| IaC and config management | 19 | state lock, plan wants to replace, `AccessDenied`, `terraform import`, cycles, Ansible idempotence, CloudFormation `UPDATE_ROLLBACK_FAILED` |
+| Versioning and release | 5 | duplicate tags, a breaking change shipped as a minor, hotfix never merged back |
+| Git workflows | 12 | lockfile merge conflicts, a rebase that dropped commits, signed commits, push protection |
+| Supply chain and security | 11 | compromised actions, typosquatting, over-broad tokens, OIDC trust |
+| GitOps and Kubernetes delivery | 8 | one bad manifest synced to every cluster, CRD ordering, prune deleting a namespace |
+| Deploys and releases | 9 | canary on the wrong metric, kill switches, big batches |
+| Process and culture | 10 | change boards versus guardrails, golden paths, ticket ops |
+| AI-assisted delivery | 4 | AI-written code, agents with admin rights, prompt injection in CI |
+| Public incidents | 5 | xz 2024, tj-actions/changed-files 2025, Codecov 2021, SolarWinds 2020, left-pad 2016 |
 
-The eight hands-on topics at the top hold 145 of the 192 entries. The public incidents are kept only where the root cause was a build, CI or dependency problem, and each one links to its source.
+The public incidents link to their sources. I only kept ones where the root cause was a build, CI or dependency problem.
 
-## Quick start
+## Run it locally
 
 ```bash
 git clone https://github.com/velumal09/delivery-lab
 cd delivery-lab
-npm test                                 # answer keys, model and catalog tests, Node 20+
-npm run docs                             # regenerate SCENARIOS.md
+npm test                                 # Node 20 or newer
+npm run docs                             # rebuilds SCENARIOS.md
 python3 -m http.server -d docs 8000      # then open http://localhost:8000
 ```
 
-## Example
+No build step and no dependencies. It is plain JavaScript served from `docs/`.
 
-The default run is `npm ci` failing at **Install deps** in GitHub Actions:
+## An example
+
+The first Build failures entry is `npm ci` failing in GitHub Actions:
 
 ```text
  6 09:12:06.224 npm ERR! ERESOLVE unable to resolve dependency tree
 14 09:12:09.347 npm ERR! peer react@"^18.2.0" from react-select-plus@6.1.0
 ```
 
-- Diagnosis options include "the registry is down" and "the lockfile is corrupted". The right one is that the plugin needs React 18 while the app pins React 17.
-- Fix options include `--force` and "delete package-lock.json". The right fix aligns the versions.
-- A wrong fix re-runs and stays red at Install deps. The right fix turns all twelve stages green.
+The wrong causes on offer include "the registry is down" and "the lockfile is corrupted". The wrong fixes include `--force` and deleting `package-lock.json`. The real problem is a plugin that wants React 18 in an app pinned to React 17, and the fix is to line the versions up.
 
-## Design notes
+## How it is put together
 
-- `docs/pipeline.js` is the Pipeline console engine. It is pure and deterministic: stage durations, timestamps and option order come from a hash of the scenario id, so the tests and the browser see the same run. `runPipeline(sc, fixed)` returns the stage states, `buildLog(sc)` dresses the raw log lines for the CI tool, and `options(sc, kind)` shuffles the answer options.
-- Pipeline scenarios are written with a small builder (`docs/pc.js`) and live in `docs/batch7.js` to `docs/batch11.js`. Each one carries the tool, the failing stage, the command, the log lines, and the diagnosis and fix options with an explanation for each.
-- `docs/sim.js` is the deterministic delivery model behind Delivery metrics. One tick is one minute. Faults are data, and generic release safety (canary, rollback, kill switch) works only where it would in real life.
-- `docs/scenarios.js` joins the batches, folds older topics into the new categories and lists the entries removed in the re-centre.
-- Tests check every Pipeline console entry: a log with at least one error or warning line, exactly one correct diagnosis and one correct fix, an explanation for every option, the failing stage not passing before the fix and every stage passing after it. They also run every delivery metrics scenario broken and fixed, check every write-up field, unique ids, sources for public incidents, no semicolons and no employer names in prose.
-- Logs are realistic but generated for teaching. Host names, account numbers and package names in them are examples.
+- `docs/pipeline.js` builds the fake run. Durations, timestamps and the order of options come from a hash of the entry id, so the tests and the browser always see the same run.
+- `docs/batch7.js` to `docs/batch11.js` hold the pipeline entries, written with a small helper in `docs/pc.js`. Older entries are in `docs/batch1.js` to `docs/batch6.js`.
+- `docs/sim.js` is the delivery simulation. One tick is one minute and there is no randomness.
+- The tests check every pipeline entry's answer key: exactly one right cause and one right fix, a reason on every wrong option, the failing stage red before the fix and all stages green after it. They also run each simulation broken and fixed, check that every write-up is complete and fail on semicolons, em dashes and a list of words that make text sound machine-written.
+- The logs are made up for teaching. Host names, account numbers and package names in them are examples.
+
+## Known gaps and ideas
+
+Things that are missing or thin today:
+
+- changelog generation (conventional commits, release notes that drift from what shipped)
+- more Maven and Gradle cases: Gradle daemon memory, configuration cache, snapshot dependencies
+- Windows runners beyond the one path separator case
+- monorepo tools in more depth (Nx, Bazel, Turborepo cache misses)
+- Azure DevOps and CircleCI log styles
+- a way to bookmark or share a single pipeline entry by URL
+
+Pull requests for any of these are welcome.
 
 ## Contributing
 
-Yes, please. A good contribution is one red pipeline you have actually debugged, written up in the same format. Read [CONTRIBUTING.md](CONTRIBUTING.md), run `npm test` and `npm run docs`, and open a PR. No employer or customer specifics, public and generic examples only.
+The most useful contribution is one red pipeline you have actually debugged, written up in the same format. See [CONTRIBUTING.md](CONTRIBUTING.md). Please keep it generic: no employer, customer or internal names.
 
-## Author
-
-Built by [Vinothsingh Elumalai](https://vinothsingh.com). See also [Resilience Lab](https://github.com/velumal09/resilience-lab).
+Found a mistake in an entry? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new) with the entry id.
 
 ## License
 
-MIT
+MIT. See [CHANGELOG.md](CHANGELOG.md) for what changed and when.

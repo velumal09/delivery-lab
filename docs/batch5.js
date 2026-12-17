@@ -17,7 +17,7 @@ export const BATCH5 = [
     talk: "Config is production code with a faster deploy path, so it needs the same guardrails. I validate it, roll it out in rings and keep a last known good fallback on every node.",
     trigger: "A config push with a wrong or malformed value.",
     rootCause: "Config had a global, instant delivery path with none of the checks that code deploys had.",
-    lesson: "Every path to production needs a canary, not just the code path.",
+    lesson: "Every path to production needs a canary. Code is only one of those paths.",
     basics: "Config is the set of settings that tell software how to behave. Teams often change config without a full deploy, so it is fast. But fast and global means a mistake reaches every server at once. Rolling config out step by step, and checking it first, gives the same protection code gets.",
     steps: [
       "A team has careful canaries for code deploys.",
@@ -92,7 +92,7 @@ export const BATCH5 = [
     detect: "TLS errors that mention expiry. The certificate's end date. A blackbox probe of the endpoint.",
     fixNow: "Renew and install the certificate. Do not turn off TLS checks in the pipeline.",
     fixLong: "Automate renewal with a tool such as cert-manager or ACME. Alert at thirty, fourteen and seven days. Keep an inventory of certificates used by delivery systems.",
-    tradeoff: "Automated renewal can fail silently too. Monitor the expiry date, not just the renewal job.",
+    tradeoff: "Automated renewal can fail silently too. Monitor the expiry date itself. A renewal job can report success and leave the old certificate in place.",
     talk: "Certificate expiry is a scheduled outage. I automate renewal, alert on days left from outside and keep an inventory.",
     trigger: "A certificate reaches its end date.",
     rootCause: "Manual renewal with no inventory or expiry alerts.",
@@ -143,7 +143,7 @@ export const BATCH5 = [
     why: "Staging is only useful if it predicts prod. When versions, config, data size or topology differ, tests in staging miss exactly the problems those differences cause.",
     detect: "Diff versions, config and flags between environments. Track how many prod incidents passed staging and why.",
     fixNow: "Fix the specific difference behind the latest incident.",
-    fixLong: "Build every environment from the same code and values with only small, explicit overlays. Keep versions in sync. Use production-like data volumes, anonymised. Test failure modes, not just happy paths.",
+    fixLong: "Build every environment from the same code and values with only small, explicit overlays. Keep versions in sync. Use production-like data volumes, anonymised. Test failure modes too.",
     tradeoff: "A full copy of prod is expensive. Match what matters for risk: versions, config, topology and data shape. Scale can be smaller if you test performance separately.",
     talk: "Staging is a prediction tool. I keep it built from the same code and versions as prod, with known small differences, and I track which incidents it missed.",
     trigger: "A release that depends on a difference between staging and prod.",
@@ -262,7 +262,7 @@ export const BATCH5 = [
       "Change events are added to every dashboard."
     ],
     terms: [["Deploy marker", "A line on a graph showing when a deploy happened."], ["Change event", "A record of any change to production."], ["Version tag", "A label on metrics and logs showing which version produced them."]],
-    advanced: "Tag metrics with version so a canary comparison and a post-deploy regression are a group-by away. Correlate change events with alert start times automatically and show the top suspects in the alert itself. Include changes made by automation, such as autoscalers and controllers, not just humans.",
+    advanced: "Tag metrics with version so a canary comparison and a post-deploy regression are a group-by away. Correlate change events with alert start times automatically and show the top suspects in the alert itself. Include changes made by automation, such as autoscalers and controllers, as well as people.",
   },
   {
     id: "dora-metrics", category: "Delivery observability", title: "Measuring delivery with DORA metrics",
@@ -294,9 +294,9 @@ export const BATCH5 = [
     why: "Pipelines usually check that the deploy ran, not that the service works. A pod that starts and passes a shallow probe can still fail every real request. Without a post-deploy check of user-facing behaviour, the pipeline declares success while users fail.",
     detect: "Compare pipeline success with error rate and synthetic checks after deploys. Green pipelines followed by incidents are the pattern.",
     fixNow: "Roll back and add a smoke test for the broken path.",
-    fixLong: "Add post-deploy verification: synthetic transactions for key journeys and SLI checks over a bake window. Fail and roll back the deploy if they fail.",
-    tradeoff: "Synthetic checks need upkeep and test accounts. Keep them few and focused on the most important journeys.",
-    talk: "A green pipeline means the deploy ran, not that it works. I verify releases with synthetic journeys and SLI checks before calling them done.",
+    fixLong: "Add post-deploy verification: synthetic transactions for key user flows and SLI checks over a bake window. Fail and roll back the deploy if they fail.",
+    tradeoff: "Synthetic checks need upkeep and test accounts. Keep them few and focused on the most important flows.",
+    talk: "A green pipeline means the deploy ran, not that it works. I verify releases with synthetic checks of key flows and SLI checks before calling them done.",
     trigger: "A release that starts but does not work.",
     rootCause: "The pipeline's definition of success did not include user-facing behaviour.",
     lesson: "Define done as 'users can do the thing', not 'the job finished'.",
@@ -309,7 +309,7 @@ export const BATCH5 = [
       "The team rolls back the release.",
       "Synthetic login checks are added as a deploy gate."
     ],
-    terms: [["Smoke test", "A quick check that the most basic functions work."], ["Synthetic transaction", "An automated user journey run against production."], ["Bake window", "Time spent watching a release before declaring it done."]],
+    terms: [["Smoke test", "A quick check that the most basic functions work."], ["Synthetic transaction", "A scripted user flow run against production."], ["Bake window", "Time spent watching a release before declaring it done."]],
     advanced: "Post-deploy checks belong in the same tool that does rollback, so failure leads to action automatically. Run synthetic checks from outside your network to catch DNS, CDN and certificate problems. Tag synthetic traffic so it does not pollute business metrics.",
   },
   {
@@ -401,7 +401,7 @@ export const BATCH5 = [
     trigger: "A new service needs to go to production.",
     rootCause: "No shared, supported starting point for new services.",
     lesson: "Make the safe, standard way the fastest way to start.",
-    basics: "A golden path is a ready-made road for a common journey. Instead of every team figuring out how to build, test, deploy and monitor a new service, they start from a template that already does it well. They can leave the road if they really need to.",
+    basics: "A golden path is a ready-made road for a common task. Instead of every team figuring out how to build, test, deploy and monitor a new service, they start from a template that already does it well. They can leave the road if they really need to.",
     steps: [
       "A team needs a new service.",
       "They copy bits from three other services.",
@@ -658,7 +658,7 @@ export const BATCH5 = [
       "The agent deletes them.",
       "The team gives agents separate, limited identities."
     ],
-    terms: [["Agent", "An AI system that takes actions, not just gives answers."], ["Sandbox", "An isolated environment with limited access."], ["Human in the loop", "Requiring a person to approve certain actions."]],
+    terms: [["Agent", "An AI system that runs commands or edits files instead of only answering."], ["Sandbox", "An isolated environment with limited access."], ["Human in the loop", "Requiring a person to approve certain actions."]],
     advanced: "Treat agent actions like a pipeline: plan, review, apply. Tools can show the agent's planned commands and require approval for those matching destructive patterns. Audit agent sessions with their own identity so actions are traceable. Rate limit and scope cloud permissions by tag or account.",
   },
   {
@@ -673,7 +673,7 @@ export const BATCH5 = [
     tradeoff: "Sandboxed agents can do less. That is the right default when input comes from strangers.",
     talk: "Prompt injection means any text the agent reads can act like a command. I keep agents that read untrusted input away from secrets and privileged tools.",
     trigger: "An attacker posts text with hidden instructions.",
-    rootCause: "An agent processed untrusted input while holding secrets and powerful tools.",
+    rootCause: "An agent processed untrusted input while holding secrets and tools that can write.",
     lesson: "Never combine untrusted input, private data and the ability to act in one agent.",
     basics: "AI tools read text and follow instructions in it. If an attacker hides instructions in a bug report, an AI bot reading it might obey. If that bot can see your secrets, it might reveal them. Keeping such bots away from secrets limits what an attacker can trick them into doing.",
     steps: [

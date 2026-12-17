@@ -74,4 +74,5 @@ export const FAULTS = {
   promptInjection: "Prompt-injected agent", noDeployMarkers: "No deploy markers", bigBatch: "Big-bang release", imageBloat: "Bloated images", rebuildPerEnv: "Rebuild per environment", baseImageCve: "Base image CVE",
   ciSecretsInLogs: "Secret printed in logs", regexDeploy: "Global regex rule",
 };
-export const ICON = { "Build failures": "🔨", "Test failures": "🧪", "Pipeline design": "🛤️", "Docker and images": "🐳", "Kubernetes deploy errors": "☸️", "IaC and config management": "🏗️", "Versioning and release": "🏷️", "Git workflows": "🌿", "Supply chain and security": "🔐", "GitOps and Kubernetes delivery": "🔁", "Deploys and releases": "🚀", "Process and culture": "🤝", "AI-assisted delivery": "🤖", "Famous public incidents": "🏛️" };
+// Categories are shown as plain text. The map is kept so other code can still look a category up.
+export const ICON = new Proxy({}, { get: () => "" });

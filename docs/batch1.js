@@ -309,7 +309,7 @@ export const BATCH1 = [
     talk: "CI is a queueing system. If arrival rate beats service rate, wait time grows without bound. I autoscale runners on queue length, cancel superseded jobs and alert on wait time.",
     trigger: "A release push doubles the commit rate while some runners are offline.",
     rootCause: "A fixed runner pool with no autoscaling and no alert on queue wait.",
-    lesson: "Size CI for peaks and measure wait time, not just job time.",
+    lesson: "Size CI for peaks and measure wait time as well as job time.",
     basics: "CI runners are the machines that run your builds. If you have four and each build takes fifteen minutes, you can do sixteen builds an hour. If people push more than that, builds wait in line. If two runners break, the line grows twice as fast.",
     steps: [
       "The team has a fixed pool of four runners.",

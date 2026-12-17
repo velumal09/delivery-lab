@@ -82,7 +82,7 @@ export const BATCH2 = [
       "Push protection and short-lived credentials are rolled out."
     ],
     terms: [["Secret scanning", "Automated search for credentials in code and history."], ["Push protection", "A server check that rejects pushes containing secrets."], ["Revocation", "Making a credential stop working."]],
-    advanced: "Rotate, do not just revoke, when other systems depend on the key, and check every place the key could have been cached. Scanners combine pattern matching for known token formats with entropy checks for generic secrets. Many providers run partner programs that auto-revoke tokens found in public code. A history rewrite helps with hygiene but not with exposure, because clones and forks keep the old commits.",
+    advanced: "Rotate rather than only revoke when other systems depend on the key, and check every place the key could have been cached. Scanners combine pattern matching for known token formats with entropy checks for generic secrets. Many providers run partner programs that auto-revoke tokens found in public code. A history rewrite helps with hygiene but not with exposure, because clones and forks keep the old commits.",
   },
   {
     id: "secrets-in-ci-logs", category: "Supply chain and security", title: "A debug step prints secrets into CI logs",
@@ -115,7 +115,7 @@ export const BATCH2 = [
     sim: { faults: ["broadToken"], ticks: 20, fix: { leastPriv: true }, metric: "trust", bad: ["<", 60], good: [">", 95],
       breakLabel: "Every job gets an admin token for the cloud and the repository", fixLabel: "Least-privilege, short-lived tokens per job" },
     symptom: "A test job that only needed to read code had admin rights to production. After a dependency compromise, the attacker used that token to create users and change infrastructure.",
-    why: "It is easy to give CI one powerful credential that works for everything. Then every job, including those that run untrusted code like pull request tests, holds that power. Any compromise of any step becomes a compromise of production.",
+    why: "It is easy to give CI one admin credential that works for everything. Then every job, including those that run untrusted code like pull request tests, holds that power. Any compromise of any step becomes a compromise of production.",
     detect: "List the permissions of every token and role CI uses. Check which jobs actually use which permissions. Cloud access analysis tools can show unused permissions.",
     fixNow: "Rotate the token and scope it down. Remove secrets from jobs that run untrusted code.",
     fixLong: "Give each job only what it needs. Use OIDC federation so cloud roles are short-lived and bound to a repository, branch and environment. Separate build jobs from deploy jobs. Require approval for production environments.",
@@ -187,7 +187,7 @@ export const BATCH2 = [
       "Signing in CI and verification at admission are rolled out."
     ],
     terms: [["Image signature", "A cryptographic signature attached to a container image."], ["Provenance", "A signed record of how and where an artifact was built."], ["Admission policy", "A rule the cluster checks before it accepts a workload."]],
-    advanced: "Sigstore's cosign supports keyless signing with short-lived certificates bound to an OIDC identity, recorded in a transparency log. Verification should check the identity and issuer, not just that a signature exists, or any signer would pass. Policy engines such as Kyverno or Sigstore policy-controller can enforce this. Sign the digest, not the tag, because tags move.",
+    advanced: "Sigstore's cosign supports keyless signing with short-lived certificates bound to an OIDC identity, recorded in a transparency log. Verification should check the identity and issuer. If it only checks that a signature exists, any signer passes. Policy engines such as Kyverno or Sigstore policy-controller can enforce this. Sign the digest, not the tag, because tags move.",
   },
   {
     id: "base-image-cves", category: "Supply chain and security", title: "Old base images carry hundreds of known vulnerabilities",
@@ -262,7 +262,7 @@ export const BATCH2 = [
       "The team scopes internal names to the private registry."
     ],
     terms: [["Scope", "A namespace prefix for packages, such as an organization name."], ["Registry", "A server that hosts packages."], ["Resolution", "How the package manager decides which version and source to use."]],
-    advanced: "Each ecosystem handles this differently. npm scopes, Python index configuration, and Maven repository ordering all have traps. A single proxy that fronts both private and public registries and refuses public packages with internal names is the most robust fix. Lockfiles with integrity hashes also block silent source changes.",
+    advanced: "Each ecosystem handles this differently. npm scopes, Python index configuration, and Maven repository ordering all have traps. A single proxy that fronts both private and public registries and refuses public packages with internal names is the most reliable fix. Lockfiles with integrity hashes also block silent source changes.",
   },
   {
     id: "sbom-missing", category: "Supply chain and security", title: "A new vulnerability is announced and nobody knows where the library is",
@@ -286,7 +286,7 @@ export const BATCH2 = [
       "The team starts generating and indexing SBOMs in CI."
     ],
     terms: [["SBOM", "Software bill of materials, a list of components in an artifact."], ["SPDX and CycloneDX", "Two common SBOM formats."], ["Transitive", "Pulled in indirectly by another dependency."]],
-    advanced: "Generate SBOMs from the built artifact, not just the manifest, so vendored and system packages appear. Attach them as signed attestations so they cannot be swapped. Combine with VEX to record which findings do not apply. Some regulations and customers now ask for SBOMs, which makes this a delivery requirement as well as a security one.",
+    advanced: "Generate SBOMs from the built artifact rather than the manifest, so vendored and system packages appear. Attach them as signed attestations so they cannot be swapped. Combine with VEX to record which findings do not apply. Some regulations and customers now ask for SBOMs, which makes this a delivery requirement as well as a security one.",
   },
 
   // ---------------------------------------------------------------- Artifacts and registries
@@ -443,6 +443,6 @@ export const BATCH2 = [
       "The new node cannot pull the image and the pod fails to start."
     ],
     terms: [["Retention policy", "Rules for how long to keep data."], ["Manifest unknown", "The error a registry returns for a missing image."], ["Dry run", "Running a change in report-only mode to see what it would do."]],
-    advanced: "Some registries support rules that keep images pulled recently, which is a useful proxy for in use. A better source of truth is the cluster inventory plus the GitOps repository. Tools can export all running digests to a keep list that the cleanup job reads. Also protect images needed for rollback, not just the current one.",
+    advanced: "Some registries support rules that keep images pulled recently, which is a useful proxy for in use. A better source of truth is the cluster inventory plus the GitOps repository. Tools can export all running digests to a keep list that the cleanup job reads. Also keep the images you would roll back to.",
   },
 ];

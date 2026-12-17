@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Delivery Lab: learn DevOps by fixing broken pipelines</title>
-<meta name="description" content="Learn DevOps by fixing broken pipelines. Read real-looking failing CI runs for npm, pip, Maven, Docker, Kubernetes, Helm and Terraform, find the root cause, pick the fix and re-run until green.">
+<meta name="description" content="Failing CI runs for npm, pip, Maven, Docker, Kubernetes, Helm and Terraform. Read the log, find the cause, pick a fix and re-run.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head><body>
 <header class="top"><div class="in">
   <div class="logo"><i>D</i> Delivery Lab</div>
-  <a class="gh" href="https://github.com/velumal09/delivery-lab" target="_blank" rel="noopener">&#9733; Star on GitHub</a>
+  <a class="gh" href="https://github.com/velumal09/delivery-lab#why-i-built-this" target="_blank" rel="noopener">About</a> <a class="gh" href="https://github.com/velumal09/delivery-lab" target="_blank" rel="noopener">GitHub</a>
   <nav class="tabs"><button id="tabLearn" class="on">Learn</button><button id="tabQuiz">Fix-it quiz</button><button id="tabPlay">Sandbox</button></nav>
 </div></header>
 
@@ -15,19 +15,21 @@
   <section id="learn">
     <div class="hero">
       <h1>Learn DevOps by fixing broken pipelines</h1>
-      <p><b>190+ hands-on DevOps scenarios</b>, more than half of them a failing pipeline you can fix, each explained in depth: what you see, the trigger, the underlying root cause, why it happens, how to confirm it, the fix now, the fix for good, the trade-offs and the lesson learned. Builds, tests, pipeline design, Docker, Kubernetes deploys, Terraform and Git, in GitHub Actions, Jenkins and GitLab CI style.</p>
-      <p class="cta">Free and open source. <a href="https://github.com/velumal09/delivery-lab" target="_blank" rel="noopener">&#9733; Star it on GitHub</a>, <a href="https://github.com/velumal09/delivery-lab/issues/new?template=scenario-idea.md" target="_blank" rel="noopener">suggest a scenario</a> or <a href="https://github.com/velumal09/delivery-lab/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">add one with a pull request</a>. Sister project: <a href="https://velumal09.github.io/resilience-lab/" target="_blank" rel="noopener">Resilience Lab</a>, learn SRE by breaking things.</p>
-      <div class="kpis" id="kpis"></div>
-      <div class="legend"><span><span class="badge pipe">Pipeline console</span> a failing CI run you read, diagnose and fix</span><span><span class="badge run">Delivery metrics</span> simulated, with live DORA metrics and a fix you can apply</span><span><span class="badge exp">Explained</span> deep-dive write-up</span><span><span class="badge fam">Public incident</span> based on published post-mortems</span></div>
+      <p>Failing CI runs and the write-ups behind them. Open one, read the log, decide what broke and pick a fix. Most are npm, pip, Maven, Docker, Kubernetes, Helm and Terraform failures, shown the way GitHub Actions, Jenkins or GitLab CI would show them.</p>
+      <p>Each entry also explains the trigger, the root cause, how to confirm it, the quick fix, the proper fix and what each fix costs you.</p>
+      <p class="cta">Source is <a href="https://github.com/velumal09/delivery-lab" target="_blank" rel="noopener">on GitHub</a>. If a log looks wrong or a fix is bad advice, <a href="https://github.com/velumal09/delivery-lab/issues/new" target="_blank" rel="noopener">open an issue</a>. The sister project is <a href="https://velumal09.github.io/resilience-lab/" target="_blank" rel="noopener">Resilience Lab</a>, which covers running systems instead of pipelines.</p>
+      <p class="statline" id="kpis"></p>
+      <div class="legend"><span><span class="badge pipe">Pipeline console</span> a failing run you diagnose and fix</span><span><span class="badge run">Delivery metrics</span> a small simulation with DORA numbers</span><span><span class="badge exp">Explained</span> write-up only</span><span><span class="badge fam">Public incident</span> from a published post-mortem</span></div>
     </div>
+    <div class="start" id="start"><h2>Start here</h2><p class="info">New to this? These six are common, short and a good warm-up.</p><ol id="startList"></ol></div>
     <div class="tools"><input id="q" type="search" placeholder="Search: ERESOLVE, 137, ImagePullBackOff, state lock"><div class="pills" id="types"></div></div>
     <div class="pills" id="cats" style="margin-bottom:14px"></div>
     <div class="grid" id="grid"></div>
   </section>
 
   <section id="quiz" hidden>
-    <div class="hero"><h1>Fix-it quiz: the pipeline is red</h1>
-      <p>A random failing run appears and the clock starts. Read the log, work out the root cause, pick the fix and re-run. When you get it right, every stage goes green.</p></div>
+    <div class="hero"><h1>Fix-it quiz</h1>
+      <p>You get a random red pipeline and three minutes. Find the cause, pick a fix, re-run. Hints and wrong picks cost points.</p></div>
     <div class="how"><b>How to play</b><ol>
       <li>Press <b>Start a red pipeline</b>. The run is red and you have three minutes.</li>
       <li>Read the stage graph and the log. Which step failed, and what does the error really say?</li>
@@ -41,7 +43,7 @@
   </section>
 
   <section id="play" hidden>
-    <div class="hero"><h1>Sandbox</h1><p>No goal and no score. Break the delivery system, watch the DORA metrics, flip a gate and see what changes. Every gate costs some lead time. Good for building intuition.</p></div>
+    <div class="hero"><h1>Sandbox</h1><p>No score here. Break something in the delivery system, watch lead time and change failure rate move, then turn a gate on. Notice that most gates make lead time a bit worse. That is the trade.</p></div>
     <div class="how"><b>1.</b> Break something. <b>2.</b> Watch the console. <b>3.</b> Flip a gate. Use <b>Reset</b> to start clean.</div>
     <div class="console"><b>1. Break something</b><div class="chips" id="faults" style="margin:8px 0"></div>
       <div class="chips"><label class="info">Change rate x<b id="spikeV">1</b> <input type="range" id="spikeR" min="1" max="5" value="1"></label>
@@ -52,7 +54,7 @@
     <div class="console"><b>2. Try a gate or fix</b> <span class="info">Hover or tap to read what each does.</span><div id="toggles"></div><div class="info" id="ctlInfo2" style="margin-top:8px"></div></div>
   </section>
   <footer>Open source, MIT. Pipeline engine in <a href="pipeline.js">pipeline.js</a>, delivery model in <a href="sim.js">sim.js</a>, catalog in <a href="scenarios.js">scenarios.js</a>. It is a teaching model: logs are realistic but generated, and the numbers show the shape of failures, not exact values. Time is compressed, one tick (under a second) is one minute of incident time.
-    <br>Sister project: <a href="https://velumal09.github.io/resilience-lab/" target="_blank" rel="noopener">Resilience Lab</a> (learn SRE by breaking things). By <a href="https://vinothsingh.com" target="_blank" rel="noopener">Vinothsingh Elumalai</a>.</footer>
+    <br>Sister project: <a href="https://velumal09.github.io/resilience-lab/" target="_blank" rel="noopener">Resilience Lab</a> (learn SRE by breaking things). Built by <a href="https://vinothsingh.com" target="_blank" rel="noopener">Vinothsingh Elumalai</a>. <a href="https://github.com/velumal09/delivery-lab#why-i-built-this" target="_blank" rel="noopener">Why I built this</a>. <a href="https://github.com/velumal09/delivery-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>.</footer>
 </div>
 
 <div id="veil"></div>
@@ -94,5 +96,5 @@
     <div class="log"></div>
   </div>
 </template>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body></html>
