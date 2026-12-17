@@ -24,11 +24,13 @@ const checks = {
 };
 // Literal tool output is not prose: skip log rows in the catalog ("|..." lines) and fenced code in markdown.
 const prose = (t) => t.replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => !/^\s*\|/.test(l) || /^\s*\|.*\|\s*$/.test(l)).join("\n");
+// The hero title gradient (.glow in style.css) is the one documented exception to the flat style.
+const noException = (t) => t.replace(/exception:hero-title start[\s\S]*?exception:hero-title end/g, "");
 const rows = [];
 let total = 0;
 for (const [name, re] of Object.entries(checks)) {
   let n = 0; const where = [];
-  for (const f of files) { const m = prose(readFileSync(join(root, f), "utf8")).match(re); if (m) { n += m.length; where.push(`${f} (${m.length})`); } }
+  for (const f of files) { const m = noException(prose(readFileSync(join(root, f), "utf8"))).match(re); if (m) { n += m.length; where.push(`${f} (${m.length})`); } }
   if (n) rows.push([name, n, where.slice(0, 6).join(", ")]);
   total += n;
 }

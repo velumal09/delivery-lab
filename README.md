@@ -90,6 +90,9 @@ The wrong causes on offer include "the registry is down" and "the lockfile is co
 - `docs/batch7.js` to `docs/batch11.js` hold the pipeline entries, written with a small helper in `docs/pc.js`. Older entries are in `docs/batch1.js` to `docs/batch6.js`.
 - `docs/sim.js` is the delivery simulation. One tick is one minute and there is no randomness.
 - The tests check every pipeline entry's answer key: exactly one right cause and one right fix, a reason on every wrong option, the failing stage red before the fix and all stages green after it. They also run each simulation broken and fixed, check that every write-up is complete and fail on semicolons, em dashes and a list of words that make text sound machine-written.
+- The site is deliberately flat. The one exception is a soft gradient on "Learn DevOps" in the hero title, which falls back to the solid accent colour where the browser cannot clip a gradient to text.
+- Category icons are inline SVG line icons drawn in the style of [Lucide](https://lucide.dev) (ISC license, a fork of Feather, MIT). They are decorative and marked `aria-hidden`.
+- Type colours: Pipeline console is lime, Delivery metrics is blue, Explained is rose and Public incident is amber. All of them pass WCAG AA on the dark background.
 - The logs are made up for teaching. Host names, account numbers and package names in them are examples.
 
 ## Known gaps and ideas

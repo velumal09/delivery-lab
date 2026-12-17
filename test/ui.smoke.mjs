@@ -55,6 +55,24 @@ const waitIdle = () => page.waitForFunction(() => { const s = document.querySele
 // geometry helper: element a is fully above element b
 const above = (a, b) => page.evaluate(([a, b]) => document.querySelector(a).getBoundingClientRect().bottom <= document.querySelector(b).getBoundingClientRect().top + 1, [a, b]);
 
+// ------------------------------------------------ icons, type colours and the hero title
+{
+  const r = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll("#grid .cardx")];
+    return {
+      cards: cards.length,
+      withIcon: cards.filter((c) => { const svg = c.querySelector(".row svg.ico"); return svg && svg.getAttribute("aria-hidden") === "true" && svg.querySelector("path,circle,rect"); }).length,
+      tinted: cards.filter((c) => { const svg = c.querySelector("svg.ico"); const col = svg && getComputedStyle(svg).color; return col && col !== getComputedStyle(c.querySelector("h3")).color; }).length,
+      pipeColor: getComputedStyle(document.querySelector("#grid .cardx.k-pipe .badge.pipe")).color,
+      glow: !!document.querySelector(".hero h1 .glow") && document.querySelector(".hero h1").textContent.startsWith("Learn DevOps by fixing"),
+    };
+  });
+  check(r.cards === cat.length && r.withIcon === r.cards, `every card has an icon (${r.withIcon} of ${r.cards})`);
+  check(r.tinted === r.cards, `every card icon is tinted with its type colour (${r.tinted} of ${r.cards})`);
+  check(r.pipeColor === "rgb(163, 230, 53)", `Pipeline console badge is lime (${r.pipeColor})`);
+  check(r.glow, "hero title keeps its text with Learn DevOps highlighted");
+}
+
 // ------------------------------------------------ every pipeline console entry
 for (const s of cat.filter((x) => x.kind === "pipe")) {
   await open(s.id);
@@ -114,6 +132,7 @@ for (const s of cat.filter((x) => x.kind === "exp")) {
   await open(s.id);
   const n = await page.evaluate(() => ({ secs: document.querySelectorAll("#drawer details.sec").length, issue: !!document.querySelector('#drawer a[href*="issues/new"]') }));
   check(n.secs >= 8 && n.issue, `${s.id}: explained entry should have its write-up and an issue link`);
+  check(await page.evaluate(() => !!document.querySelector("#drawer .dcat svg.ico[aria-hidden=true]")), `${s.id}: drawer header shows the category icon`);
   await close();
 }
 

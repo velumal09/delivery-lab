@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.1
+
+- Every card and drawer header has a small category icon again, as inline SVG line icons in the style of Lucide (ISC license) instead of emoji. Each icon is tinted with its type colour and hidden from screen readers.
+- Type colours are now clearly different: Pipeline console lime, Delivery metrics blue, Explained rose, Public incident amber. They are used on the badges, card borders, filter pills, card icons and the Pipeline console frame.
+- "Learn DevOps" in the hero title has a soft cyan to teal to lime gradient. It is the one deliberate exception to the flat style and falls back to the solid accent colour.
+
 ## v0.2
 
 A review of all three sections after testing the live site.

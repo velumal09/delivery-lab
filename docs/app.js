@@ -1,6 +1,6 @@
 import { createState, step, applyFault, clearFault, run, CONTROLS, FAULT_TABLE, GATE_COST, fixesFor, faultInfo } from "./sim.js?v=9";
 import { SCENARIOS, CATEGORIES } from "./scenarios.js?v=9";
-import { CTL, GROUPS, FAULTS, ICON } from "./labels.js?v=9";
+import { CTL, GROUPS, FAULTS, ICON, catIcon } from "./labels.js?v=10";
 import { STAGES, runPipeline, options, buildLog, hash, TOOL_NAME } from "./pipeline.js?v=9";
 
 const $ = (id) => document.getElementById(id);
@@ -158,6 +158,7 @@ function sectionsHtml(sc) {
     `<p class="src">Found a mistake? <a href="https://github.com/velumal09/delivery-lab/issues/new?title=${encodeURIComponent("Mistake in " + sc.id)}" target="_blank" rel="noopener">Open an issue</a>.</p>`;
 }
 const factsHtml = (sc) => `<div class="facts"><div class="fact t"><h4>Trigger</h4><p>${esc(sc.trigger)}</p></div><div class="fact r"><h4>Root cause</h4><p>${esc(sc.rootCause)}</p></div><div class="fact l"><h4>Lesson</h4><p>${esc(sc.lesson)}</p></div></div>`;
+const kindOf = (sc) => (sc.pipe ? "k-pipe" : sc.sim ? "k-run" : sc.category === "Famous public incidents" ? "k-fam" : "k-exp");
 const badges = (sc) => (sc.pipe ? '<span class="badge pipe">Pipeline console</span>' : sc.sim ? '<span class="badge run">Delivery metrics</span>' : '<span class="badge exp">Explained</span>') + (sc.category === "Famous public incidents" ? ' <span class="badge fam">Public incident</span>' : "");
 
 // ---------------------------------------------------------------- Learn
@@ -183,11 +184,11 @@ function renderLearn() {
   const pipes = SCENARIOS.filter((x) => x.pipe).length;
   $("kpis").innerHTML = [[SCENARIOS.length, "scenarios"], [pipes, "failing pipelines to fix"], [run_, "delivery sims"], [SCENARIOS.length - run_ - pipes, "write-ups"]].map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("");
   renderStart();
-  $("types").innerHTML = ""; for (const t of ["All", "Pipeline console", "Delivery metrics", "Explained"]) { const b = document.createElement("button"); b.className = "pill" + (t === chosenType ? " on" : ""); b.textContent = t; b.onclick = () => { chosenType = t; renderLearn(); }; $("types").appendChild(b); }
+  $("types").innerHTML = ""; for (const t of ["All", "Pipeline console", "Delivery metrics", "Explained"]) { const b = document.createElement("button"); b.className = "pill" + (t === chosenType ? " on" : ""); b.dataset.t = t; b.textContent = t; b.onclick = () => { chosenType = t; renderLearn(); }; $("types").appendChild(b); }
   $("cats").innerHTML = ""; for (const c of ["All topics", ...CATEGORIES]) { const v = c === "All topics" ? "All" : c; const b = document.createElement("button"); b.className = "pill" + (v === chosenCat ? " on" : ""); b.textContent = c; b.onclick = () => { chosenCat = v; renderLearn(); }; $("cats").appendChild(b); }
   const list = SCENARIOS.filter((x) => (chosenCat === "All" || x.category === chosenCat) && (chosenType === "All" || chosenType === (x.pipe ? "Pipeline console" : x.sim ? "Delivery metrics" : "Explained")) && (!search || (x.title + x.symptom + x.category + x.id).toLowerCase().includes(search)));
   $("grid").innerHTML = ""; if (!list.length) $("grid").innerHTML = '<p class="info">No scenarios match.</p>';
-  for (const sc of list) { const d = document.createElement("div"); d.className = "cardx " + (sc.pipe ? "k-pipe" : sc.sim ? "k-run" : "k-exp"); d.innerHTML = `<div class="row"><span class="cat">${sc.category}</span>${badges(sc)}</div><h3>${esc(sc.title)}</h3><p>${esc(sc.symptom)}</p>`; d.tabIndex = 0; d.setAttribute("role", "button"); d.onclick = () => openDetail(sc); d.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(sc); } }; $("grid").appendChild(d); }
+  for (const sc of list) { const d = document.createElement("div"); d.className = "cardx " + kindOf(sc); d.innerHTML = `<div class="row"><span class="cat">${catIcon(sc.category)}${sc.category}</span>${badges(sc)}</div><h3>${esc(sc.title)}</h3><p>${esc(sc.symptom)}</p>`; d.tabIndex = 0; d.setAttribute("role", "button"); d.onclick = () => openDetail(sc); d.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(sc); } }; $("grid").appendChild(d); }
 }
 $("q").oninput = (e) => { search = e.target.value.trim().toLowerCase(); renderLearn(); };
 let drawerRun = null;
@@ -221,7 +222,7 @@ function openDetail(sc) {
   if (location.hash !== "#" + sc.id) history.replaceState(null, "", "#" + sc.id);
   setTimeout(() => { const c = $("dClose"); if (c) c.focus(); }, 0);
   if (sc.pipe) {
-    $("drawer").innerHTML = `<button class="close" id="dClose">Close</button><div class="row">${badges(sc)} <span class="info">${sc.category}</span></div><h2 style="margin:8px 0">${esc(sc.title)}</h2>${factsHtml(sc)}
+    $("drawer").innerHTML = `<button class="close" id="dClose">Close</button><div class="row">${badges(sc)} <span class="info dcat ${kindOf(sc)}">${catIcon(sc.category)}${esc(sc.category)}</span></div><h2 style="margin:8px 0">${esc(sc.title)}</h2>${factsHtml(sc)}
       <div class="how"><b>Try it live.</b> The console below shows the failing run. Work through it:<ul><li><b>Read the log</b> of the failing stage. Errors are red, warnings amber.</li><li><b>Pick the root cause</b>, then <b>pick the fix</b> in the panel under the console.</li><li><b>Re-run the pipeline</b>. A wrong fix stays red. The right fix turns every stage green.</li></ul>
       <button class="btn" id="bReset">Reset the run</button> <button class="btn bad" id="bShow">Show the answer</button>
       <div class="info">Fails at ${stageName(sc.pipe.stage)} in ${TOOL_NAME[sc.pipe.tool]}. Want it timed? Try the Fix-it quiz.</div></div><div id="dCon"></div><div class="console" id="dCtl"></div><div class="score" id="dScore"></div><div id="dWin"></div>${sectionsHtml(sc)}`;
@@ -230,7 +231,7 @@ function openDetail(sc) {
     start(); $("bReset").onclick = start; $("bShow").onclick = () => drawerRun.giveUp();
     document.body.classList.add("open"); $("drawer").scrollTop = 0; return;
   } const fixCtl = sc.sim ? sc.sim.fix : {}; let fixOn = false;
-  $("drawer").innerHTML = `<button class="close" id="dClose">Close</button><div class="row">${badges(sc)} <span class="info">${sc.category}</span></div><h2 style="margin:8px 0">${esc(sc.title)}</h2>${factsHtml(sc)}
+  $("drawer").innerHTML = `<button class="close" id="dClose">Close</button><div class="row">${badges(sc)} <span class="info dcat ${kindOf(sc)}">${catIcon(sc.category)}${esc(sc.category)}</span></div><h2 style="margin:8px 0">${esc(sc.title)}</h2>${factsHtml(sc)}
     ${sc.sim ? `<div class="how"><b>Try it live.</b> The console below runs the incident. Pick one:<ul><li><b>Replay the failure</b> runs it with no fix so you see it break and the clock and error budget burn.</li><li><b>Replay with the fix already on</b> shows what the fix prevents.</li><li><b>Flip the fix</b> switches it on or off while running, so you see the graphs recover or collapse.</li></ul>
       <button class="btn bad" id="bBreak">Replay the failure</button> <button class="btn good" id="bFixed">Replay with the fix on</button> <button class="btn" id="bFix">Flip the fix</button> <button class="btn" id="bStop">Stop</button>
       <div class="info">Failure: ${sc.sim.breakLabel}. Fix: ${sc.sim.fixLabel}. Want to find the fix yourself? Try the Fix-it quiz.</div></div><div id="dCon"></div>` : '<div class="how">This scenario is a deep-dive write-up. No simulation, but the concepts are the same ones the runnable scenarios use.</div>'}

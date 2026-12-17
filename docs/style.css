@@ -19,7 +19,7 @@ nav.tabs button:hover{color:var(--fg)}nav.tabs button.on{background:var(--card2)
 .kpi b{font-size:1.3rem;display:block;line-height:1.2}.kpi span{color:var(--mut);font-size:.8rem}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:.88rem;margin:8px 0}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--bd);color:var(--mut)}
-.badge.run{color:var(--ok);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.08)}.badge.exp{color:var(--ac);border-color:rgba(34,195,214,.45);background:rgba(34,195,214,.07)}
+.badge.run{color:#60a5fa;border-color:rgba(96,165,250,.5);background:rgba(96,165,250,.08)}.badge.exp{color:var(--ac);border-color:rgba(34,195,214,.45);background:rgba(34,195,214,.07)}
 .badge.fam{color:var(--warn);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.07)}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
 input[type=search],select{background:var(--card);border:1px solid var(--bd);color:var(--fg);border-radius:10px;padding:9px 12px;font:inherit;min-width:220px}
@@ -103,7 +103,7 @@ ul.terms li{margin:4px 0}
 }
 
 /* pipeline console: reuses .console, .chead, .hud, .chartbox, .chips, .chip, .log from the shared layout */
-.badge.pipe{color:#67e8f9;border-color:rgba(103,232,249,.5);background:rgba(103,232,249,.07)}
+.badge.pipe{color:#a3e635;border-color:rgba(163,230,53,.5);background:rgba(163,230,53,.08)}
 .chartbox+.chartbox{margin-top:10px}.console>.chartbox{margin-top:8px}
 .stages{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px 0 4px}
 .stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:6px 4px;border-radius:8px;border:1px solid var(--bd);background:var(--card);font-size:.76rem;line-height:1.3;text-align:center}
@@ -142,7 +142,7 @@ ul.terms li{margin:4px 0}
 #drawer .chead{padding-right:84px}
 @media (max-width:640px){#drawer .chead{padding-right:0}}
 
-.cardx.k-pipe{border-left:3px solid #67e8f9}.cardx.k-run{border-left:3px solid var(--ok)}.cardx.k-exp{border-left:3px solid #fda4af}
+.cardx.k-pipe{border-left:3px solid #a3e635}.cardx.k-run{border-left:3px solid #60a5fa}.cardx.k-fam{border-left:3px solid #fbbf24}.cardx.k-exp{border-left:3px solid #fda4af}
 
 /* choices panel: two groups, each with its own feedback line */
 .choices .grp{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:14px 0 6px;font-weight:700;letter-spacing:.06em}
@@ -185,3 +185,27 @@ ul.terms li{margin:4px 0}
 .btn.reset{border:1px solid var(--warn);color:var(--warn);background:rgba(251,191,36,.08);font-weight:700;padding:8px 16px}
 .btn.reset:hover,.btn.reset:focus-visible{background:var(--warn);color:#0b0f14}
 @media (max-width:600px){.sbx-bar{justify-content:space-between}}
+
+/* type colours: Pipeline console lime, Delivery metrics blue, Explained rose, Public incident amber */
+:root{--t-pipe:#a3e635;--t-run:#60a5fa;--t-exp:#fda4af;--t-fam:#fbbf24}
+.cardx .cat{display:inline-flex;align-items:center;gap:7px}
+.ico{width:1.3rem;height:1.3rem;flex:none;vertical-align:-.25em}
+.k-pipe .ico{color:var(--t-pipe)}.k-run .ico{color:var(--t-run)}.k-exp .ico{color:var(--t-exp)}.k-fam .ico{color:var(--t-fam)}
+.dcat{display:inline-flex;align-items:center;gap:6px;min-height:0}
+#types .pill[data-t="Pipeline console"]{color:var(--t-pipe);border-color:rgba(163,230,53,.45)}
+#types .pill[data-t="Delivery metrics"]{color:var(--t-run);border-color:rgba(96,165,250,.45)}
+#types .pill[data-t="Explained"]{color:var(--t-exp);border-color:rgba(253,164,175,.45)}
+#types .pill[data-t="Pipeline console"].on{background:var(--t-pipe);color:#06101e;border-color:var(--t-pipe)}
+#types .pill[data-t="Delivery metrics"].on{background:var(--t-run);color:#06101e;border-color:var(--t-run)}
+#types .pill[data-t="Explained"].on{background:var(--t-exp);color:#06101e;border-color:var(--t-exp)}
+/* the Pipeline console frame carries its type colour */
+.console.pipecon{border-left:3px solid var(--t-pipe)}
+
+/* exception:hero-title start. The one deliberate exception to the flat style: "Learn DevOps" in the hero title gets a soft
+   gradient fill and a faint, static glow. Browsers without background-clip:text keep the solid accent. */
+.glow{color:var(--ac)}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .glow{background:linear-gradient(90deg,#22c3d6 0%,#2dd4bf 50%,#a3e635 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 0 14px rgba(45,212,191,.22))}
+}
+@media (forced-colors:active){.glow{background:none;-webkit-text-fill-color:currentColor;color:CanvasText;filter:none}}
+/* exception:hero-title end */
