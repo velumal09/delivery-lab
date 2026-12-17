@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery Lab</title>
+<meta name="description" content="Learn DevOps by breaking delivery: real CI/CD, supply chain, IaC, GitOps and release failures explained, replayed live, solved in a quiz or broken in a sandbox.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=1">
+</head><body>
+<header class="top"><div class="in">
+  <div class="logo"><i>D</i> Delivery Lab</div>
+  <a class="gh" href="https://github.com/velumal09/delivery-lab" target="_blank" rel="noopener">&#9733; Star on GitHub</a>
+  <nav class="tabs"><button id="tabLearn" class="on">Learn</button><button id="tabQuiz">Fix-it quiz</button><button id="tabPlay">Sandbox</button></nav>
+</div></header>
+
+<div class="wrap">
+  <section id="learn">
+    <div class="hero">
+      <h1>Learn DevOps by breaking delivery</h1>
+      <p><b>100+ delivery failure scenarios</b>, everything between a commit and production, each explained in depth: what you see, the trigger, the underlying root cause, why it happens, how to confirm it, the fix now, the fix for good, the trade-offs and the lesson learned. Many are runnable with live DORA metrics. Running example: a team of about twenty engineers shipping a web service through CI, a registry, staging, a canary and prod.</p>
+      <p class="cta">Free and open source. <a href="https://github.com/velumal09/delivery-lab" target="_blank" rel="noopener">&#9733; Star it on GitHub</a>, <a href="https://github.com/velumal09/delivery-lab/issues/new?template=scenario-idea.md" target="_blank" rel="noopener">suggest a scenario</a> or <a href="https://github.com/velumal09/delivery-lab/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">add one with a pull request</a>. Sister project: <a href="https://velumal09.github.io/resilience-lab/" target="_blank" rel="noopener">Resilience Lab</a>, learn SRE by breaking things.</p>
+      <div class="kpis" id="kpis"></div>
+      <div class="legend"><span><span class="badge run">Runnable</span> simulated, with live delivery metrics, an incident clock and a fix you can apply</span><span><span class="badge exp">Explained</span> deep-dive write-up</span><span><span class="badge fam">Public incident</span> based on published post-mortems</span></div>
+    </div>
+    <div class="tools"><input id="q" type="search" placeholder="Search: canary, terraform, flaky, digest"><div class="pills" id="types"></div></div>
+    <div class="pills" id="cats" style="margin-bottom:14px"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="hero"><h1>Fix-it quiz: you own the pipeline</h1>
+      <p>Something in delivery breaks. Prod may be failing, the pipeline may be stuck or the builds may no longer be trustworthy. The clock runs. Read the page, work out the cause and flip the right gates. The dashboard reacts live.</p></div>
+    <div class="how"><b>How to play</b><ol>
+      <li>Press <b>Start an incident</b>. The dashboard goes red and the clock starts.</li>
+      <li>Read the page and watch the numbers. Is prod failing, is nothing shipping, or are builds untrusted?</li>
+      <li>Flip gates. Hover or tap one to read what it does. Wrong gates cost points and some add lead time. Tap again to undo.</li>
+      <li>Stuck? Hints cost points. Time costs a few points after about a minute and a half.</li></ol></div>
+    <button class="btn pri" id="qStart">Start an incident</button> <span class="info" id="qStats"></span>
+    <div id="qBody" hidden>
+      <div class="pager" id="qPager" style="margin-top:12px"></div>
+      <div id="qConsole"></div>
+      <div class="score" id="qScore"></div>
+      <div class="console"><b>Gates and fixes</b> <span class="info">Pick the ones you think fix it.</span><div id="qChips"></div>
+        <div class="info" id="ctlInfo" style="margin-top:8px"></div><div class="toast" id="qToast"></div>
+        <button class="btn" id="qH1">Hint 1: where to look (-10)</button> <button class="btn" id="qH2">Hint 2: what is happening (-15)</button> <button class="btn" id="qH3">Hint 3: name the fix (-25)</button>
+        <button class="btn bad" id="qGive">Give up</button> <button class="btn" id="qNext">Next incident</button>
+        <div class="hint" id="qHint" hidden></div></div>
+      <div id="qWin"></div>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="hero"><h1>Sandbox</h1><p>No goal and no score. Break the pipeline or prod, watch the delivery metrics, flip a gate and see what changes. Notice that every gate has a cost in lead time.</p></div>
+    <div class="how"><b>1.</b> Break something. <b>2.</b> Watch the console. <b>3.</b> Flip a gate. Use <b>Reset</b> to start clean.</div>
+    <div class="console"><b>1. Break something</b><div class="chips" id="faults" style="margin:8px 0"></div>
+      <div class="chips"><label class="info">Change rate x<b id="spikeV">1</b> <input type="range" id="spikeR" min="1" max="5" value="1"></label>
+      <label class="info">Team size x<b id="teamV">1</b> <input type="range" id="teamR" min="1" max="5" value="1"></label>
+      <label class="info">Prod traffic x<b id="trafV">1</b> <input type="range" id="trafR" min="1" max="5" value="1"></label>
+      <button class="btn" id="resetPlay">Reset everything</button></div></div>
+    <div id="pConsole"></div>
+    <div class="console"><b>2. Try a gate or fix</b> <span class="info">Hover or tap to read what each does.</span><div id="toggles"></div><div class="info" id="ctlInfo2" style="margin-top:8px"></div></div>
+  </section>
+  <footer>Open source, MIT. Model in <a href="sim.js">sim.js</a>, catalog in <a href="scenarios.js">scenarios.js</a>. It is a teaching model: it shows the shape of delivery failures, not exact numbers. One tick (under a second) is one minute of incident time.
+    <br>Sister project: <a href="https://velumal09.github.io/resilience-lab/" target="_blank" rel="noopener">Resilience Lab</a> (learn SRE by breaking things). By <a href="https://vinothsingh.com" target="_blank" rel="noopener">Vinothsingh Elumalai</a>.</footer>
+</div>
+
+<div id="veil"></div>
+<aside id="drawer" aria-label="Scenario detail"></aside>
+
+<template id="consoleTpl">
+  <div class="console">
+    <div class="chead"><span class="ctitle"></span><span class="status healthy">HEALTHY</span>
+      <div class="clock"><span class="clk">T+00:00</span><small>incident clock (1 tick = 1 minute)</small></div></div>
+    <div class="hud">
+      <div class="tile big"><b class="av">100%</b><span>prod requests succeeding</span><div class="meter"><i class="avbar"></i></div></div>
+      <div class="tile big"><b class="burn">0%</b><span>error budget burned (99.9% / 30 days)</span><div class="meter"><i class="bbar"></i></div></div>
+      <div class="tile big"><b class="df">0</b><span>deploys per day (DORA)</span></div>
+      <div class="tile big"><b class="lt">0 min</b><span>lead time for changes (DORA)</span></div>
+    </div>
+    <div class="charts">
+      <div class="chartbox"><h5><span>Prod success, blast radius, trust</span><span>green success, purple blast, pink trust</span></h5><canvas class="c1" width="600" height="150"></canvas></div>
+      <div class="chartbox"><h5><span>Lead time and queue</span><span>orange lead time, blue queue</span></h5><canvas class="c2" width="600" height="150"></canvas></div>
+    </div>
+    <div class="minis">
+      <div class="mini"><b class="cfr"></b>change failure rate</div><div class="mini"><b class="mttr"></b>time to restore</div><div class="mini"><b class="qu"></b>changes queued</div>
+      <div class="mini"><b class="pd"></b>pipeline duration</div><div class="mini"><b class="rn"></b>CI runners</div><div class="mini"><b class="tr"></b>build trust</div><div class="mini"><b class="br"></b>blast radius</div>
+    </div>
+    <div class="log"></div>
+  </div>
+</template>
+<script type="module" src="app.js?v=1"></script>
+</body></html>

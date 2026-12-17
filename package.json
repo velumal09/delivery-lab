@@ -1,0 +1,12 @@
+{
+  "name": "delivery-lab",
+  "version": "0.1.0",
+  "description": "Learn DevOps by breaking delivery: a browser simulator for CI/CD, supply chain, IaC and release failures",
+  "type": "module",
+  "license": "MIT",
+  "author": "Vinothsingh Elumalai",
+  "scripts": {
+    "test": "node --test",
+    "docs": "node scripts/gen-scenarios-md.js"
+  }
+}
