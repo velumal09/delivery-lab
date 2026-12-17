@@ -278,7 +278,8 @@ export const BATCH9 = [
       |!   Expected flag "newCheckout" to be defined
       |. + git status --porcelain
       |. ?? config/legacy-flags.json
-      |. build bundled config/legacy-flags.json (deleted from repo in commit 9e1a2f0, 21 days ago)`,
+      |. + git log -1 --diff-filter=D --format='%h %ar' -- config/legacy-flags.json
+      |. 9e1a2f0 3 weeks ago`,
       diag: ["A deleted file remained in the reused workspace and was bundled into the build :: git status shows the untracked legacy file.",
         "The feature flag service is down :: Flags were loaded from a stale file in the bundle.",
         "The commit is wrong :: The commit does not contain the legacy file.",

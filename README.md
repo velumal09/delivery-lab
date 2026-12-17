@@ -10,11 +10,13 @@ Live site: <https://velumal09.github.io/delivery-lab/>. Everything is also in [S
 
 The sister project is [Resilience Lab](https://velumal09.github.io/resilience-lab/). That one is about systems that are already running. This one is about getting changes there.
 
-<!-- DRAFT: Vinoth to edit -->
 ## Why I built this
 
-I have spent years on call for pipelines and deploys. Most of the outages I saw did not start with hardware or traffic. They started with a change. After I put Resilience Lab out, a few people asked for the same thing for DevOps and CI, so this is that. It is a teaching model built from common failure patterns, not production advice for your setup.
-<!-- /DRAFT -->
+Most outages I have seen started with a change, not with hardware or traffic. And most engineers learn CI/CD the hard way, by reading a red pipeline at 2am. I built Resilience Lab for systems that are already running. People asked for one about building and shipping, so this is it.
+
+Each scenario is a failing pipeline with realistic logs, written from common failures and public post-mortems. It is plain JavaScript with no build step, a deterministic model and tests that check every scenario both broken and fixed. I used AI to help write and check it, then reviewed it myself.
+
+Use it to practise reading logs and finding the root cause, to learn the fix now and the fix for good, to prepare for DevOps and SRE interviews, or to teach a team. It is a teaching model, not production advice for your setup.
 
 ## How it works
 
@@ -24,6 +26,8 @@ Open an entry marked **Pipeline console**. You get:
 - the log of the failing step, with line numbers and timestamps, dressed as GitHub Actions, Jenkins or GitLab CI output
 - a few possible root causes and a few possible fixes
 
+Every entry has its own link, such as `https://velumal09.github.io/delivery-lab/#npm-eresolve`, so you can share one with a colleague.
+
 Pick a cause, then a fix, then press **Re-run pipeline**. A wrong fix stays red at the same stage. The right one turns every stage green. The wrong options say why they are wrong. Some of them are the shortcuts people really take, like `--force`, a longer timeout or "just retry".
 
 There are three hints. The first points at the log line to read. The second says what is going on. The third names the fix. Each one costs points.
@@ -32,7 +36,7 @@ There are three hints. The first points at the log line to read. The second says
 
 | Mode | What it is |
 |---|---|
-| Learn | The library. Search by error text (`ERESOLVE`, `137`, `state lock`) or filter by topic. Pipeline entries open the console in a side panel. |
+| Learn | The landing page and the library. A short **Start here** list picks six common failures to open first. Below it you can search by error text (`ERESOLVE`, `137`, `state lock`) or filter by topic. Pipeline entries open the console in a side panel. |
 | Fix-it quiz | A random red pipeline and three minutes. You score for speed and for not needing hints. |
 | Sandbox | A small delivery simulation. Break something, then turn a gate on and watch lead time, change failure rate and time to restore. |
 
@@ -97,7 +101,6 @@ Things that are missing or thin today:
 - Windows runners beyond the one path separator case
 - monorepo tools in more depth (Nx, Bazel, Turborepo cache misses)
 - Azure DevOps and CircleCI log styles
-- a way to bookmark or share a single pipeline entry by URL
 
 Pull requests for any of these are welcome.
 

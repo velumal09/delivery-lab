@@ -48,7 +48,7 @@ export function buildLog(sc) {
   const pre = {
     gha: [`. ##[group]Run ${p.cmd}`, `$ ${p.cmd}`, ". shell: /usr/bin/bash -e {0}", ". ##[endgroup]"],
     jenkins: [`. [Pipeline] stage`, `. [Pipeline] { (${stage})`, ". [Pipeline] sh", `$ ${p.cmd}`],
-    gitlab: [". Running with gitlab-runner 17.5.2", ". Using Docker executor with image registry.example.com/ci/toolbox:2026.01", `. section_start:${stage.toLowerCase().replace(/ /g, "_")}`, `$ ${p.cmd}`],
+    gitlab: [". Running with gitlab-runner 17.5.2 (1ff9b1a6)", ". Preparing the \"docker\" executor", ". Using docker image registry.example.com/ci/toolbox:2026.01", `. Executing "step_script" stage of the job script`, `$ ${p.cmd}`],
   }[p.tool || "gha"];
   const bad = p.status || "failed";
   const post = bad !== "failed" ? [] : {

@@ -378,27 +378,28 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.214 Running with gitlab-runner 17.5.2
-  2 09:12:03.708 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.200 section_start:install_deps
-  4 09:12:04.485 $ pip install -r requirements.txt
-  5 09:12:05.013 Collecting requests==2.32.3
-  6 09:12:05.363   Using cached requests-2.32.3-py3-none-any.whl (64 kB)
-  7 09:12:06.027 Collecting legacy-cloud-sdk==1.8.0
-  8 09:12:06.203   Downloading legacy_cloud_sdk-1.8.0-py3-none-any.whl (212 kB)
-  9 09:12:07.020 INFO: pip is looking at multiple versions of legacy-cloud-sdk to determine which version is compatible with other requirements.
- 10 09:12:07.763 ERROR: Cannot install -r requirements.txt (line 4) and -r requirements.txt (line 9) because these package versions have conflicting dependencies.
- 11 09:12:08.287 
- 12 09:12:08.355 The conflict is caused by:
- 13 09:12:09.041     httpx-retry 0.9.2 depends on urllib3>=2.0
- 14 09:12:09.629     legacy-cloud-sdk 1.8.0 depends on urllib3<2.0
- 15 09:12:10.211 
- 16 09:12:11.063 To fix this you could try to:
- 17 09:12:11.508 1. loosen the range of package versions you've specified
- 18 09:12:12.403 2. remove package versions to allow pip to attempt to solve the dependency conflict
- 19 09:12:12.723 
- 20 09:12:12.863 ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts
- 21 09:12:13.099 ERROR: Job failed: exit code 1
+  1 09:12:03.214 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.708 Preparing the "docker" executor
+  3 09:12:04.200 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.485 Executing "step_script" stage of the job script
+  5 09:12:05.013 $ pip install -r requirements.txt
+  6 09:12:05.363 Collecting requests==2.32.3
+  7 09:12:06.027   Using cached requests-2.32.3-py3-none-any.whl (64 kB)
+  8 09:12:06.203 Collecting legacy-cloud-sdk==1.8.0
+  9 09:12:07.020   Downloading legacy_cloud_sdk-1.8.0-py3-none-any.whl (212 kB)
+ 10 09:12:07.763 INFO: pip is looking at multiple versions of legacy-cloud-sdk to determine which version is compatible with other requirements.
+ 11 09:12:08.287 ERROR: Cannot install -r requirements.txt (line 4) and -r requirements.txt (line 9) because these package versions have conflicting dependencies.
+ 12 09:12:08.355 
+ 13 09:12:09.041 The conflict is caused by:
+ 14 09:12:09.629     httpx-retry 0.9.2 depends on urllib3>=2.0
+ 15 09:12:10.211     legacy-cloud-sdk 1.8.0 depends on urllib3<2.0
+ 16 09:12:11.063 
+ 17 09:12:11.508 To fix this you could try to:
+ 18 09:12:12.403 1. loosen the range of package versions you've specified
+ 19 09:12:12.723 2. remove package versions to allow pip to attempt to solve the dependency conflict
+ 20 09:12:12.863 
+ 21 09:12:13.099 ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts
+ 22 09:12:13.240 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -712,8 +713,9 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
  11 09:12:09.302                             ~~~~~~~
  12 09:12:10.174 
  13 09:12:10.720 Found 1 error in src/pages/Profile.tsx:41
- 14 09:12:11.362 HEAD is a merge commit: Merge pull request #2318 from team/profile-page
- 15 09:12:11.815 ##[error]Process completed with exit code 2.
+ 14 09:12:11.362 git log -1 --format=%s
+ 15 09:12:11.815 Merge pull request #2318 from team/profile-page
+ 16 09:12:12.245 ##[error]Process completed with exit code 2.
 ```
 
 </details>
@@ -856,19 +858,20 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.473 Running with gitlab-runner 17.5.2
-  2 09:12:03.714 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.017 section_start:build
-  4 09:12:04.063 $ npm run build
-  5 09:12:04.432 > web-app@3.4.0 build
-  6 09:12:05.202 > node scripts/check-env.mjs && vite build
-  7 09:12:05.473 vite v5.4.2 building for production...
-  8 09:12:05.937 transforming (412) src/config.ts
-  9 09:12:05.982 [vite] Internal server error: Environment variable VITE_API_BASE_URL is required but was not provided
- 10 09:12:06.674     at src/config.ts:5:9
- 11 09:12:07.568 CI_ENVIRONMENT_NAME=staging
- 12 09:12:08.027 Variables defined for this job: CI, CI_JOB_ID, NODE_ENV
- 13 09:12:08.729 ERROR: Job failed: exit code 1
+  1 09:12:03.473 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.714 Preparing the "docker" executor
+  3 09:12:04.017 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.063 Executing "step_script" stage of the job script
+  5 09:12:04.432 $ npm run build
+  6 09:12:05.202 > web-app@3.4.0 build
+  7 09:12:05.473 > node scripts/check-env.mjs && vite build
+  8 09:12:05.937 vite v5.4.2 building for production...
+  9 09:12:05.982 transforming (412) src/config.ts
+ 10 09:12:06.674 [vite] Internal server error: Environment variable VITE_API_BASE_URL is required but was not provided
+ 11 09:12:07.568     at src/config.ts:5:9
+ 12 09:12:08.027 CI_ENVIRONMENT_NAME=staging
+ 13 09:12:08.729 Variables defined for this job: CI, CI_JOB_ID, NODE_ENV
+ 14 09:12:09.315 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -1241,15 +1244,16 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.224 Running with gitlab-runner 17.5.2
-  2 09:12:03.805 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:03.923 section_start:build
-  4 09:12:04.303 $ ./scripts/build.sh
-  5 09:12:04.713 /usr/bin/env: 'bash\r': No such file or directory
-  6 09:12:04.975 $ file scripts/build.sh
-  7 09:12:05.343 scripts/build.sh: Bourne-Again shell script, ASCII text executable, with CRLF line terminators
-  8 09:12:05.767 last commit touching file: "update build script" (edited on Windows)
-  9 09:12:06.069 ERROR: Job failed: exit code 127
+  1 09:12:03.224 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.805 Preparing the "docker" executor
+  3 09:12:03.923 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.303 Executing "step_script" stage of the job script
+  5 09:12:04.713 $ ./scripts/build.sh
+  6 09:12:04.975 /usr/bin/env: 'bash\r': No such file or directory
+  7 09:12:05.343 $ file scripts/build.sh
+  8 09:12:05.767 scripts/build.sh: Bourne-Again shell script, ASCII text executable, with CRLF line terminators
+  9 09:12:06.069 last commit touching file: "update build script" (edited on Windows)
+ 10 09:12:06.721 ERROR: Job failed: exit code 127
 ```
 
 </details>
@@ -1467,20 +1471,26 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.288 Running with gitlab-runner 17.5.2
-  2 09:12:03.776 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.386 section_start:smoke_tests
-  4 09:12:04.991 $ npm run smoke -- --env staging
-  5 09:12:05.462 cache: restored dist/ and node_modules/ with key deps-6f2a91 (lockfile hash)
-  6 09:12:06.329 build: 214 modules up to date, 0 rebuilt
-  7 09:12:06.980   ✓ home page loads (412 ms)
-  8 09:12:07.753   ✓ login works (688 ms)
-  9 09:12:08.141  ✗ checkout shows new VAT line
- 10 09:12:08.494    Expected: "VAT (20%)"
- 11 09:12:08.604    Received: "Tax"
- 12 09:12:08.882    at smoke/checkout.spec.ts:33:21
- 13 09:12:09.439 git log -1 --stat: src/checkout/Summary.tsx | 4 ++--
- 14 09:12:10.325 ERROR: Job failed: exit code 1
+  1 09:12:03.288 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.776 Preparing the "docker" executor
+  3 09:12:04.386 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.991 Executing "step_script" stage of the job script
+  5 09:12:05.462 $ npm run smoke -- --env staging
+  6 09:12:06.329 Restoring cache
+  7 09:12:06.980 Checking cache for deps-6f2a91-protected...
+  8 09:12:07.753 Successfully extracted cache
+  9 09:12:08.141 $ npm run build
+ 10 09:12:08.494 vite v5.4.2 building for production...
+ 11 09:12:08.604 ✓ 214 modules transformed (from cache, 0 rebuilt)
+ 12 09:12:08.882   ✓ home page loads (412 ms)
+ 13 09:12:09.439   ✓ login works (688 ms)
+ 14 09:12:10.325  ✗ checkout shows new VAT line
+ 15 09:12:10.790    Expected: "VAT (20%)"
+ 16 09:12:11.669    Received: "Tax"
+ 17 09:12:12.589    at smoke/checkout.spec.ts:33:21
+ 18 09:12:13.060 $ git diff --stat HEAD~1
+ 19 09:12:13.523  src/checkout/Summary.tsx | 4 ++--
+ 20 09:12:13.777 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -1850,18 +1860,19 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.059 Running with gitlab-runner 17.5.2
-  2 09:12:03.371 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.245 section_start:unit_tests
-  4 09:12:04.801 $ pytest tests/imaging
-  5 09:12:05.485 GIT_LFS_SKIP_SMUDGE=1
-  6 09:12:06.138 tests/imaging/test_thumbnails.py::test_resize_jpeg FAILED
-  7 09:12:06.430 E   PIL.UnidentifiedImageError: cannot identify image file 'tests/fixtures/cat.jpg'
-  8 09:12:07.162 $ head -c 200 tests/fixtures/cat.jpg
-  9 09:12:07.712 version https://git-lfs.github.com/spec/v1
- 10 09:12:08.243 oid sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393
- 11 09:12:08.780 size 284112
- 12 09:12:09.308 ERROR: Job failed: exit code 1
+  1 09:12:03.059 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.371 Preparing the "docker" executor
+  3 09:12:04.245 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.801 Executing "step_script" stage of the job script
+  5 09:12:05.485 $ pytest tests/imaging
+  6 09:12:06.138 GIT_LFS_SKIP_SMUDGE=1
+  7 09:12:06.430 tests/imaging/test_thumbnails.py::test_resize_jpeg FAILED
+  8 09:12:07.162 E   PIL.UnidentifiedImageError: cannot identify image file 'tests/fixtures/cat.jpg'
+  9 09:12:07.712 $ head -c 200 tests/fixtures/cat.jpg
+ 10 09:12:08.243 version https://git-lfs.github.com/spec/v1
+ 11 09:12:08.780 oid sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393
+ 12 09:12:09.308 size 284112
+ 13 09:12:09.771 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -1930,7 +1941,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
   2 09:12:03.410 cargo build --locked
   3 09:12:03.589 shell: /usr/bin/bash -e {0}
   4 09:12:04.491 ##[endgroup]
-  5 09:12:05.241 Cache not found for input keys: cargo-Linux-1f9e... (cache evicted after 7 days unused)
+  5 09:12:05.241 Cache not found for input keys: cargo-Linux-1f9e2c7d0b41, cargo-Linux-
   6 09:12:05.338     Updating crates.io index
   7 09:12:06.184 error: failed to select a version for the requirement `quickparse = "=0.4.2"`
   8 09:12:06.991 candidate versions found which didn't match: 0.4.3, 0.4.1, 0.3.9
@@ -2287,18 +2298,19 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.319 Running with gitlab-runner 17.5.2
-  2 09:12:03.429 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.016 section_start:unit_tests
-  4 09:12:04.664 $ pytest -q
-  5 09:12:05.341 ........................F.........
-  6 09:12:05.630 FAILED tests/test_pricing.py::test_default_currency_is_usd - AssertionError: assert 'EUR' == 'USD'
-  7 09:12:06.324 $ pytest tests/test_pricing.py::test_default_currency_is_usd
-  8 09:12:06.534 1 passed in 0.04s
-  9 09:12:07.331 $ pytest tests/test_locale.py tests/test_pricing.py
- 10 09:12:07.941 1 failed, 7 passed
- 11 09:12:08.346 tests/test_locale.py::test_eu_store sets settings.CURRENCY = "EUR" with no teardown
- 12 09:12:08.941 ERROR: Job failed: exit code 1
+  1 09:12:03.319 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.429 Preparing the "docker" executor
+  3 09:12:04.016 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.664 Executing "step_script" stage of the job script
+  5 09:12:05.341 $ pytest -q
+  6 09:12:05.630 ........................F.........
+  7 09:12:06.324 FAILED tests/test_pricing.py::test_default_currency_is_usd - AssertionError: assert 'EUR' == 'USD'
+  8 09:12:06.534 $ pytest tests/test_pricing.py::test_default_currency_is_usd
+  9 09:12:07.331 1 passed in 0.04s
+ 10 09:12:07.941 $ pytest tests/test_locale.py tests/test_pricing.py
+ 11 09:12:08.346 1 failed, 7 passed
+ 12 09:12:08.941 tests/test_locale.py::test_eu_store sets settings.CURRENCY = "EUR" with no teardown
+ 13 09:12:09.015 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -2665,17 +2677,18 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.414 Running with gitlab-runner 17.5.2
-  2 09:12:03.583 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:03.968 section_start:integration_tests
-  4 09:12:04.020 $ bundle exec rspec spec/integration
-  5 09:12:04.914 restoring db snapshot test-2025-12-01.sql (schema_migrations max = 20251128)
-  6 09:12:05.647 skipping db:migrate (CI_FAST_SETUP=1)
-  7 09:12:06.024 ActiveRecord::StatementInvalid:
-  8 09:12:06.059   PG::UndefinedTable: ERROR:  relation "refunds" does not exist
-  9 09:12:06.975 # ./spec/integration/refunds_spec.rb:12
- 10 09:12:07.186 db/migrate/20260110120000_create_refunds.rb present in repo
- 11 09:12:07.294 ERROR: Job failed: exit code 1
+  1 09:12:03.414 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.583 Preparing the "docker" executor
+  3 09:12:03.968 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.020 Executing "step_script" stage of the job script
+  5 09:12:04.914 $ bundle exec rspec spec/integration
+  6 09:12:05.647 restoring db snapshot test-2025-12-01.sql (schema_migrations max = 20251128)
+  7 09:12:06.024 skipping db:migrate (CI_FAST_SETUP=1)
+  8 09:12:06.059 ActiveRecord::StatementInvalid:
+  9 09:12:06.975   PG::UndefinedTable: ERROR:  relation "refunds" does not exist
+ 10 09:12:07.186 # ./spec/integration/refunds_spec.rb:12
+ 11 09:12:07.294 db/migrate/20260110120000_create_refunds.rb present in repo
+ 12 09:12:08.128 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -2816,16 +2829,17 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.749 Running with gitlab-runner 17.5.2
-  2 09:12:04.164 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.303 section_start:unit_tests
-  4 09:12:04.812 $ npm test -- --coverage
-  5 09:12:05.626 File                 | % Stmts | % Branch | % Lines
-  6 09:12:06.319 src/import/csv.ts    |   31.4  |   12.5   |   30.9
-  7 09:12:06.389 src/orders/*.ts      |   92.1  |   85.0   |   91.7
-  8 09:12:07.245 All files            |   78.2  |   69.4   |   78.0
-  9 09:12:07.902 Jest: "global" coverage threshold for lines (80%) not met: 78.0%
- 10 09:12:08.516 ERROR: Job failed: exit code 1
+  1 09:12:03.749 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:04.164 Preparing the "docker" executor
+  3 09:12:04.303 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.812 Executing "step_script" stage of the job script
+  5 09:12:05.626 $ npm test -- --coverage
+  6 09:12:06.319 File                 | % Stmts | % Branch | % Lines
+  7 09:12:06.389 src/import/csv.ts    |   31.4  |   12.5   |   30.9
+  8 09:12:07.245 src/orders/*.ts      |   92.1  |   85.0   |   91.7
+  9 09:12:07.902 All files            |   78.2  |   69.4   |   78.0
+ 10 09:12:08.516 Jest: "global" coverage threshold for lines (80%) not met: 78.0%
+ 11 09:12:09.066 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -3039,16 +3053,17 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.375 Running with gitlab-runner 17.5.2
-  2 09:12:03.401 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:03.866 section_start:smoke_tests
-  4 09:12:04.395 $ npx playwright test
-  5 09:12:04.741 ✘ checkout › can place an order (30.1s)
-  6 09:12:05.652   TimeoutError: locator.click: Timeout 30000ms exceeded.
-  7 09:12:06.471   waiting for locator('text=Place order')
-  8 09:12:06.615 screenshot: checkout-page.png shows a button labelled "Buy now"
-  9 09:12:06.788 commit: "copy: rename Place order to Buy now" (src/i18n/en.json)
- 10 09:12:07.654 ERROR: Job failed: exit code 1
+  1 09:12:03.375 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.401 Preparing the "docker" executor
+  3 09:12:03.866 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.395 Executing "step_script" stage of the job script
+  5 09:12:04.741 $ npx playwright test
+  6 09:12:05.652 ✘ checkout › can place an order (30.1s)
+  7 09:12:06.471   TimeoutError: locator.click: Timeout 30000ms exceeded.
+  8 09:12:06.615   waiting for locator('text=Place order')
+  9 09:12:06.788 screenshot: checkout-page.png shows a button labelled "Buy now"
+ 10 09:12:07.654 commit: "copy: rename Place order to Buy now" (src/i18n/en.json)
+ 11 09:12:08.008 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -3117,12 +3132,11 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
   2 09:12:04.076 npm run test:integration
   3 09:12:04.246 shell: /usr/bin/bash -e {0}
   4 09:12:04.828 ##[endgroup]
-  5 09:12:04.891 event: pull_request (from fork contributor/web-app)
-  6 09:12:05.250 Warning: secrets are not passed to workflows triggered by pull requests from forks
+  5 09:12:04.891 Secret source: None
+  6 09:12:05.250 GITHUB_TOKEN Permissions: Contents: read, Metadata: read
   7 09:12:05.503 ● geocoder › resolves an address
   8 09:12:06.100   Error: MAPS_API_KEY is empty
-  9 09:12:06.427 same test passed on push to main 1 hour ago
- 10 09:12:06.700 ##[error]Process completed with exit code 1.
+  9 09:12:06.427 ##[error]Process completed with exit code 1.
 ```
 
 </details>
@@ -3131,8 +3145,8 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Diagnosis.**
 
-- **Right:** Fork pull requests do not receive secrets, so MAPS_API_KEY is empty. The event is a fork pull request and the warning says secrets are not passed.
-- Wrong: The maps key was revoked. The same test passed on main an hour ago.
+- **Right:** Fork pull requests do not receive secrets, so MAPS_API_KEY is empty. Secret source is None, which is what GitHub shows for pull requests from forks, and the key is empty.
+- Wrong: The maps key was revoked. A revoked key gives a 401 from the maps API, not an empty variable.
 - Wrong: The contributor broke the geocoder. The test fails before any geocoding happens.
 - Wrong: The CI runner has no internet. The error is an empty key, not a network error.
 
@@ -3261,16 +3275,17 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.861 Running with gitlab-runner 17.5.2
-  2 09:12:04.450 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.629 section_start:unit_tests
-  4 09:12:05.348 $ npm test
-  5 09:12:06.103 runner: arm64 (new in matrix)
-  6 09:12:06.773 ● discounts › applies 10 percent to 3.00
-  7 09:12:07.238   expect(received).toBe(expected) // Object.is equality
-  8 09:12:07.520   Expected: 0.3
-  9 09:12:07.761   Received: 0.30000000000000004
- 10 09:12:07.995 ERROR: Job failed: exit code 1
+  1 09:12:03.861 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:04.450 Preparing the "docker" executor
+  3 09:12:04.629 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:05.348 Executing "step_script" stage of the job script
+  5 09:12:06.103 $ npm test
+  6 09:12:06.773 runner: arm64 (new in matrix)
+  7 09:12:07.238 ● discounts › applies 10 percent to 3.00
+  8 09:12:07.520   expect(received).toBe(expected) // Object.is equality
+  9 09:12:07.761   Expected: 0.3
+ 10 09:12:07.995   Received: 0.30000000000000004
+ 11 09:12:08.847 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -3485,16 +3500,17 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.626 Running with gitlab-runner 17.5.2
-  2 09:12:04.501 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:05.056 section_start:integration_tests
-  4 09:12:05.080 $ npm run test:shard -- --shard=4/4
-  5 09:12:05.836 shard 1/4: 142 files, 6m 02s
-  6 09:12:06.277 shard 2/4: 142 files, 5m 48s
-  7 09:12:06.975 shard 3/4: 142 files, 6m 11s
-  8 09:12:07.133 shard 4/4: 141 files, 24m 37s (includes e2e/checkout/*.spec.ts, e2e/admin/*.spec.ts)
-  9 09:12:07.645 ERROR: Job failed: execution took longer than 20m0s seconds
- 10 09:12:08.396 ERROR: Job failed: exit code 1
+  1 09:12:03.626 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:04.501 Preparing the "docker" executor
+  3 09:12:05.056 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:05.080 Executing "step_script" stage of the job script
+  5 09:12:05.836 $ npm run test:shard -- --shard=4/4
+  6 09:12:06.277 shard 1/4: 142 files, 6m 02s
+  7 09:12:06.975 shard 2/4: 142 files, 5m 48s
+  8 09:12:07.133 shard 3/4: 142 files, 6m 11s
+  9 09:12:07.645 shard 4/4: 141 files, 24m 37s (includes e2e/checkout/*.spec.ts, e2e/admin/*.spec.ts)
+ 10 09:12:08.396 ERROR: Job failed: execution took longer than 20m0s seconds
+ 11 09:12:08.761 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -4237,10 +4253,11 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
   6 09:12:06.089   Expected flag "newCheckout" to be defined
   7 09:12:06.204 + git status --porcelain
   8 09:12:06.436 ?? config/legacy-flags.json
-  9 09:12:07.198 build bundled config/legacy-flags.json (deleted from repo in commit 9e1a2f0, 21 days ago)
- 10 09:12:07.907 [Pipeline] }
- 11 09:12:08.600 ERROR: script returned exit code 1
- 12 09:12:09.094 Finished: FAILURE
+  9 09:12:07.198 + git log -1 --diff-filter=D --format='%h %ar' -- config/legacy-flags.json
+ 10 09:12:07.907 9e1a2f0 3 weeks ago
+ 11 09:12:08.600 [Pipeline] }
+ 12 09:12:09.094 ERROR: script returned exit code 1
+ 13 09:12:09.997 Finished: FAILURE
 ```
 
 </details>
@@ -4738,15 +4755,16 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.635 Running with gitlab-runner 17.5.2
-  2 09:12:03.949 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.517 section_start:deploy_prod
-  4 09:12:05.142 $ kubectl rollout status deploy/api -n prod
-  5 09:12:05.403 staging image: registry.example.com/api@sha256:4be1...  (built 09:02)
-  6 09:12:05.634 prod job: docker build -t registry.example.com/api:$CI_COMMIT_SHA . -> sha256:9c07... (built 15:40)
-  7 09:12:06.484 deployment "api" exceeded its progress deadline
-  8 09:12:06.786 api-7f9c pod log: ImportError: libssl.so.3: cannot open shared object file
-  9 09:12:07.182 ERROR: Job failed: exit code 1
+  1 09:12:03.635 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.949 Preparing the "docker" executor
+  3 09:12:04.517 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:05.142 Executing "step_script" stage of the job script
+  5 09:12:05.403 $ kubectl rollout status deploy/api -n prod
+  6 09:12:05.634 staging image: registry.example.com/api@sha256:4be1...  (built 09:02)
+  7 09:12:06.484 prod job: docker build -t registry.example.com/api:$CI_COMMIT_SHA . -> sha256:9c07... (built 15:40)
+  8 09:12:06.786 deployment "api" exceeded its progress deadline
+  9 09:12:07.182 api-7f9c pod log: ImportError: libssl.so.3: cannot open shared object file
+ 10 09:12:07.733 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -5519,14 +5537,15 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.669 Running with gitlab-runner 17.5.2
-  2 09:12:03.874 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.195 section_start:deploy_staging
-  4 09:12:04.625 $ kubectl apply -f k8s/ -n payments
-  5 09:12:05.458 deployment.apps/payments configured
-  6 09:12:06.001 Error from server (Forbidden): pods "payments-5d8f7c" is forbidden: violates PodSecurity "restricted:latest": runAsNonRoot != true (pod or container "payments" must set securityContext.runAsNonRoot=true)
-  7 09:12:06.254 docker inspect payments:ci --format '{{.Config.User}}' -> ""
-  8 09:12:06.424 ERROR: Job failed: exit code 1
+  1 09:12:03.669 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.874 Preparing the "docker" executor
+  3 09:12:04.195 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.625 Executing "step_script" stage of the job script
+  5 09:12:05.458 $ kubectl apply -f k8s/ -n payments
+  6 09:12:06.001 deployment.apps/payments configured
+  7 09:12:06.254 Error from server (Forbidden): pods "payments-5d8f7c" is forbidden: violates PodSecurity "restricted:latest": runAsNonRoot != true (pod or container "payments" must set securityContext.runAsNonRoot=true)
+  8 09:12:06.424 docker inspect payments:ci --format '{{.Config.User}}' -> ""
+  9 09:12:06.815 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -5740,15 +5759,16 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.262 Running with gitlab-runner 17.5.2
-  2 09:12:03.811 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.535 section_start:docker_build
-  4 09:12:04.900 $ docker build -t worker:ci .
-  5 09:12:05.481 #6 [3/7] RUN apt-get update   CACHED
-  6 09:12:05.707 #7 [4/7] RUN apt-get install -y curl=7.88.1-10+deb12u5
-  7 09:12:05.772 #7 1.92 E: Failed to fetch http://deb.debian.org/debian/pool/main/c/curl/curl_7.88.1-10+deb12u5_amd64.deb  404  Not Found
-  8 09:12:06.271 #7 1.93 E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
-  9 09:12:06.803 ERROR: Job failed: exit code 100
+  1 09:12:03.262 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.811 Preparing the "docker" executor
+  3 09:12:04.535 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.900 Executing "step_script" stage of the job script
+  5 09:12:05.481 $ docker build -t worker:ci .
+  6 09:12:05.707 #6 [3/7] RUN apt-get update   CACHED
+  7 09:12:05.772 #7 [4/7] RUN apt-get install -y curl=7.88.1-10+deb12u5
+  8 09:12:06.271 #7 1.92 E: Failed to fetch http://deb.debian.org/debian/pool/main/c/curl/curl_7.88.1-10+deb12u5_amd64.deb  404  Not Found
+  9 09:12:06.803 #7 1.93 E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+ 10 09:12:07.626 ERROR: Job failed: exit code 100
 ```
 
 </details>
@@ -5959,15 +5979,16 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.244 Running with gitlab-runner 17.5.2
-  2 09:12:03.864 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.431 section_start:smoke_tests
-  4 09:12:04.493 $ rollout-check --during-deploy
-  5 09:12:04.543 pod api-7c9d terminating: grace period 30s
-  6 09:12:05.047 pod api-7c9d: still running after SIGTERM, killed at 30s (exit 137)
-  7 09:12:05.515 smoke during rollout: 42 of 600 requests failed with connection reset
-  8 09:12:05.822 ps in container: PID 1 /bin/sh -c npm start, PID 7 npm, PID 19 node server.js
-  9 09:12:06.311 ERROR: Job failed: exit code 1
+  1 09:12:03.244 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.864 Preparing the "docker" executor
+  3 09:12:04.431 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.493 Executing "step_script" stage of the job script
+  5 09:12:04.543 $ rollout-check --during-deploy
+  6 09:12:05.047 pod api-7c9d terminating: grace period 30s
+  7 09:12:05.515 pod api-7c9d: still running after SIGTERM, killed at 30s (exit 137)
+  8 09:12:05.822 smoke during rollout: 42 of 600 requests failed with connection reset
+  9 09:12:06.311 ps in container: PID 1 /bin/sh -c npm start, PID 7 npm, PID 19 node server.js
+ 10 09:12:06.421 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -6424,15 +6445,16 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.417 Running with gitlab-runner 17.5.2
-  2 09:12:03.464 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:03.880 section_start:deploy_staging
-  4 09:12:04.735 $ helm upgrade --install billing ./chart -n billing --wait
-  5 09:12:04.912 Error: UPGRADE FAILED: context deadline exceeded
-  6 09:12:05.466 kubectl get events -n billing
-  7 09:12:06.256 Warning  Failed  pod/billing-7d4  Failed to pull image "registry.example.com/billing:1.4.2": unauthorized: authentication required
-  8 09:12:06.564 kubectl get secret -n billing | grep regcred  -> (none)
-  9 09:12:06.736 ERROR: Job failed: exit code 1
+  1 09:12:03.417 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.464 Preparing the "docker" executor
+  3 09:12:03.880 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.735 Executing "step_script" stage of the job script
+  5 09:12:04.912 $ helm upgrade --install billing ./chart -n billing --wait
+  6 09:12:05.466 Error: UPGRADE FAILED: context deadline exceeded
+  7 09:12:06.256 kubectl get events -n billing
+  8 09:12:06.564 Warning  Failed  pod/billing-7d4  Failed to pull image "registry.example.com/billing:1.4.2": unauthorized: authentication required
+  9 09:12:06.736 kubectl get secret -n billing | grep regcred  -> (none)
+ 10 09:12:06.959 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -6720,15 +6742,16 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.064 Running with gitlab-runner 17.5.2
-  2 09:12:03.446 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.278 section_start:smoke_tests
-  4 09:12:04.990 $ kubectl get pods -n staging -l app=catalog
-  5 09:12:05.902 catalog-6f5d  0/1  CrashLoopBackOff  6 (2m ago)
-  6 09:12:06.467 Last State: Terminated   Reason: OOMKilled   Exit Code: 137
-  7 09:12:06.866 limits: memory=1Gi
-  8 09:12:06.893 app log before kill: loading product index (1.4 GB) into memory
-  9 09:12:07.803 ERROR: Job failed: exit code 1
+  1 09:12:03.064 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.446 Preparing the "docker" executor
+  3 09:12:04.278 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.990 Executing "step_script" stage of the job script
+  5 09:12:05.902 $ kubectl get pods -n staging -l app=catalog
+  6 09:12:06.467 catalog-6f5d  0/1  CrashLoopBackOff  6 (2m ago)
+  7 09:12:06.866 Last State: Terminated   Reason: OOMKilled   Exit Code: 137
+  8 09:12:06.893 limits: memory=1Gi
+  9 09:12:07.803 app log before kill: loading product index (1.4 GB) into memory
+ 10 09:12:08.480 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -7162,14 +7185,15 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.569 Running with gitlab-runner 17.5.2
-  2 09:12:04.271 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:05.013 section_start:deploy_prod
-  4 09:12:05.409 $ kubectl apply -f k8s/ -n shop-prod
-  5 09:12:05.969 Error from server (Forbidden): deployments.apps "shop" is forbidden: User "system:serviceaccount:ci:deployer" cannot patch resource "deployments" in API group "apps" in the namespace "shop-prod"
-  6 09:12:06.100 kubectl auth can-i patch deployments -n shop-staging --as system:serviceaccount:ci:deployer -> yes
-  7 09:12:06.959 kubectl auth can-i patch deployments -n shop-prod --as system:serviceaccount:ci:deployer -> no
-  8 09:12:07.387 ERROR: Job failed: exit code 1
+  1 09:12:03.569 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:04.271 Preparing the "docker" executor
+  3 09:12:05.013 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:05.409 Executing "step_script" stage of the job script
+  5 09:12:05.969 $ kubectl apply -f k8s/ -n shop-prod
+  6 09:12:06.100 Error from server (Forbidden): deployments.apps "shop" is forbidden: User "system:serviceaccount:ci:deployer" cannot patch resource "deployments" in API group "apps" in the namespace "shop-prod"
+  7 09:12:06.959 kubectl auth can-i patch deployments -n shop-staging --as system:serviceaccount:ci:deployer -> yes
+  8 09:12:07.387 kubectl auth can-i patch deployments -n shop-prod --as system:serviceaccount:ci:deployer -> no
+  9 09:12:08.126 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -7456,15 +7480,16 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.283 Running with gitlab-runner 17.5.2
-  2 09:12:03.528 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.215 section_start:deploy_prod
-  4 09:12:04.308 $ kubectl rollout status deploy/checkout -n prod --timeout=180s
-  5 09:12:04.612 checkout-7b8d 0/1 CreateContainerConfigError
-  6 09:12:04.827 Warning  Failed  Error: secret "stripe-keys" not found
-  7 09:12:04.978 kubectl get secret stripe-keys -n staging -> exists (created manually, no owner)
-  8 09:12:05.830 kubectl get secret stripe-keys -n prod -> NotFound
-  9 09:12:06.241 ERROR: Job failed: exit code 1
+  1 09:12:03.283 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.528 Preparing the "docker" executor
+  3 09:12:04.215 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.308 Executing "step_script" stage of the job script
+  5 09:12:04.612 $ kubectl rollout status deploy/checkout -n prod --timeout=180s
+  6 09:12:04.827 checkout-7b8d 0/1 CreateContainerConfigError
+  7 09:12:04.978 Warning  Failed  Error: secret "stripe-keys" not found
+  8 09:12:05.830 kubectl get secret stripe-keys -n staging -> exists (created manually, no owner)
+  9 09:12:06.241 kubectl get secret stripe-keys -n prod -> NotFound
+ 10 09:12:06.819 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -7606,14 +7631,15 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.791 Running with gitlab-runner 17.5.2
-  2 09:12:04.139 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:04.287 section_start:deploy_staging
-  4 09:12:04.791 $ terraform apply -auto-approve
-  5 09:12:05.239 aws_s3_bucket.assets: Creating...
-  6 09:12:06.019 Error: creating S3 Bucket (acme-assets-staging): operation error S3: CreateBucket, https response error StatusCode: 409, BucketAlreadyOwnedByYou: Your previous request to create the named bucket succeeded and you already own it.
-  7 09:12:06.361 terraform state list | grep assets -> (no match)
-  8 09:12:06.384 ERROR: Job failed: exit code 1
+  1 09:12:03.791 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:04.139 Preparing the "docker" executor
+  3 09:12:04.287 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.791 Executing "step_script" stage of the job script
+  5 09:12:05.239 $ terraform apply -auto-approve
+  6 09:12:06.019 aws_s3_bucket.assets: Creating...
+  7 09:12:06.361 Error: creating S3 Bucket (acme-assets-staging): operation error S3: CreateBucket, https response error StatusCode: 409, BucketAlreadyOwnedByYou: Your previous request to create the named bucket succeeded and you already own it.
+  8 09:12:06.384 terraform state list | grep assets -> (no match)
+  9 09:12:07.009 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -7902,16 +7928,17 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.745 Running with gitlab-runner 17.5.2
-  2 09:12:03.963 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:03.988 section_start:deploy_staging
-  4 09:12:04.082 $ ansible-playbook -i inventories/ site.yml --limit web
-  5 09:12:04.738 PLAY RECAP *********************************************************
-  6 09:12:05.551 web-stg-01 : ok=14 changed=3 unreachable=0 failed=0
-  7 09:12:06.308 web-prod-01 : ok=14 changed=3 unreachable=0 failed=0
-  8 09:12:07.127 web-prod-02 : ok=14 changed=3 unreachable=0 failed=0
-  9 09:12:08.035 guard: hosts outside environment "staging" were modified: web-prod-01, web-prod-02
- 10 09:12:08.695 ERROR: Job failed: exit code 1
+  1 09:12:03.745 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:03.963 Preparing the "docker" executor
+  3 09:12:03.988 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:04.082 Executing "step_script" stage of the job script
+  5 09:12:04.738 $ ansible-playbook -i inventories/ site.yml --limit web
+  6 09:12:05.551 PLAY RECAP *********************************************************
+  7 09:12:06.308 web-stg-01 : ok=14 changed=3 unreachable=0 failed=0
+  8 09:12:07.127 web-prod-01 : ok=14 changed=3 unreachable=0 failed=0
+  9 09:12:08.035 web-prod-02 : ok=14 changed=3 unreachable=0 failed=0
+ 10 09:12:08.695 guard: hosts outside environment "staging" were modified: web-prod-01, web-prod-02
+ 11 09:12:08.813 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -8718,15 +8745,16 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 <details><summary>Failing log</summary>
 
 ```text
-  1 09:12:03.766 Running with gitlab-runner 17.5.2
-  2 09:12:04.266 Using Docker executor with image registry.example.com/ci/toolbox:2026.01
-  3 09:12:05.109 section_start:smoke_tests
-  4 09:12:05.718 $ npm run smoke -- --env staging
-  5 09:12:06.013 ✗ export large report does not crash (regression test for INC-2231)
-  6 09:12:06.340   Error: RangeError: Maximum call stack size exceeded
-  7 09:12:07.107 git branch -r --contains 5e7a1c0 (hotfix for INC-2231) -> origin/release/4.2
-  8 09:12:07.442 release/4.3 was cut from main
-  9 09:12:07.480 ERROR: Job failed: exit code 1
+  1 09:12:03.766 Running with gitlab-runner 17.5.2 (1ff9b1a6)
+  2 09:12:04.266 Preparing the "docker" executor
+  3 09:12:05.109 Using docker image registry.example.com/ci/toolbox:2026.01
+  4 09:12:05.718 Executing "step_script" stage of the job script
+  5 09:12:06.013 $ npm run smoke -- --env staging
+  6 09:12:06.340 ✗ export large report does not crash (regression test for INC-2231)
+  7 09:12:07.107   Error: RangeError: Maximum call stack size exceeded
+  8 09:12:07.442 git branch -r --contains 5e7a1c0 (hotfix for INC-2231) -> origin/release/4.2
+  9 09:12:07.480 release/4.3 was cut from main
+ 10 09:12:08.389 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -10502,7 +10530,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **How to confirm it.** Version reported by each host does not match. Errors concentrated on one host. Deploy logs with a failed or missing step.
 
-**Going deeper (advanced).** This is the pattern behind the Knight Capital loss in 2012, covered in the famous incidents section. Version skew is normal during any rolling deploy, so new and old versions must be compatible in both directions while both run. Feature activation should be a separate step from code rollout, gated on a fleet-wide version check.
+**Going deeper (advanced).** This is the pattern behind the Knight Capital loss in 2012, as described in the SEC order on that case. Version skew is normal during any rolling deploy, so new and old versions must be compatible in both directions while both run. Feature activation should be a separate step from code rollout, gated on a fleet-wide version check.
 
 **Fix now.** Turn the feature off. Take the odd host out of service. Then deploy it properly.
 
@@ -11497,7 +11525,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 > **Say it in an interview.** SolarWinds showed that a signature only proves who built something, not that the build was clean. I treat the build system as tier-zero production with isolation, ephemeral runners, provenance and reproducibility.
 
-Sources: <https://www.cisa.gov/news-events/directives/ed-21-01-mitigate-solarwinds-orion-code-compromise>
+Sources: <https://www.cisa.gov/news-events/directives/ed-21-01-mitigate-solarwinds-orion-code-compromise-closed>
 
 Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issues/new?title=Mistake%20in%20solarwinds-2020).
 

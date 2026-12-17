@@ -108,13 +108,13 @@ function drawProd(g, w, h, C) {
     g.fillStyle = c + "22"; g.beginPath(); g.moveTo(x0, h - 16); g.lineTo(x0, y(a.success)); g.lineTo(x1, y(r.success)); g.lineTo(x1, h - 16); g.fill();
     g.strokeStyle = c; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x0, y(a.success)); g.lineTo(x1, y(r.success)); g.stroke();
   });
-  lines(g, rows, n, w, h, [["#9b7bff", (r) => r.blast / 100], ["#f472b6", (r) => r.trust / 100]]);
+  lines(g, rows, n, w, h, [["#0e7f8f", (r) => r.blast / 100], ["#f472b6", (r) => r.trust / 100]]);
   markers(g, C, w, h, first, n);
 }
 function drawFlow(g, w, h, C) {
   frame(g, w, h); const { rows, first, n } = view(C);
   g.fillStyle = "#6f7c96"; g.fillText("4 h / 20", 2, 14); g.fillText("0", 14, h - 14);
-  lines(g, rows, n, w, h, [["#fbbf24", (r) => r.leadTime / 240], ["#5eb4ff", (r) => r.queue / 20]]);
+  lines(g, rows, n, w, h, [["#fbbf24", (r) => r.leadTime / 240], ["#22c3d6", (r) => r.queue / 20]]);
   markers(g, C, w, h, first, n);
 }
 
@@ -161,9 +161,9 @@ const learnCon = createConsole();
 const START = [
   ["lockfile-out-of-sync", "the most common red build there is"],
   ["flaky-sleep-test", "why rerunning until green is a trap"],
-  ["build-oom-137", "what exit code 137 means"],
+  ["build-oom-137", "what <code>exit code 137</code> means"],
   ["imagepullbackoff-tag", "the first Kubernetes error most people meet"],
-  ["crashloop-missing-env", "reading kubectl logs --previous"],
+  ["crashloop-missing-env", "reading <code>kubectl logs --previous</code>"],
   ["terraform-state-lock", "a Terraform lock that will not go away"],
 ];
 function renderStart() {
@@ -175,21 +175,34 @@ function renderStart() {
 function renderLearn() {
   const run_ = SCENARIOS.filter((x) => x.sim).length;
   const pipes = SCENARIOS.filter((x) => x.pipe).length;
-  $("kpis").innerHTML = `${SCENARIOS.length} scenarios · ${pipes} failing pipelines to fix · ${run_} delivery sims · ${SCENARIOS.length - run_ - pipes} write-ups only`;
+  $("kpis").innerHTML = [[SCENARIOS.length, "scenarios"], [pipes, "failing pipelines to fix"], [run_, "delivery sims"], [SCENARIOS.length - run_ - pipes, "write-ups"]].map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("");
   renderStart();
   $("types").innerHTML = ""; for (const t of ["All", "Pipeline console", "Delivery metrics", "Explained"]) { const b = document.createElement("button"); b.className = "pill" + (t === chosenType ? " on" : ""); b.textContent = t; b.onclick = () => { chosenType = t; renderLearn(); }; $("types").appendChild(b); }
   $("cats").innerHTML = ""; for (const c of ["All topics", ...CATEGORIES]) { const v = c === "All topics" ? "All" : c; const b = document.createElement("button"); b.className = "pill" + (v === chosenCat ? " on" : ""); b.textContent = c; b.onclick = () => { chosenCat = v; renderLearn(); }; $("cats").appendChild(b); }
   const list = SCENARIOS.filter((x) => (chosenCat === "All" || x.category === chosenCat) && (chosenType === "All" || chosenType === (x.pipe ? "Pipeline console" : x.sim ? "Delivery metrics" : "Explained")) && (!search || (x.title + x.symptom + x.category + x.id).toLowerCase().includes(search)));
   $("grid").innerHTML = ""; if (!list.length) $("grid").innerHTML = '<p class="info">No scenarios match.</p>';
-  for (const sc of list) { const d = document.createElement("div"); d.className = "cardx"; d.innerHTML = `<div class="row"><span class="cat">${sc.category}</span>${badges(sc)}</div><h3>${sc.title}</h3><p>${sc.symptom}</p>`; d.onclick = () => openDetail(sc); $("grid").appendChild(d); }
+  for (const sc of list) { const d = document.createElement("div"); d.className = "cardx"; d.innerHTML = `<div class="row"><span class="cat">${sc.category}</span>${badges(sc)}</div><h3>${sc.title}</h3><p>${sc.symptom}</p>`; d.tabIndex = 0; d.setAttribute("role", "button"); d.onclick = () => openDetail(sc); d.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(sc); } }; $("grid").appendChild(d); }
 }
 $("q").oninput = (e) => { search = e.target.value.trim().toLowerCase(); renderLearn(); };
 let drawerRun = null;
-function closeDetail() { learnCon.stop(); if (drawerRun) drawerRun.stop(); document.body.classList.remove("open"); }
+let lastFocus = null;
+function closeDetail() {
+  learnCon.stop(); if (drawerRun) drawerRun.stop();
+  if (!document.body.classList.contains("open")) return;
+  document.body.classList.remove("open");
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  if (lastFocus) lastFocus.focus();
+}
+// Every entry has a shareable link: #entry-id opens it, on first load and on hash change.
+function openFromHash() { const id = decodeURIComponent(location.hash.slice(1)); const sc = id && SCENARIOS.find((x) => x.id === id); if (sc) { tab("learn"); openDetail(sc); } }
+window.addEventListener("hashchange", openFromHash);
 $("veil").onclick = closeDetail;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
 function openDetail(sc) {
   learnCon.stop(); if (drawerRun) drawerRun.stop();
+  if (!document.body.classList.contains("open")) lastFocus = document.activeElement;
+  if (location.hash !== "#" + sc.id) history.replaceState(null, "", "#" + sc.id);
+  setTimeout(() => { const c = $("dClose"); if (c) c.focus(); }, 0);
   if (sc.pipe) {
     $("drawer").innerHTML = `<button class="close" id="dClose">Close</button><div class="row">${badges(sc)} <span class="info">${sc.category}</span></div><h2 style="margin:8px 0">${sc.title}</h2>${factsHtml(sc)}
       <div class="how"><b>Try it live.</b> The console below shows the failing run. Work through it:<ul><li><b>Read the log</b> of the failing stage. Errors are red, warnings amber.</li><li><b>Pick the root cause</b>, then <b>pick the fix</b> in the panel under the console.</li><li><b>Re-run the pipeline</b>. A wrong fix stays red. The right fix turns every stage green.</li></ul>
@@ -210,9 +223,9 @@ function openDetail(sc) {
     const baseOn = {}; for (const [k, v] of Object.entries(sc.sim.ctl || {})) if (v === true) baseOn[k] = true;
     const go = (withFix) => { fixOn = withFix; $("bFix").classList.toggle("on", fixOn); learnCon.baseOn = baseOn; $("dCon").appendChild(learnCon.el);
       learnCon.start({ title: sc.title + (withFix ? " (fix on from the start)" : " (no fix)"), cfg: sc.sim.cfg, faults: sc.sim.faults, incident: true, breakLabel: sc.sim.breakLabel, good: sc.sim.good, metric: sc.sim.metric, getCtl: () => ({ ...(sc.sim.ctl || {}), ...(fixOn ? fixCtl : {}) }) });
-      if (withFix) { learnCon.mark("Fix on", "#5eb4ff"); learnCon.log("Fix enabled from the start: " + sc.sim.fixLabel, "you"); } };
+      if (withFix) { learnCon.mark("Fix on", "#22c3d6"); learnCon.log("Fix enabled from the start: " + sc.sim.fixLabel, "you"); } };
     $("bBreak").onclick = () => go(false); $("bFixed").onclick = () => go(true);
-    $("bFix").onclick = () => { if (!learnCon.s) return; fixOn = !fixOn; $("bFix").classList.toggle("on", fixOn); learnCon.mark(fixOn ? "Fix on" : "Fix off", "#5eb4ff"); learnCon.log((fixOn ? "You enabled: " : "You disabled: ") + sc.sim.fixLabel, "you"); };
+    $("bFix").onclick = () => { if (!learnCon.s) return; fixOn = !fixOn; $("bFix").classList.toggle("on", fixOn); learnCon.mark(fixOn ? "Fix on" : "Fix off", "#22c3d6"); learnCon.log((fixOn ? "You enabled: " : "You disabled: ") + sc.sim.fixLabel, "you"); };
     $("bStop").onclick = () => learnCon.stop();
   }
   document.body.classList.add("open"); $("drawer").scrollTop = 0;
@@ -358,7 +371,7 @@ const extra = {}; let ptoggled = {};
 function syncExtra() { extra.spike = +$("spikeR").value; extra.team = +$("teamR").value; extra.traffic = +$("trafR").value; $("spikeV").textContent = extra.spike; $("teamV").textContent = extra.team; $("trafV").textContent = extra.traffic; if (playCon.s && (extra.spike > 2 || extra.team > 2)) playCon.begin("Change volume is up"); }
 function enterPlay() {
   ptoggled = {}; $("pConsole").appendChild(playCon.el); playCon.baseOn = {};
-  buildChips($("toggles"), "ctlInfo2", ptoggled, (k, on) => { playCon.mark((on ? "On: " : "Off: ") + CTL[k][0].split(" ")[0], "#5eb4ff"); playCon.log((on ? "You enabled: " : "You disabled: ") + CTL[k][0], "you"); });
+  buildChips($("toggles"), "ctlInfo2", ptoggled, (k, on) => { playCon.mark((on ? "On: " : "Off: ") + CTL[k][0].split(" ")[0], "#22c3d6"); playCon.log((on ? "You enabled: " : "You disabled: ") + CTL[k][0], "you"); });
   playCon.start({ title: "Sandbox delivery dashboard", faults: [], getCtl: () => ({ ...ptoggled, ...extra }) });
 }
 function buildPlay() {
@@ -376,4 +389,4 @@ function tab(which) {
   window.scrollTo({ top: 0 });
 }
 for (const [id, t] of TABS) $(t).onclick = () => tab(id);
-buildPlay(); renderLearn(); renderStats();
+buildPlay(); renderLearn(); renderStats(); openFromHash();

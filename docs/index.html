@@ -2,8 +2,19 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Delivery Lab: learn DevOps by fixing broken pipelines</title>
 <meta name="description" content="Failing CI runs for npm, pip, Maven, Docker, Kubernetes, Helm and Terraform. Read the log, find the cause, pick a fix and re-run.">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Delivery Lab: learn DevOps by fixing broken pipelines">
+<meta property="og:description" content="Failing CI runs with realistic logs. Read the log, find the root cause, pick a fix and re-run until green.">
+<meta property="og:url" content="https://velumal09.github.io/delivery-lab/">
+<meta property="og:image" content="https://velumal09.github.io/delivery-lab/og-image.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Delivery Lab: learn DevOps by fixing broken pipelines">
+<meta name="twitter:description" content="Failing CI runs with realistic logs. Read the log, find the root cause, pick a fix and re-run until green.">
+<meta name="twitter:image" content="https://velumal09.github.io/delivery-lab/og-image.png">
+<meta name="theme-color" content="#0a0e16">
+<link rel="stylesheet" href="style.css?v=7">
 </head><body>
 <header class="top"><div class="in">
   <div class="logo"><i>D</i> Delivery Lab</div>
@@ -18,9 +29,15 @@
       <p>Failing CI runs and the write-ups behind them. Open one, read the log, decide what broke and pick a fix. Most are npm, pip, Maven, Docker, Kubernetes, Helm and Terraform failures, shown the way GitHub Actions, Jenkins or GitLab CI would show them.</p>
       <p>Each entry also explains the trigger, the root cause, how to confirm it, the quick fix, the proper fix and what each fix costs you.</p>
       <p class="cta">Source is <a href="https://github.com/velumal09/delivery-lab" target="_blank" rel="noopener">on GitHub</a>. If a log looks wrong or a fix is bad advice, <a href="https://github.com/velumal09/delivery-lab/issues/new" target="_blank" rel="noopener">open an issue</a>. The sister project is <a href="https://velumal09.github.io/resilience-lab/" target="_blank" rel="noopener">Resilience Lab</a>, which covers running systems instead of pipelines.</p>
-      <p class="statline" id="kpis"></p>
+      <div class="kpis" id="kpis"></div>
       <div class="legend"><span><span class="badge pipe">Pipeline console</span> a failing run you diagnose and fix</span><span><span class="badge run">Delivery metrics</span> a small simulation with DORA numbers</span><span><span class="badge exp">Explained</span> write-up only</span><span><span class="badge fam">Public incident</span> from a published post-mortem</span></div>
     </div>
+    <section class="whyhow" id="why" aria-labelledby="whyH">
+      <h2 id="whyH">Why and how</h2>
+      <p>Most outages I have seen started with a change, not with hardware or traffic. And most engineers learn CI/CD the hard way, by reading a red pipeline at 2am. I built Resilience Lab for systems that are already running. People asked for one about building and shipping, so this is it.</p>
+      <p>Each scenario is a failing pipeline with realistic logs, written from common failures and public post-mortems. It is plain JavaScript with no build step, a deterministic model and tests that check every scenario both broken and fixed. I used AI to help write and check it, then reviewed it myself.</p>
+      <p>Use it to practise reading logs and finding the root cause, to learn the fix now and the fix for good, to prepare for DevOps and SRE interviews, or to teach a team. It is a teaching model, not production advice for your setup.</p>
+    </section>
     <div class="start" id="start"><h2>Start here</h2><p class="info">New to this? These six are common, short and a good warm-up.</p><ol id="startList"></ol></div>
     <div class="tools"><input id="q" type="search" placeholder="Search: ERESOLVE, 137, ImagePullBackOff, state lock"><div class="pills" id="types"></div></div>
     <div class="pills" id="cats" style="margin-bottom:14px"></div>
@@ -86,8 +103,8 @@
       <div class="tile big"><b class="lt">0 min</b><span>lead time for changes (DORA)</span></div>
     </div>
     <div class="charts">
-      <div class="chartbox"><h5><span>Prod success, blast radius, trust</span><span>green success, purple blast, pink trust</span></h5><canvas class="c1" width="600" height="150"></canvas></div>
-      <div class="chartbox"><h5><span>Lead time and queue</span><span>orange lead time, blue queue</span></h5><canvas class="c2" width="600" height="150"></canvas></div>
+      <div class="chartbox"><h5><span>Prod success, blast radius, trust</span><span>green success, cyan blast, pink trust</span></h5><canvas class="c1" width="600" height="150"></canvas></div>
+      <div class="chartbox"><h5><span>Lead time and queue</span><span>orange lead time, cyan queue</span></h5><canvas class="c2" width="600" height="150"></canvas></div>
     </div>
     <div class="minis">
       <div class="mini"><b class="cfr"></b>change failure rate</div><div class="mini"><b class="mttr"></b>time to restore</div><div class="mini"><b class="qu"></b>changes queued</div>
@@ -96,5 +113,5 @@
     <div class="log"></div>
   </div>
 </template>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body></html>

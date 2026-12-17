@@ -258,7 +258,8 @@ export const BATCH7 = [
       |                            ~~~~~~~
       |
       |. Found 1 error in src/pages/Profile.tsx:41
-      |. HEAD is a merge commit: Merge pull request #2318 from team/profile-page`,
+      |$ git log -1 --format=%s
+      |Merge pull request #2318 from team/profile-page`,
       diag: ["A merged pull request calls getUser, which another pull request renamed, and the combination was never built :: The error is a missing name in code from a fresh merge commit.",
         "TypeScript was upgraded and is stricter :: A stricter compiler gives new kinds of errors, not a missing function name.",
         "The build cache is stale :: tsc reported a real missing symbol in source, not a cache artifact.",
@@ -596,15 +597,20 @@ export const BATCH7 = [
     advanced: "Timestamp-based incremental builds and restored caches do not mix, because restore sets new timestamps. Content-addressed caches, as in Bazel, Gradle and Nx remote caches, avoid this by keying each task on hashes of its inputs. Verify by building twice and comparing artifact hashes.",
     pipe: { tool: "gitlab", stage: "smoke", exit: 1, cmd: "npm run smoke -- --env staging",
       log: `
-      |. cache: restored dist/ and node_modules/ with key deps-6f2a91 (lockfile hash)
-      |. build: 214 modules up to date, 0 rebuilt
+      |Restoring cache
+      |Checking cache for deps-6f2a91-protected...
+      |Successfully extracted cache
+      |$ npm run build
+      |vite v5.4.2 building for production...
+      |✓ 214 modules transformed (from cache, 0 rebuilt)
       |  ✓ home page loads (412 ms)
       |  ✓ login works (688 ms)
       |!  ✗ checkout shows new VAT line
       |!    Expected: "VAT (20%)"
       |!    Received: "Tax"
       |!    at smoke/checkout.spec.ts:33:21
-      |. git log -1 --stat: src/checkout/Summary.tsx | 4 ++--`,
+      |$ git diff --stat HEAD~1
+      | src/checkout/Summary.tsx | 4 ++--`,
       diag: ["The cache restored an old dist folder keyed only on the lockfile, so the changed checkout module was never rebuilt :: 0 modules rebuilt even though Summary.tsx changed.",
         "The smoke test is flaky :: It fails with the exact old text every time.",
         "The staging deploy went to the wrong environment :: Other pages show the new build. Only the cached module is old.",
@@ -803,7 +809,7 @@ export const BATCH7 = [
     advanced: "The same applies to Docker base images pulled by tag that were deleted, and to Gradle or Maven snapshots. A nightly job with caches disabled turns this hidden risk into a visible failure on your schedule rather than during an urgent fix.",
     pipe: { tool: "gha", stage: "install", exit: 1, cmd: "cargo build --locked",
       log: `
-      |? Cache not found for input keys: cargo-Linux-1f9e... (cache evicted after 7 days unused)
+      |? Cache not found for input keys: cargo-Linux-1f9e2c7d0b41, cargo-Linux-
       |    Updating crates.io index
       |! error: failed to select a version for the requirement \`quickparse = "=0.4.2"\`
       |! candidate versions found which didn't match: 0.4.3, 0.4.1, 0.3.9

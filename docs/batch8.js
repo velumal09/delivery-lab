@@ -418,13 +418,12 @@ export const BATCH8 = [
     advanced: "On GitHub, pull_request from forks gets no secrets and a read-only token. pull_request_target runs with secrets in the base repository context, which is dangerous if it checks out and runs the fork's code. Use labels or environments with required reviewers to gate trusted runs.",
     pipe: { tool: "gha", stage: "integration", exit: 1, cmd: "npm run test:integration",
       log: `
-      |. event: pull_request (from fork contributor/web-app)
-      |? Warning: secrets are not passed to workflows triggered by pull requests from forks
+      |. Secret source: None
+      |. GITHUB_TOKEN Permissions: Contents: read, Metadata: read
       |! ● geocoder › resolves an address
-      |!   Error: MAPS_API_KEY is empty
-      |. same test passed on push to main 1 hour ago`,
-      diag: ["Fork pull requests do not receive secrets, so MAPS_API_KEY is empty :: The event is a fork pull request and the warning says secrets are not passed.",
-        "The maps key was revoked :: The same test passed on main an hour ago.",
+      |!   Error: MAPS_API_KEY is empty`,
+      diag: ["Fork pull requests do not receive secrets, so MAPS_API_KEY is empty :: Secret source is None, which is what GitHub shows for pull requests from forks, and the key is empty.",
+        "The maps key was revoked :: A revoked key gives a 401 from the maps API, not an empty variable.",
         "The contributor broke the geocoder :: The test fails before any geocoding happens.",
         "The CI runner has no internet :: The error is an empty key, not a network error."],
       fix: ["Stub the maps client in pull request tests and run the real call in a trusted post-merge job :: Fork pull requests pass and secrets stay safe.",
