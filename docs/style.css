@@ -138,6 +138,8 @@ ul.terms li{margin:4px 0}
 .start code,.whyhow code{font:.85em ui-monospace,Menlo,monospace;background:var(--card2);border:1px solid var(--bd);border-radius:5px;padding:0 4px;white-space:nowrap}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .cardx:focus-visible{border-color:var(--ac)}
-.badge.exp{color:var(--mut);border-color:var(--bd);background:transparent}
+.badge.exp{color:#fda4af;border-color:rgba(253,164,175,.5);background:rgba(253,164,175,.08)}
 #drawer .chead{padding-right:84px}
 @media (max-width:640px){#drawer .chead{padding-right:0}}
+
+.cardx.k-pipe{border-left:3px solid #67e8f9}.cardx.k-run{border-left:3px solid var(--ok)}.cardx.k-exp{border-left:3px solid #fda4af}
