@@ -1,6 +1,6 @@
 // Batch 9: pipeline design and CI platform, as Pipeline console scenarios.
 // Plain sentences, no semicolons in prose, public and generic examples only.
-import { P, C } from "./pc.js?v=2";
+import { P, C } from "./pc.js?v=9";
 
 const D = C.design;
 
@@ -70,7 +70,7 @@ export const BATCH9 = [
   }),
   P({
     id: "github-token-403", category: D, title: "Release job gets 403 pushing a tag with GITHUB_TOKEN",
-    symptom: "The release step fails with Permission to repo denied to github-actions[bot], 403. It worked before the organisation changed defaults.",
+    symptom: "The release step fails with 'Permission to acme/web-app.git denied to github-actions[bot]' and a 403. It worked before the organisation changed defaults.",
     why: "The workflow token now defaults to read-only. The release job pushes a tag and creates a release, which needs contents write. The job does not request it.",
     detect: "The error is 403 for the bot user. The job log shows token permissions with contents read.",
     fixNow: "Add permissions contents write to the release job only.",
@@ -179,11 +179,12 @@ export const BATCH9 = [
     advanced: "Artifacts have retention periods and size limits. For container images, the registry is the artifact store and later jobs reference the digest. Rebuilding in deploy jobs causes the classic tested one thing, shipped another problem.",
     pipe: { tool: "gha", stage: "staging", exit: 1, cmd: "aws s3 sync dist/ s3://web-staging/",
       log: `
-      |. job: deploy-staging (runner ubuntu-24.04, fresh workspace)
+      |. Job: deploy-staging
       |! The user-provided path dist/ does not exist.
       |. + ls
       |. README.md  package.json  src  vite.config.ts
-      |. job build: produced dist/ (no upload-artifact step)`,
+      |. + grep -c upload-artifact .github/workflows/ci.yml
+      |. 0`,
       diag: ["dist was built in another job and never uploaded as an artifact :: The deploy workspace has no dist and build had no upload step.",
         "The build failed silently :: It produced dist on its own runner.",
         "The S3 bucket does not exist :: The command failed on the local path first.",
@@ -228,7 +229,7 @@ export const BATCH9 = [
     id: "path-filter-required-check", category: D, title: "Path filters leave a required check stuck on Expected",
     symptom: "A docs-only pull request cannot merge. Branch protection waits for the test check, which shows Expected, waiting for status to be reported.",
     why: "The test workflow has a path filter so it does not run for docs. The check is required by branch protection. A workflow that never starts never reports, so the required check waits forever.",
-    detect: "The required check shows Expected and no run exists for the pull request.",
+    detect: "The required check shows 'Expected' and no run exists for the pull request.",
     fixNow: "Let the workflow run and skip work inside a job instead of filtering the trigger.",
     fixLong: "Use a single always-running gate job that depends on conditional jobs, and require only that gate.",
     tradeoff: "An always-running gate costs a few seconds per pull request. A stuck required check costs reviewers and admins time.",

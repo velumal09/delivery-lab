@@ -1,6 +1,6 @@
 // Batch 8: test failures, as Pipeline console scenarios.
 // Plain sentences, no semicolons in prose, public and generic examples only.
-import { P, C } from "./pc.js?v=2";
+import { P, C } from "./pc.js?v=9";
 
 export const BATCH8 = [
   P({
@@ -353,7 +353,8 @@ export const BATCH8 = [
     advanced: "GitHub Actions service containers support health check options so the job waits. Docker compose depends_on with condition service_healthy does the same. Testcontainers has wait strategies for log lines or ports.",
     pipe: { tool: "gha", stage: "integration", exit: 1, cmd: "go test ./integration/...",
       log: `
-      |. services: postgres:16 (no health check configured)
+      |. Starting postgres service container
+      |. /usr/bin/docker create --name postgres_5a1c --network github_network -p 5432:5432 postgres:16
       |! --- FAIL: TestCreateOrder (0.01s)
       |!     db_test.go:22: dial tcp 127.0.0.1:5432: connect: connection refused
       |! --- FAIL: TestListOrders (0.01s)
@@ -390,7 +391,8 @@ export const BATCH8 = [
       |!   TimeoutError: locator.click: Timeout 30000ms exceeded.
       |!   waiting for locator('text=Place order')
       |. screenshot: checkout-page.png shows a button labelled "Buy now"
-      |. commit: "copy: rename Place order to Buy now" (src/i18n/en.json)`,
+      |. + git log -1 --format=%s
+      |. copy: rename Place order to Buy now`,
       diag: ["The test selects the button by its old text and the label changed :: The screenshot shows the button with the new label.",
         "The checkout page is broken :: The button is visible and enabled in the screenshot.",
         "The timeout is too short :: The element with that text will never appear.",
@@ -481,7 +483,7 @@ export const BATCH8 = [
     advanced: "Fused multiply-add instructions and compiler optimisation can change float results across platforms. pytest.approx and toBeCloseTo compare with tolerances. For money, store minor units as integers or use Decimal with explicit rounding rules.",
     pipe: { tool: "gitlab", stage: "unit", exit: 1, cmd: "npm test",
       log: `
-      |. runner: arm64 (new in matrix)
+      |. matrix: { arch: arm64 }
       |! ● discounts › applies 10 percent to 3.00
       |!   expect(received).toBe(expected) // Object.is equality
       |!   Expected: 0.3

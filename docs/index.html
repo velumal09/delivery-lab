@@ -14,7 +14,7 @@
 <meta name="twitter:description" content="Failing CI runs with realistic logs. Read the log, find the root cause, pick a fix and re-run until green.">
 <meta name="twitter:image" content="https://velumal09.github.io/delivery-lab/og-image.png">
 <meta name="theme-color" content="#0a0e16">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head><body>
 <header class="top"><div class="in">
   <div class="logo"><i>D</i> Delivery Lab</div>
@@ -52,6 +52,7 @@
       <li>Read the stage graph and the log. Which step failed, and what does the error really say?</li>
       <li>Pick the root cause, then the fix. Hover or tap one to read it in full. Wrong picks cost points.</li>
       <li>Press <b>Re-run pipeline</b>. Stuck? Hints cost points, so read first but do not stall.</li></ol></div>
+    <p class="rules"><b>Scoring.</b> You start at 100. Hints cost 10, 15 and 25. Each wrong pick costs 5. After the first minute you lose a point every 6 seconds, up to 25. A green run never scores below 10. Time up or giving up scores 0 and resets your streak. Every pipeline comes up once before any repeat. Leaving the quiz tab ends the round without scoring it.</p>
     <button class="btn pri" id="qStart">Start a red pipeline</button> <span class="info" id="qStats"></span>
     <div id="qBody" hidden>
       <div class="pager" id="qPager" style="margin-top:12px"></div>
@@ -60,15 +61,16 @@
   </section>
 
   <section id="play" hidden>
-    <div class="hero"><h1>Sandbox</h1><p>No score here. Break something in the delivery system, watch lead time and change failure rate move, then turn a gate on. Notice that most gates make lead time a bit worse. That is the trade.</p></div>
-    <div class="how"><b>1.</b> Break something. <b>2.</b> Watch the console. <b>3.</b> Flip a gate. Use <b>Reset</b> to start clean.</div>
-    <div class="console"><b>1. Break something</b><div class="chips" id="faults" style="margin:8px 0"></div>
+    <div class="hero"><h1>Sandbox</h1><p>Break the delivery system on purpose and see what it does to the four DORA numbers. Then switch on the gates that stop it, and notice what each gate costs.</p></div>
+    <div class="how"><b>1.</b> Pick a fault. <b>2.</b> Read its card and watch the dashboard go red. <b>3.</b> Turn on a gate listed under <b>Fixes this</b> and watch it recover. <b>Reset</b> clears faults, gates and sliders.</div>
+    <div class="console"><b>1. Break something</b> <span class="info">Faults stack. Each one gets a card below.</span><div id="faults" style="margin:4px 0 8px"></div>
       <div class="chips"><label class="info">Change rate x<b id="spikeV">1</b> <input type="range" id="spikeR" min="1" max="5" value="1"></label>
       <label class="info">Team size x<b id="teamV">1</b> <input type="range" id="teamR" min="1" max="5" value="1"></label>
       <label class="info">Prod traffic x<b id="trafV">1</b> <input type="range" id="trafR" min="1" max="5" value="1"></label>
       <button class="btn" id="resetPlay">Reset everything</button></div></div>
+    <div class="console"><b>Active faults</b><div id="activeFaults"></div></div>
     <div id="pConsole"></div>
-    <div class="console"><b>2. Try a gate or fix</b> <span class="info">Hover or tap to read what each does.</span><div id="toggles"></div><div class="info" id="ctlInfo2" style="margin-top:8px"></div></div>
+    <div class="console"><b>2. All gates</b> <span class="info">Outlined gates fix a fault that is still active. Hover or tap to read what each does and costs.</span><div id="toggles"></div><div class="info" id="ctlInfo2" style="margin-top:8px"></div></div>
   </section>
   <footer>Open source, MIT. Pipeline engine in <a href="pipeline.js">pipeline.js</a>, delivery model in <a href="sim.js">sim.js</a>, catalog in <a href="scenarios.js">scenarios.js</a>. It is a teaching model: logs are realistic but generated, and the numbers show the shape of failures, not exact values. Time is compressed, one tick (under a second) is one minute of incident time.
     <br>Sister project: <a href="https://velumal09.github.io/resilience-lab/" target="_blank" rel="noopener">Resilience Lab</a> (learn SRE by breaking things). Built by <a href="https://vinothsingh.com" target="_blank" rel="noopener">Vinothsingh Elumalai</a>. <a href="https://github.com/velumal09/delivery-lab#why-i-built-this" target="_blank" rel="noopener">Why I built this</a>. <a href="https://github.com/velumal09/delivery-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>.</footer>
@@ -88,7 +90,7 @@
       <div class="tile big"><b class="exitc"></b><span>exit code</span></div>
     </div>
     <div class="chartbox"><h5><span>Pipeline stages</span><span class="runid"></span></h5><div class="stages"></div></div>
-    <div class="chartbox logbox"><h5><span class="logtitle"></span><span>red = error, amber = warning</span></h5><div class="loglines"></div></div>
+    <div class="chartbox logbox"><h5><span class="logtitle"></span><span>red error, amber warning, grey context added for this exercise</span></h5><div class="loglines"></div></div>
     <div class="log"></div>
   </div>
 </template>
@@ -103,7 +105,7 @@
       <div class="tile big"><b class="lt">0 min</b><span>lead time for changes (DORA)</span></div>
     </div>
     <div class="charts">
-      <div class="chartbox"><h5><span>Prod success, blast radius, trust</span><span>green success, cyan blast, pink trust</span></h5><canvas class="c1" width="600" height="150"></canvas></div>
+      <div class="chartbox"><h5><span>Prod, blast, trust</span><span>green prod, cyan blast, pink trust</span></h5><canvas class="c1" width="600" height="150"></canvas></div>
       <div class="chartbox"><h5><span>Lead time and queue</span><span>orange lead time, cyan queue</span></h5><canvas class="c2" width="600" height="150"></canvas></div>
     </div>
     <div class="minis">
@@ -113,5 +115,5 @@
     <div class="log"></div>
   </div>
 </template>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body></html>

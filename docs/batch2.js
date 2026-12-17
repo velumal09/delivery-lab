@@ -363,7 +363,7 @@ export const BATCH2 = [
       "All runners share one outbound IP address.",
       "The registry counts all pulls against that address.",
       "The limit is reached in the busiest hour.",
-      "Builds fail with too many requests errors.",
+      "Builds fail with '429 Too Many Requests' errors.",
       "Reruns make it worse, and the team adds a pull-through cache."
     ],
     terms: [["Rate limit", "A cap on how many requests a client can make in a time window."], ["HTTP 429", "The status code for too many requests."], ["NAT", "Network address translation, which makes many machines share one public address."]],

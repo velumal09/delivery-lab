@@ -10,6 +10,10 @@
 //   - search, filters, empty results, Start here, deep links on reload, Escape, focus trap, scroll lock
 //   - quiz start, give up, next, win, and that no state leaks between runs
 //   - timers stop when the drawer closes, double clicks start only one re-run
+//   - sandbox: every fault shows a card with its fix gates, and turning one on recovers the dashboard
+//   - quiz: 12 rounds with no repeats, keyboard play, hint and wrong-pick costs, totals, time-up, leaving mid-round
+//   - Learn: rendered text of all entries (no undefined, raw markup, empty sections or duplicate sentences)
+//   - first load size and long main-thread tasks
 //   - text contrast of chips, buttons and log text, and horizontal overflow at four widths
 //   - no console errors anywhere
 import { createServer } from "node:http";
@@ -42,7 +46,7 @@ await page.goto(base);
 await page.waitForSelector("#grid .cardx");
 
 const cat = await page.evaluate(async () => {
-  const { SCENARIOS } = await import("./scenarios.js?v=3");
+  const { SCENARIOS } = await import("./scenarios.js?v=9");
   return SCENARIOS.map((s) => ({ id: s.id, kind: s.pipe ? "pipe" : s.sim ? "sim" : "exp", diag: s.pipe && s.pipe.diag.map((o) => o[0]), fix: s.pipe && s.pipe.fix.map((o) => o[0]) }));
 });
 const open = async (id) => { await page.evaluate((h) => { location.hash = h; }, "#" + id); await page.waitForFunction((h) => document.body.classList.contains("open") && location.hash === h, "#" + id); };
@@ -163,7 +167,7 @@ check(await page.evaluate(() => !!document.querySelector("#qWin .pager") && [...
 await page.click("#qNext");
 check(await page.evaluate(() => !document.querySelector("#qWin").textContent && !document.querySelector("#qCtl .chip.wrong,#qCtl .chip.right,#qCtl .chip.on")), "next starts clean with no leftover state");
 const qid = await page.evaluate(() => document.querySelector("#qPager p").textContent);
-const qs = await page.evaluate(async (sym) => { const { SCENARIOS } = await import("./scenarios.js?v=3"); const s = SCENARIOS.find((x) => x.symptom === sym); return { d: s.pipe.diag[0][0], f: s.pipe.fix[0][0] }; }, qid);
+const qs = await page.evaluate(async (sym) => { const { SCENARIOS } = await import("./scenarios.js?v=9"); const s = SCENARIOS.find((x) => x.symptom === sym); return { d: s.pipe.diag[0][0], f: s.pipe.fix[0][0] }; }, qid);
 await page.locator("#qCtl .dchips .chip", { hasText: qs.d }).first().click();
 await page.locator("#qCtl .fchips .chip", { hasText: qs.f }).first().click();
 await page.click("#qCtl .rerun");
@@ -177,6 +181,122 @@ await page.locator("#faults button").first().click();
 await page.waitForTimeout(800);
 check(await page.evaluate(() => /INCIDENT|MITIGATING/.test(document.querySelector("#pConsole .status").textContent)), "sandbox fault starts an incident");
 await page.click("#tabLearn");
+
+// ------------------------------------------------ sandbox: every fault can be fixed from its own card
+await page.click("#tabPlay");
+const faultIds = await page.evaluate(() => [...document.querySelectorAll("#faults button")].map((b) => b.dataset.k));
+check(faultIds.length > 50, `sandbox lists ${faultIds.length} faults`);
+for (const k of faultIds) {
+  await page.click("#resetPlay");
+  await page.click(`#faults button[data-k="${k}"]`);
+  const card = await page.evaluate((k) => { const c = document.querySelector(`#activeFaults .fcard[data-k="${k}"]`); return c && { gates: c.querySelectorAll(".fgate").length, text: c.textContent }; }, k);
+  check(card && card.gates >= 1 && /Hurts:/.test(card.text) && /Fixes this:/.test(card.text), `${k}: fault card with at least one fix gate`);
+  check(await page.evaluate(() => document.querySelectorAll("#toggles .chip.fixes").length >= 1), `${k}: matching gates are outlined in the gate list`);
+  await page.click(`#activeFaults .fcard[data-k="${k}"] .fgate`);
+  const ok = await page.waitForFunction((k) => /Fixed by/.test(document.querySelector(`#activeFaults .fcard[data-k="${k}"] .fstate`).textContent) && /RESOLVED|HEALTHY/.test(document.querySelector("#pConsole .status").textContent), k, { timeout: 8000 }).then(() => true, () => false);
+  check(ok, `${k}: turning on its fix gate recovers the dashboard`);
+}
+// reset clears everything, and switching a gate off after a fix reopens the incident
+await page.click("#resetPlay");
+await page.click('#faults button[data-k="registryDown"]');
+await page.click('#activeFaults .fcard[data-k="registryDown"] .fgate');
+await page.waitForFunction(() => /RESOLVED/.test(document.querySelector("#pConsole .status").textContent));
+await page.click('#activeFaults .fcard[data-k="registryDown"] .fgate');
+check(await page.waitForFunction(() => /INCIDENT/.test(document.querySelector("#pConsole .status").textContent), null, { timeout: 5000 }).then(() => true, () => false), "switching the gate off again reopens the incident");
+await page.click('#activeFaults .fcard[data-k="registryDown"] .fremove');
+check(await page.evaluate(() => !document.querySelector("#activeFaults .fcard")), "Remove takes the fault card away");
+await page.fill("#spikeR", "4"); await page.dispatchEvent("#spikeR", "input");
+await page.click('#faults button[data-k="flakyTests"]');
+await page.click("#resetPlay");
+check(await page.evaluate(() => !document.querySelector("#activeFaults .fcard") && !document.querySelector("#toggles .chip.on") && document.getElementById("spikeR").value === "1" && document.getElementById("spikeV").textContent === "1"), "Reset clears faults, gates and sliders");
+await page.click("#tabLearn");
+
+// ------------------------------------------------ quiz: many rounds, no repeats, totals, time-up, hints, keyboard
+await page.evaluate(() => { localStorage.clear(); });
+await page.reload(); await page.waitForSelector("#grid .cardx");
+await page.click("#tabQuiz");
+check(await page.evaluate(() => /Scoring\./.test(document.querySelector("#quiz .rules").textContent)), "scoring rules are shown");
+const seen = new Set(); let expectPoints = 0;
+for (let round = 0; round < 12; round++) {
+  await page.click(round ? "#qNext" : "#qStart");
+  await page.waitForSelector("#qCon .clk");
+  const sym = await page.textContent("#qPager p");
+  check(!seen.has(sym), `quiz repeated a scenario in round ${round + 1}`); seen.add(sym);
+  check(await page.evaluate(() => !document.querySelector("#qWin").textContent && !document.querySelector("#qCtl .chip.wrong,#qCtl .chip.right,#qCtl .chip.on") && !document.querySelector("#qCtl .dfb").textContent), `round ${round + 1} starts clean`);
+  const ans = await page.evaluate(async (sym) => { const { SCENARIOS } = await import("./scenarios.js?v=9"); const s = SCENARIOS.find((x) => x.symptom === sym); return { d: s.pipe.diag[0][0], f: s.pipe.fix[0][0], wd: s.pipe.diag[1][0] }; }, sym);
+  if (round === 0) {
+    const s0 = +(await page.textContent("#qScore .tile b"));
+    await page.click("#qCtl .h1");
+    check(+(await page.textContent("#qScore .tile b")) === s0 - 10, "hint 1 costs 10 points");
+    await page.locator("#qCtl .dchips .chip", { hasText: ans.wd }).first().click();
+    check(+(await page.textContent("#qScore .tile b")) === s0 - 15, "a wrong pick costs 5 points");
+  }
+  // keyboard: focus the right cause and press Enter, then the right fix, then Re-run
+  await page.locator("#qCtl .dchips .chip", { hasText: ans.d }).first().focus(); await page.keyboard.press("Enter");
+  await page.locator("#qCtl .fchips .chip", { hasText: ans.f }).first().focus(); await page.keyboard.press("Enter");
+  await page.locator("#qCtl .rerun").focus(); await page.keyboard.press("Enter");
+  await page.waitForSelector("#qWin .win");
+  const pts = +(await page.evaluate(() => [...document.querySelectorAll("#qScore .tile")].find((t) => /final score/.test(t.textContent)).querySelector("b").textContent));
+  expectPoints += pts;
+  check(pts >= 10 && pts <= 100, `round ${round + 1} score ${pts} is in range`);
+  check(await page.evaluate(() => document.getElementById("qGive").disabled), "Give up is disabled after the round ends");
+}
+const totals = await page.textContent("#qStats");
+check(totals.includes(`Fixed 12 of 12`) && totals.includes(`Streak 12`) && totals.includes(`Points ${expectPoints}`), `quiz totals add up (${totals.trim()})`);
+// time-up path
+await page.evaluate(() => { window.__dlQuizLimit = 2; });
+await page.click("#qNext");
+await page.waitForSelector("#qWin .pager", { timeout: 6000 });
+check(/Time is up/.test(await page.textContent("#qWin .pager")) && /Streak 0/.test(await page.textContent("#qStats")), "time-up ends the round, shows the answer and resets the streak");
+await page.evaluate(() => { window.__dlQuizLimit = 0; });
+// leaving the tab mid-round stops the clock
+await page.click("#qNext"); await page.waitForSelector("#qCon .clk");
+await page.evaluate(() => { window.__qclk = document.querySelector("#qCon .clk"); });
+await page.click("#tabLearn"); const qt = await page.evaluate(() => window.__qclk.textContent);
+await page.waitForTimeout(1300);
+check(await page.evaluate((t) => window.__qclk.textContent === t, qt), "quiz clock stops when you leave the tab");
+
+// ------------------------------------------------ Learn: rendered text of every entry
+const bad = [];
+for (const s of cat) {
+  await open(s.id);
+  const r = await page.evaluate(() => {
+    const d = document.getElementById("drawer");
+    // Prose only: log panels and the event timeline quote real tool output such as <init> or "undefined".
+    const copy = d.cloneNode(true); copy.querySelectorAll(".loglines,.log").forEach((x) => x.remove());
+    document.body.appendChild(copy); copy.style.cssText = "position:absolute;left:-99999px;width:900px"; const t = copy.innerText; copy.remove();
+    return {
+      words: (t.match(/\b(undefined|null|NaN)\b|\[object Object\]|&lt;|&gt;|&amp;|<\/?[a-z]+>/g) || []),
+      emptySecs: [...d.querySelectorAll("details.sec .body")].filter((b) => !b.textContent.trim()).length,
+      glossary: [...d.querySelectorAll("ul.terms li")].every((li) => /^[^:]+: \S/.test(li.textContent)),
+      links: [...d.querySelectorAll('a[href^="http"]')].every((a) => a.target === "_blank" && /noopener/.test(a.rel)),
+      dupes: (() => { const seen = {}, out = []; for (const x of t.split(/(?<=\.)\s+/)) { if (x.length > 60) { if (seen[x]) out.push(x.slice(0, 60)); seen[x] = 1; } } return out; })(),
+    };
+  });
+  const allowed = s.id === "missing-build-env-var" ? r.words.filter((w) => w !== "undefined") : r.words;
+  if (allowed.length) bad.push(`${s.id}: ${allowed.join(",")}`);
+  check(r.emptySecs === 0, `${s.id}: empty write-up section`);
+  check(r.glossary, `${s.id}: glossary item without "term: definition"`);
+  check(r.links, `${s.id}: external link not opening in a new tab`);
+  check(r.dupes.length === 0, `${s.id}: duplicate sentence "${r.dupes[0]}"`);
+  await close();
+}
+check(bad.length === 0, "rendered text problems: " + bad.slice(0, 5).join(" | "));
+
+// ------------------------------------------------ performance of a cold first load
+{
+  const p2 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  let bytes = 0;
+  p2.on("response", async (r) => { try { bytes += (await r.body()).length; } catch { /* redirects */ } });
+  await p2.addInitScript(() => { window.__long = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push(e.duration); }).observe({ type: "longtask", buffered: true }); });
+  await p2.goto(base, { waitUntil: "networkidle" });
+  await p2.waitForTimeout(500);
+  const longest = await p2.evaluate(() => Math.max(0, ...window.__long));
+  console.log(`first load: ${(bytes / 1024).toFixed(0)} KB, longest main-thread task ${Math.round(longest)} ms`);
+  check(bytes < 1.5 * 1024 * 1024, `first load is ${(bytes / 1024 / 1024).toFixed(2)} MB`);
+  check(longest < 300, `longest main-thread task ${Math.round(longest)} ms`);
+  await p2.close();
+}
 
 // ------------------------------------------------ contrast
 await open("npm-eresolve");

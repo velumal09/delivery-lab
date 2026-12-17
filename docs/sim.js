@@ -200,3 +200,30 @@ export function runScenario(sc, withFix) {
   const tail = sc.sim.avg ? rows : rows.slice(-3);
   return tail.reduce((a, r) => a + r[key], 0) / tail.length;
 }
+
+// Gates that fully remove a fault. Its own fix gates come first, then the generic release gates
+// that also clear it: a kill switch for flaggable behaviour and automated rollback for a bad
+// change that shipped through the pipeline and can be rolled back. A canary only limits the
+// blast radius, so it is listed separately in faultInfo, not here.
+export function fixesFor(name) {
+  const f = FAULT_TABLE[name], out = [...f.fix];
+  if (f.flaggable && !out.includes("killSwitch")) out.push("killSwitch");
+  if (f.progressive && !f.noRollback && !f.blind && !out.includes("autoRollback")) out.push("autoRollback");
+  return out;
+}
+
+// Plain description of a fault for the sandbox cards: what it does and which numbers it hurts.
+export function faultInfo(name) {
+  const f = FAULT_TABLE[name], does = [], hurts = new Set();
+  if (f.fail) { does.push(`fails ${Math.round(f.fail * 100)} percent of prod requests once it reaches the whole fleet`); hurts.add("prod success"); hurts.add("error budget"); hurts.add("change failure rate"); }
+  if (f.block >= 1) { does.push("stops the pipeline, nothing ships"); hurts.add("lead time"); hurts.add("deploys per day"); }
+  else if (f.block) { does.push(`wastes ${Math.round(f.block * 100)} percent of pipeline capacity`); hurts.add("lead time"); hurts.add("deploys per day"); }
+  if (f.durMul) { does.push(`makes every pipeline run ${f.durMul} times slower`); hurts.add("lead time"); }
+  if (f.runnerMul) { does.push(`leaves ${Math.round(f.runnerMul * 100)} percent of CI runners`); hurts.add("lead time"); }
+  if (f.leadAdd) { does.push(`adds about ${Math.round(f.leadAdd / 60)} hours of waiting to every change`); hurts.add("lead time"); }
+  if (f.trust) { does.push(`cuts build trust by ${f.trust} points`); hurts.add("build trust"); }
+  if (f.cfr) { does.push(`raises the change failure rate by ${f.cfr} points`); hurts.add("change failure rate"); }
+  const limits = f.progressive && !f.blind ? ["canary"] : [];
+  const group = f.fail ? "Breaks production" : f.trust ? "Breaks build trust" : "Slows or stops the pipeline";
+  return { does, hurts: [...hurts], limits, group };
+}

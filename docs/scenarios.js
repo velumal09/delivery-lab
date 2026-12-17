@@ -1,14 +1,14 @@
-import { BATCH1 } from "./batch1.js?v=2";
-import { BATCH2 } from "./batch2.js?v=2";
-import { BATCH3 } from "./batch3.js?v=2";
-import { BATCH4 } from "./batch4.js?v=2";
-import { BATCH5 } from "./batch5.js?v=2";
-import { BATCH6 } from "./batch6.js?v=2";
-import { BATCH7 } from "./batch7.js?v=2";
-import { BATCH8 } from "./batch8.js?v=2";
-import { BATCH9 } from "./batch9.js?v=2";
-import { BATCH10 } from "./batch10.js?v=2";
-import { BATCH11 } from "./batch11.js?v=2";
+import { BATCH1 } from "./batch1.js?v=9";
+import { BATCH2 } from "./batch2.js?v=9";
+import { BATCH3 } from "./batch3.js?v=9";
+import { BATCH4 } from "./batch4.js?v=9";
+import { BATCH5 } from "./batch5.js?v=9";
+import { BATCH6 } from "./batch6.js?v=9";
+import { BATCH7 } from "./batch7.js?v=9";
+import { BATCH8 } from "./batch8.js?v=9";
+import { BATCH9 } from "./batch9.js?v=9";
+import { BATCH10 } from "./batch10.js?v=9";
+import { BATCH11 } from "./batch11.js?v=9";
 
 // Scenario catalog: learn DevOps by fixing broken pipelines.
 // Entries with a `pipe` block open in the Pipeline console (a failing run you diagnose and fix).

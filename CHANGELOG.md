@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.2
+
+A review of all three sections after testing the live site.
+
+Sandbox
+- The sandbox had 62 faults and 56 gates with nothing linking them, so a fault looked impossible to fix. "Ship a buggy release" could not be removed at all, only limited to 5 percent by a canary.
+- Each fault you inject now gets a card that says what it does, which numbers it hurts and which gates fix it, with the cost of each gate. The matching gates are outlined in the full list. Faults are grouped by what they break, can be removed one by one, and Reset now also resets the sliders.
+- An incident marked resolved now reopens if you switch the gate off again, instead of staying "resolved" while lead time says stuck.
+- Chart markers that land on the same minute no longer print on top of each other.
+
+Fix-it quiz
+- Every pipeline comes up once before any repeat, across reloads.
+- The scoring rules are shown above the Start button.
+- The score updates as soon as you make a wrong pick, not on the next clock tick.
+- Give up is disabled once a round ends. Streak is shown with the best streak.
+
+Learn
+- All write-up text is escaped before it is shown.
+- 22 log messages quoted in the prose had lost their quotes and read as garbled sentences. They are quoted now.
+- Glossary items show "term: definition".
+- 10 log lines that narrated the problem were replaced with the real command and its output. The log header now says grey lines are context added for the exercise.
+
+Tests
+- New unit test: every sandbox fault has at least one gate that removes it.
+- `npm run test:ui` now also fixes every sandbox fault from its own card, plays 12 quiz rounds by keyboard, checks the time-up path and totals, scans the rendered text of all 192 entries and measures first load size.
+
 ## v0.1.1
 
 Bug fixes in the Pipeline console, from testing the live site.

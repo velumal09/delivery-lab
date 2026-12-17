@@ -244,7 +244,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Diagnosis.**
 
-- **Right:** react-select-plus 6.1.0 needs react 18 as a peer but the app pins react 17. The Could not resolve block names both the peer and the version found.
+- **Right:** react-select-plus 6.1.0 needs react 18 as a peer but the app pins react 17. The "Could not resolve dependency" block in the log names both the peer and the version npm found.
 - Wrong: The npm registry is down. A registry outage gives network errors like ETIMEDOUT or 503, not a resolution error.
 - Wrong: The lockfile is corrupted. A corrupted lockfile fails to parse. This log shows npm resolving versions and finding a real conflict.
 - Wrong: Node is too old for npm ci. The resolver ran and gave a specific peer conflict, so the runtime is not the problem.
@@ -274,7 +274,7 @@ Scenarios marked *public incident* are based on the published post-mortems or re
 
 **Key terms.** Peer dependency: A package your dependency expects you to install yourself in a compatible version ERESOLVE: The npm error code for an impossible dependency tree
 
-**What you see.** npm install fails with ERESOLVE unable to resolve dependency tree. It worked last week and nobody touched package.json except a single upgrade.
+**What you see.** npm install fails with 'ERESOLVE unable to resolve dependency tree'. It worked last week and nobody touched package.json except a single upgrade.
 
 **Why it happens.** npm 7 and later install peer dependencies and refuse a tree where two packages need incompatible versions of the same peer. One upgrade pulled in a plugin that wants the next major of a framework the app still pins.
 
@@ -322,7 +322,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Diagnosis.**
 
-- **Right:** The pull request changed package.json but did not include the updated package-lock.json. The log says Missing zod from lock file, which only happens when the lock lags the manifest.
+- **Right:** The pull request changed package.json but did not include the updated package-lock.json. The log says 'Missing: zod@3.23.8 from lock file', which only happens when the lock lags the manifest.
 - Wrong: zod was unpublished from npm. An unpublished package gives a 404 or E404, not a sync error.
 - Wrong: npm ci is the wrong command and CI should use npm install. npm ci is correct for CI. It caught a real problem.
 - Wrong: The runner has an old npm without zod support. npm does not need support for individual packages. It is a lockfile check.
@@ -627,15 +627,16 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
   2 09:12:04.123 npm ci
   3 09:12:04.924 shell: /usr/bin/bash -e {0}
   4 09:12:05.131 ##[endgroup]
-  5 09:12:06.021 runner: self-hosted-linux-07 (pool: build-private)
-  6 09:12:06.113 npm http fetch GET 200 https://registry.npmjs.org/react 2311ms (cache revalidated)
-  7 09:12:07.026 npm WARN fetch retry 1 of 2 GET https://registry.npmjs.org/webpack attempt failed: getaddrinfo EAI_AGAIN registry.npmjs.org
-  8 09:12:07.560 npm WARN fetch retry 2 of 2 GET https://registry.npmjs.org/webpack attempt failed: getaddrinfo EAI_AGAIN registry.npmjs.org
-  9 09:12:08.240 npm ERR! code EAI_AGAIN
- 10 09:12:08.888 npm ERR! syscall getaddrinfo
- 11 09:12:09.516 npm ERR! errno EAI_AGAIN
- 12 09:12:10.307 npm ERR! request to https://registry.npmjs.org/webpack failed, reason: getaddrinfo EAI_AGAIN registry.npmjs.org
- 13 09:12:10.594 ##[error]Process completed with exit code 1.
+  5 09:12:06.021 Runner name: 'self-hosted-linux-07'
+  6 09:12:06.113 Runner group name: 'build-private'
+  7 09:12:07.026 npm http fetch GET 200 https://registry.npmjs.org/react 2311ms (cache revalidated)
+  8 09:12:07.560 npm WARN fetch retry 1 of 2 GET https://registry.npmjs.org/webpack attempt failed: getaddrinfo EAI_AGAIN registry.npmjs.org
+  9 09:12:08.240 npm WARN fetch retry 2 of 2 GET https://registry.npmjs.org/webpack attempt failed: getaddrinfo EAI_AGAIN registry.npmjs.org
+ 10 09:12:08.888 npm ERR! code EAI_AGAIN
+ 11 09:12:09.516 npm ERR! syscall getaddrinfo
+ 12 09:12:10.307 npm ERR! errno EAI_AGAIN
+ 13 09:12:10.594 npm ERR! request to https://registry.npmjs.org/webpack failed, reason: getaddrinfo EAI_AGAIN registry.npmjs.org
+ 14 09:12:11.134 ##[error]Process completed with exit code 1.
 ```
 
 </details>
@@ -947,8 +948,10 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
   9 09:12:06.936 <--- Last few GCs --->
  10 09:12:07.576 [2214:0x6c3a0a0]   112834 ms: Mark-Compact 3961.2 (4130.5) -> 3940.9 (4134.0) MB, 2210.4 / 0.0 ms  (average mu = 0.144) allocation failure
  11 09:12:08.265 Killed
- 12 09:12:08.839 runner: ubuntu-latest (4 vCPU, 16 GB RAM shared with 3 parallel jobs on the same host)
- 13 09:12:09.493 ##[error]Process completed with exit code 137.
+ 12 09:12:08.839 + free -g
+ 13 09:12:09.493                total        used        free
+ 14 09:12:09.916 Mem:             15          15           0
+ 15 09:12:10.383 ##[error]Process completed with exit code 137.
 ```
 
 </details>
@@ -1025,10 +1028,12 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
  10 09:12:08.539 + df -h /var/lib/docker
  11 09:12:09.175 Filesystem      Size  Used Avail Use% Mounted on
  12 09:12:09.636 /dev/nvme1n1    200G  200G     0 100% /var/lib/docker
- 13 09:12:09.656 agent: build-agent-03 (uptime 142 days)
- 14 09:12:10.376 [Pipeline] }
- 15 09:12:10.522 ERROR: script returned exit code 1
- 16 09:12:11.208 Finished: FAILURE
+ 13 09:12:09.656 Running on build-agent-03 in /var/lib/jenkins/workspace/orders
+ 14 09:12:10.376 + uptime
+ 15 09:12:10.522  09:14:02 up 142 days,  3:11,  0 users,  load average: 2.10, 1.98, 1.87
+ 16 09:12:11.208 [Pipeline] }
+ 17 09:12:11.476 ERROR: script returned exit code 1
+ 18 09:12:11.914 Finished: FAILURE
 ```
 
 </details>
@@ -1178,7 +1183,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
   8 09:12:06.095 Error: Could not resolve './components/button' from src/pages/Checkout.tsx
   9 09:12:06.122 + git ls-files src/pages/components | grep -i button
  10 09:12:06.788 src/pages/components/Button.tsx
- 11 09:12:06.811 runner: ubuntu-24.04 (ext4)
+ 11 09:12:06.811 Image: ubuntu-24.04
  12 09:12:07.393 ##[error]Process completed with exit code 1.
 ```
 
@@ -1218,7 +1223,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** Case-sensitive: Treating uppercase and lowercase letters as different git mv: A git command that renames a file and records it
 
-**What you see.** CI fails with Module not found for a file that clearly exists. The developer sees it in the editor and the build passes on their Mac.
+**What you see.** CI fails with 'Module not found' for a file that clearly exists. The developer sees it in the editor and the build passes on their Mac.
 
 **Why it happens.** macOS file systems are case-insensitive by default, so Button.tsx and button.tsx are the same file there. Linux file systems are case-sensitive. An import that uses the wrong case works on a Mac and fails on the Linux runner.
 
@@ -1445,7 +1450,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** Cache key: The label used to save and find a cache entry Restore key: A fallback prefix used when the exact key is not found
 
-**What you see.** Every run says Cache not found and downloads all dependencies again. The cache step was added months ago to speed things up.
+**What you see.** Every run says 'Cache not found' and downloads all dependencies again. The cache step was added months ago to speed things up.
 
 **Why it happens.** The cache key includes something that changes every run, such as the commit SHA or a timestamp, or hashes a file that is regenerated each time. A key that always changes never matches a saved entry.
 
@@ -2982,13 +2987,14 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
   2 09:12:04.554 go test ./integration/...
   3 09:12:05.252 shell: /usr/bin/bash -e {0}
   4 09:12:05.413 ##[endgroup]
-  5 09:12:06.066 services: postgres:16 (no health check configured)
-  6 09:12:06.322 --- FAIL: TestCreateOrder (0.01s)
-  7 09:12:06.558     db_test.go:22: dial tcp 127.0.0.1:5432: connect: connection refused
-  8 09:12:07.129 --- FAIL: TestListOrders (0.01s)
-  9 09:12:07.244 --- PASS: TestRefundOrder (0.08s)
- 10 09:12:07.371 postgres log: 09:12:11.902 database system is ready to accept connections (3.1s after tests started)
- 11 09:12:07.817 ##[error]Process completed with exit code 1.
+  5 09:12:06.066 Starting postgres service container
+  6 09:12:06.322 /usr/bin/docker create --name postgres_5a1c --network github_network -p 5432:5432 postgres:16
+  7 09:12:06.558 --- FAIL: TestCreateOrder (0.01s)
+  8 09:12:07.129     db_test.go:22: dial tcp 127.0.0.1:5432: connect: connection refused
+  9 09:12:07.244 --- FAIL: TestListOrders (0.01s)
+ 10 09:12:07.371 --- PASS: TestRefundOrder (0.08s)
+ 11 09:12:07.817 postgres log: 09:12:11.902 database system is ready to accept connections (3.1s after tests started)
+ 12 09:12:08.527 ##[error]Process completed with exit code 1.
 ```
 
 </details>
@@ -3062,8 +3068,9 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
   7 09:12:06.471   TimeoutError: locator.click: Timeout 30000ms exceeded.
   8 09:12:06.615   waiting for locator('text=Place order')
   9 09:12:06.788 screenshot: checkout-page.png shows a button labelled "Buy now"
- 10 09:12:07.654 commit: "copy: rename Place order to Buy now" (src/i18n/en.json)
- 11 09:12:08.008 ERROR: Job failed: exit code 1
+ 10 09:12:07.654 + git log -1 --format=%s
+ 11 09:12:08.008 copy: rename Place order to Buy now
+ 12 09:12:08.900 ERROR: Job failed: exit code 1
 ```
 
 </details>
@@ -3280,7 +3287,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
   3 09:12:04.629 Using docker image registry.example.com/ci/toolbox:2026.01
   4 09:12:05.348 Executing "step_script" stage of the job script
   5 09:12:06.103 $ npm test
-  6 09:12:06.773 runner: arm64 (new in matrix)
+  6 09:12:06.773 matrix: { arch: arm64 }
   7 09:12:07.238 ● discounts › applies 10 percent to 3.00
   8 09:12:07.520   expect(received).toBe(expected) // Object.is equality
   9 09:12:07.761   Expected: 0.3
@@ -3854,7 +3861,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** GITHUB_TOKEN: A short-lived token GitHub creates for each workflow run permissions: A workflow setting that scopes the token
 
-**What you see.** The release step fails with Permission to repo denied to github-actions[bot], 403. It worked before the organisation changed defaults.
+**What you see.** The release step fails with 'Permission to acme/web-app.git denied to github-actions[bot]' and a 403. It worked before the organisation changed defaults.
 
 **Why it happens.** The workflow token now defaults to read-only. The release job pushes a tag and creates a release, which needs contents write. The job does not request it.
 
@@ -4030,12 +4037,13 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
   2 09:12:03.782 aws s3 sync dist/ s3://web-staging/
   3 09:12:04.446 shell: /usr/bin/bash -e {0}
   4 09:12:04.608 ##[endgroup]
-  5 09:12:05.516 job: deploy-staging (runner ubuntu-24.04, fresh workspace)
+  5 09:12:05.516 Job: deploy-staging
   6 09:12:06.338 The user-provided path dist/ does not exist.
   7 09:12:06.873 + ls
   8 09:12:07.792 README.md  package.json  src  vite.config.ts
-  9 09:12:08.673 job build: produced dist/ (no upload-artifact step)
- 10 09:12:09.117 ##[error]Process completed with exit code 1.
+  9 09:12:08.673 + grep -c upload-artifact .github/workflows/ci.yml
+ 10 09:12:09.117 0
+ 11 09:12:09.191 ##[error]Process completed with exit code 1.
 ```
 
 </details>
@@ -4223,7 +4231,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Why it happens.** The test workflow has a path filter so it does not run for docs. The check is required by branch protection. A workflow that never starts never reports, so the required check waits forever.
 
-**How to confirm it.** The required check shows Expected and no run exists for the pull request.
+**How to confirm it.** The required check shows 'Expected' and no run exists for the pull request.
 
 **Going deeper (advanced).** Rulesets and merge queues have the same issue. Tools like dorny/paths-filter run inside a job and set outputs so later jobs can skip while the workflow still reports. Some teams add a tiny no-op workflow with the same check name for excluded paths, which is easy to get wrong.
 
@@ -5471,8 +5479,9 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
   5 09:12:05.267 Error: ENOENT: no such file or directory, open '/app/templates/receipt.hbs'
   6 09:12:05.289     at Object.openSync (node:fs:573:18)
   7 09:12:05.580 Dockerfile final stage: COPY --from=build /src/dist ./dist
-  8 09:12:06.275 repo: templates/ lives at /src/templates (not under dist)
-  9 09:12:06.600 ##[error]Process completed with exit code 1.
+  8 09:12:06.275 + ls /app
+  9 09:12:06.600 dist  node_modules  package.json
+ 10 09:12:07.337 ##[error]Process completed with exit code 1.
 ```
 
 </details>
@@ -5511,7 +5520,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** Multi-stage build: A Dockerfile with several FROM stages where later stages copy from earlier ones Smoke test: A quick check that the thing starts and answers
 
-**What you see.** The image builds but the container fails at start with Cannot find module or file not found for templates.
+**What you see.** The image builds but the container fails at start with 'Cannot find module' or 'no such file or directory' for templates.
 
 **Why it happens.** The final stage copies only the dist folder from the build stage. The app also needs runtime files such as templates or migrations that live outside dist.
 
@@ -5807,7 +5816,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** apt: The Debian and Ubuntu package manager Package index: The list of available packages and versions
 
-**What you see.** docker build fails at apt-get install with Version not found or 404 for a .deb. It worked last month.
+**What you see.** docker build fails at apt-get install with 'Version not found' or a 404 for a .deb. It worked last month.
 
 **Why it happens.** The Dockerfile pins an apt package version that the mirror no longer serves after a point release. Or apt-get update ran in a cached layer and the package index is stale.
 
@@ -6216,7 +6225,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 2. All runners share one outbound IP address.
 3. The registry counts all pulls against that address.
 4. The limit is reached in the busiest hour.
-5. Builds fail with too many requests errors.
+5. Builds fail with '429 Too Many Requests' errors.
 6. Reruns make it worse, and the team adds a pull-through cache.
 
 **Key terms.** Rate limit: A cap on how many requests a client can make in a time window. HTTP 429: The status code for too many requests. NAT: Network address translation, which makes many machines share one public address.
@@ -6414,7 +6423,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 1. The build job pushes tags like sha-abc1234
 2. The deploy job writes tags like abc1234
 3. The registry has no tag abc1234
-4. Pods fail to pull with manifest unknown
+4. Pods fail to pull with 'manifest unknown'
 5. The team passes the pushed digest to the deploy job
 
 **Key terms.** ImagePullBackOff: A pod state where Kubernetes failed to pull the image and is waiting to retry manifest unknown: The registry has no image for that tag
@@ -6647,7 +6656,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Why it happens.** The new version moved the health endpoint from /healthz to /health. The readiness probe still calls the old path and gets 404.
 
-**How to confirm it.** Events show Readiness probe failed with HTTP status 404. Curl the path in the pod.
+**How to confirm it.** Events show 'Readiness probe failed: HTTP probe failed with statuscode: 404'. Curl the path in the pod.
 
 **Going deeper (advanced).** Probe failures also come from wrong ports, slow startup without a startup probe, or probes that check downstream dependencies. With maxUnavailable 0 the old pods keep serving, which is what you want. In a review, ask how the pipeline would have caught this earlier, and add that check.
 
@@ -6686,7 +6695,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Diagnosis.**
 
-- **Right:** The pod requests 16 CPUs while nodes have about 8 allocatable. FailedScheduling says Insufficient cpu on all nodes.
+- **Right:** The pod requests 16 CPUs while nodes have about 8 allocatable. FailedScheduling says 'Insufficient cpu' on all nodes.
 - Wrong: The image cannot be pulled. The pod was never scheduled to a node.
 - Wrong: The namespace quota is full. Quota errors appear at creation, not as scheduling failures.
 - Wrong: The cluster is down. The scheduler responded with a reason.
@@ -6720,7 +6729,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Why it happens.** The new manifest raised CPU and memory requests above what any node has free, or above the node size itself.
 
-**How to confirm it.** kubectl describe pod shows Insufficient cpu or memory. Compare requests with node allocatable.
+**How to confirm it.** kubectl describe pod shows 'Insufficient cpu' or 'Insufficient memory'. Compare requests with node allocatable.
 
 **Going deeper (advanced).** Pending can also come from taints, node selectors, affinity rules, PVC zones or quota. The FailedScheduling event lists the reasons per node. The autoscaler cannot help if no node type is large enough.
 
@@ -6936,7 +6945,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** Selector: The label query a controller uses to find its pods Immutable field: A field that cannot change after creation
 
-**What you see.** The deploy fails with The Deployment is invalid: spec.selector: field is immutable. Someone changed a label.
+**What you see.** The deploy fails with 'The Deployment is invalid: spec.selector: field is immutable'. Someone changed a label.
 
 **Why it happens.** A Deployment's selector cannot change after creation. Renaming the app label changed the selector, which Kubernetes rejects.
 
@@ -7011,7 +7020,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** Helm release: An installed instance of a chart with revision history pending-upgrade: A Helm state meaning an upgrade started and never finished
 
-**What you see.** Every deploy fails with Error: UPGRADE FAILED: another operation (install/upgrade/rollback) is in progress.
+**What you see.** Every deploy fails with 'UPGRADE FAILED: another operation (install/upgrade/rollback) is in progress'.
 
 **Why it happens.** A previous helm upgrade was interrupted, for example a cancelled CI job, and left the release in pending-upgrade. Helm refuses new operations until it is resolved.
 
@@ -7082,7 +7091,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 2. The migration job crashes
 3. Helm marks the release failed
 4. The old job object remains
-5. The next upgrade fails on job already exists
+5. The next upgrade fails because the job already exists
 
 **Key terms.** Helm hook: A resource Helm creates at a lifecycle point, such as pre-upgrade Hook delete policy: Rules for when Helm deletes hook resources
 
@@ -7381,7 +7390,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** PodDisruptionBudget: A rule limiting voluntary disruptions to a set of pods Drain: Evicting pods from a node before maintenance
 
-**What you see.** The cluster upgrade job hangs draining a node with Cannot evict pod as it would violate the pod's disruption budget.
+**What you see.** The cluster upgrade job hangs draining a node with "Cannot evict pod as it would violate the pod's disruption budget".
 
 **Why it happens.** A PDB requires minAvailable 2 for a deployment that has only 2 replicas. No pod can ever be evicted, so the drain waits forever.
 
@@ -7454,7 +7463,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** Init container: A container that must finish before the app container starts Progress deadline: The time allowed for a rollout to make progress
 
-**What you see.** The deploy job fails with deployment exceeded its progress deadline. Pods look partly fine.
+**What you see.** The deploy job fails with 'deployment exceeded its progress deadline'. Pods look partly fine.
 
 **Why it happens.** ProgressDeadlineExceeded is a summary, not a cause. Here new pods wait on an init container that calls a migration endpoint that does not exist in this environment.
 
@@ -7682,7 +7691,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Why it happens.** The resource exists in the cloud but not in Terraform state. Terraform tries to create it and the API refuses.
 
-**How to confirm it.** The error says already exists. terraform state list does not include the address.
+**How to confirm it.** The error says the resource already exists. terraform state list does not include the address.
 
 **Going deeper (advanced).** After import, the plan often shows differences because the code does not match all settings. Adjust code until the plan is empty before applying. Terraform can generate config for imported resources as a starting point.
 
@@ -7825,7 +7834,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** Provider: A Terraform plugin for one API Version constraint: A rule like ~> 5.0 that limits allowed versions
 
-**What you see.** After a lockfile update, plan fails with Unsupported argument for an argument that worked for years.
+**What you see.** After a lockfile update, plan fails with 'Unsupported argument' for an argument that worked for years.
 
 **Why it happens.** A major provider release removed or moved arguments. The lockfile update pulled the new major because the version constraint allowed it.
 
@@ -9158,7 +9167,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** Protected branch: A branch with rules for pushes and merges Bypass list: Identities allowed to skip protection
 
-**What you see.** An automation that bumps versions on main fails with protected branch hook declined.
+**What you see.** An automation that bumps versions on main fails with 'protected branch hook declined'.
 
 **Why it happens.** main requires pull requests and status checks. The bot pushes directly. Protection applies to it too.
 
@@ -9302,7 +9311,7 @@ Found a mistake? [Open an issue](https://github.com/velumal09/delivery-lab/issue
 
 **Key terms.** Push: Sending local commits to the remote History rewrite: Changing existing commits, for example to remove a file
 
-**What you see.** git push fails with this exceeds the file size limit of 100 MB. Removing the file in a new commit does not help.
+**What you see.** git push fails with "this exceeds GitHub's file size limit of 100.00 MB". Removing the file in a new commit does not help.
 
 **Why it happens.** The large file is in an earlier commit. The push includes that commit. Deleting it later leaves it in history.
 

@@ -121,3 +121,19 @@ test("error budget burn grows while prod fails", () => {
 test("unknown faults are rejected", () => {
   assert.throws(() => applyFault(createState(), "nope"));
 });
+
+test("every sandbox fault has at least one gate that fully removes it", async () => {
+  const { fixesFor } = await import("../docs/sim.js");
+  for (const name of Object.keys(FAULT_TABLE)) {
+    const gates = fixesFor(name);
+    assert.ok(gates.length >= 1, `${name} has no fix gate`);
+    for (const g of gates) {
+      assert.ok(g in CONTROLS, `${name}: ${g} is not a control`);
+      const s = createState();
+      run(s, {}, 3); applyFault(s, name); run(s, {}, 5);
+      let healthy = false;
+      for (let t = 0; t < 30 && !healthy; t++) healthy = step(s, { [g]: true }).ok;
+      assert.ok(healthy, `${name} is not healthy within 30 ticks with ${g} on`);
+    }
+  }
+});

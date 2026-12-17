@@ -1,6 +1,6 @@
 // Batch 11: IaC and config management, versioning and release, Git workflows.
 // Plain sentences, no semicolons in prose, public and generic examples only.
-import { P, C } from "./pc.js?v=2";
+import { P, C } from "./pc.js?v=9";
 
 const I = C.iac, V = C.ver, G = C.git;
 
@@ -40,7 +40,7 @@ export const BATCH11 = [
     id: "tf-import-existing", category: I, title: "Terraform fails because the resource already exists",
     symptom: "Apply fails with BucketAlreadyOwnedByYou or EntityAlreadyExists for a resource that was created by hand before Terraform managed it.",
     why: "The resource exists in the cloud but not in Terraform state. Terraform tries to create it and the API refuses.",
-    detect: "The error says already exists. terraform state list does not include the address.",
+    detect: "The error says the resource already exists. terraform state list does not include the address.",
     fixNow: "Import the resource into state, then plan again and check for no changes.",
     fixLong: "Use import blocks in code so imports are reviewed. Avoid creating managed resources by hand.",
     tradeoff: "Deleting and recreating avoids import work and loses data or causes downtime.",
@@ -98,7 +98,7 @@ export const BATCH11 = [
   }),
   P({
     id: "tf-provider-upgrade-break", category: I, title: "Provider major upgrade breaks the plan",
-    symptom: "After a lockfile update, plan fails with Unsupported argument for an argument that worked for years.",
+    symptom: "After a lockfile update, plan fails with 'Unsupported argument' for an argument that worked for years.",
     why: "A major provider release removed or moved arguments. The lockfile update pulled the new major because the version constraint allowed it.",
     detect: "Compare provider versions in the lockfile diff. Read the provider upgrade guide for the removed argument.",
     fixNow: "Pin the provider to the previous major and re-plan.",
@@ -476,7 +476,7 @@ export const BATCH11 = [
   }),
   P({
     id: "protected-branch-blocks", category: G, title: "Bot cannot push to a protected branch",
-    symptom: "An automation that bumps versions on main fails with protected branch hook declined.",
+    symptom: "An automation that bumps versions on main fails with 'protected branch hook declined'.",
     why: "main requires pull requests and status checks. The bot pushes directly. Protection applies to it too.",
     detect: "The push error mentions protected branch rules.",
     fixNow: "Have the bot open a pull request instead, or grant a narrow bypass to a dedicated app identity.",
@@ -536,7 +536,7 @@ export const BATCH11 = [
   }),
   P({
     id: "large-file-rejected", category: G, title: "Push rejected: file exceeds the size limit",
-    symptom: "git push fails with this exceeds the file size limit of 100 MB. Removing the file in a new commit does not help.",
+    symptom: "git push fails with \"this exceeds GitHub's file size limit of 100.00 MB\". Removing the file in a new commit does not help.",
     why: "The large file is in an earlier commit. The push includes that commit. Deleting it later leaves it in history.",
     detect: "The error names the file and commit. git rev-list with object sizes finds it.",
     fixNow: "Rewrite the unpushed commits to remove the file, then move it to LFS or an artifact store.",

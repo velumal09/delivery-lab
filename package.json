@@ -1,6 +1,6 @@
 {
   "name": "delivery-lab",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Learn DevOps by fixing broken pipelines: failing CI runs with realistic logs, root causes and fixes",
   "type": "module",
   "license": "MIT",

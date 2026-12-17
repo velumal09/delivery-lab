@@ -1,11 +1,11 @@
 // Batch 7: build failures, as Pipeline console scenarios.
 // Plain sentences, no semicolons in prose, public and generic examples only.
-import { P, C } from "./pc.js?v=2";
+import { P, C } from "./pc.js?v=9";
 
 export const BATCH7 = [
   P({
     id: "npm-eresolve", category: C.build, title: "npm ERESOLVE: two packages want different peer versions",
-    symptom: "npm install fails with ERESOLVE unable to resolve dependency tree. It worked last week and nobody touched package.json except a single upgrade.",
+    symptom: "npm install fails with 'ERESOLVE unable to resolve dependency tree'. It worked last week and nobody touched package.json except a single upgrade.",
     why: "npm 7 and later install peer dependencies and refuse a tree where two packages need incompatible versions of the same peer. One upgrade pulled in a plugin that wants the next major of a framework the app still pins.",
     detect: "Read the ERESOLVE block. It names the package that wants the peer, the version it wants and the version found. npm explain on the peer shows who asked for what.",
     fixNow: "Pin the plugin to the last version that supports your framework major, or upgrade the framework too.",
@@ -71,7 +71,7 @@ export const BATCH7 = [
       |npm ERR! Clean install a project
       |. npm ERR! Usage:
       |. npm ERR! npm ci`,
-      diag: ["The pull request changed package.json but did not include the updated package-lock.json :: The log says Missing zod from lock file, which only happens when the lock lags the manifest.",
+      diag: ["The pull request changed package.json but did not include the updated package-lock.json :: The log says 'Missing: zod@3.23.8 from lock file', which only happens when the lock lags the manifest.",
         "zod was unpublished from npm :: An unpublished package gives a 404 or E404, not a sync error.",
         "npm ci is the wrong command and CI should use npm install :: npm ci is correct for CI. It caught a real problem.",
         "The runner has an old npm without zod support :: npm does not need support for individual packages. It is a lockfile check."],
@@ -214,7 +214,8 @@ export const BATCH7 = [
     advanced: "ENOTFOUND means the resolver answered that the name does not exist, which points to a typo, a split horizon or a missing record. EAI_AGAIN points to the resolver path. Containers inherit the host resolver unless configured, so a Docker build step can fail differently from the host step.",
     pipe: { tool: "gha", stage: "install", exit: 1, cmd: "npm ci",
       log: `
-      |. runner: self-hosted-linux-07 (pool: build-private)
+      |. Runner name: 'self-hosted-linux-07'
+      |. Runner group name: 'build-private'
       |npm http fetch GET 200 https://registry.npmjs.org/react 2311ms (cache revalidated)
       |? npm WARN fetch retry 1 of 2 GET https://registry.npmjs.org/webpack attempt failed: getaddrinfo EAI_AGAIN registry.npmjs.org
       |? npm WARN fetch retry 2 of 2 GET https://registry.npmjs.org/webpack attempt failed: getaddrinfo EAI_AGAIN registry.npmjs.org
@@ -365,7 +366,9 @@ export const BATCH7 = [
       |? <--- Last few GCs --->
       |? [2214:0x6c3a0a0]   112834 ms: Mark-Compact 3961.2 (4130.5) -> 3940.9 (4134.0) MB, 2210.4 / 0.0 ms  (average mu = 0.144) allocation failure
       |! Killed
-      |. runner: ubuntu-latest (4 vCPU, 16 GB RAM shared with 3 parallel jobs on the same host)`,
+      |. + free -g
+      |.                total        used        free
+      |. Mem:             15          15           0`,
       diag: ["The build ran out of memory and the kernel killed it with SIGKILL :: Exit code 137, the word Killed and the GC pressure lines all point at memory.",
         "A test failed :: Tests are not running. This is the build step.",
         "The runner lost its network :: Network loss gives connection errors, not Killed.",
@@ -401,7 +404,9 @@ export const BATCH7 = [
       |. + df -h /var/lib/docker
       |. Filesystem      Size  Used Avail Use% Mounted on
       |! /dev/nvme1n1    200G  200G     0 100% /var/lib/docker
-      |. agent: build-agent-03 (uptime 142 days)`,
+      |. Running on build-agent-03 in /var/lib/jenkins/workspace/orders
+      |. + uptime
+      |.  09:14:02 up 142 days,  3:11,  0 users,  load average: 2.10, 1.98, 1.87`,
       diag: ["The runner's Docker disk is full from months of layers and caches :: df shows 100 percent on /var/lib/docker and the write failed with ENOSPC.",
         "The build output is too big for the image :: Images have no fixed size limit. The host disk is full.",
         "npm ci installed the wrong packages :: Install succeeded. The failure is a write during build.",
@@ -447,7 +452,7 @@ export const BATCH7 = [
   }),
   P({
     id: "case-sensitive-path", category: C.build, title: "Import works on macOS and fails on Linux: file name case",
-    symptom: "CI fails with Module not found for a file that clearly exists. The developer sees it in the editor and the build passes on their Mac.",
+    symptom: "CI fails with 'Module not found' for a file that clearly exists. The developer sees it in the editor and the build passes on their Mac.",
     why: "macOS file systems are case-insensitive by default, so Button.tsx and button.tsx are the same file there. Linux file systems are case-sensitive. An import that uses the wrong case works on a Mac and fails on the Linux runner.",
     detect: "Compare the import path with the actual file name in git. git ls-files shows the stored case.",
     fixNow: "Fix the import or rename the file with git mv so the case matches.",
@@ -469,7 +474,7 @@ export const BATCH7 = [
       |! Error: Could not resolve './components/button' from src/pages/Checkout.tsx
       |. + git ls-files src/pages/components | grep -i button
       |. src/pages/components/Button.tsx
-      |. runner: ubuntu-24.04 (ext4)`,
+      |. Image: ubuntu-24.04`,
       diag: ["The import uses lowercase button but the file is Button.tsx, and Linux paths are case-sensitive :: git ls-files shows the capital B while the import is lowercase.",
         "The file was not committed :: git ls-files lists Button.tsx, so it is in the repository.",
         "Rollup has a resolver bug :: Rollup correctly refused a path that does not exist on Linux.",
@@ -547,7 +552,7 @@ export const BATCH7 = [
   }),
   P({
     id: "cache-key-never-hits", category: C.build, title: "The CI cache never hits",
-    symptom: "Every run says Cache not found and downloads all dependencies again. The cache step was added months ago to speed things up.",
+    symptom: "Every run says 'Cache not found' and downloads all dependencies again. The cache step was added months ago to speed things up.",
     why: "The cache key includes something that changes every run, such as the commit SHA or a timestamp, or hashes a file that is regenerated each time. A key that always changes never matches a saved entry.",
     detect: "Print the cache key across several runs. If it differs when dependencies did not change, the key has a volatile input.",
     fixNow: "Key the cache on the lockfile hash and the OS. Add restore keys for partial matches.",

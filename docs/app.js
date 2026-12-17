@@ -1,7 +1,7 @@
-import { createState, step, applyFault, run, CONTROLS, FAULT_TABLE } from "./sim.js?v=3";
-import { SCENARIOS, CATEGORIES } from "./scenarios.js?v=3";
-import { CTL, GROUPS, FAULTS, ICON } from "./labels.js?v=3";
-import { STAGES, runPipeline, options, buildLog, hash, TOOL_NAME } from "./pipeline.js?v=3";
+import { createState, step, applyFault, clearFault, run, CONTROLS, FAULT_TABLE, GATE_COST, fixesFor, faultInfo } from "./sim.js?v=9";
+import { SCENARIOS, CATEGORIES } from "./scenarios.js?v=9";
+import { CTL, GROUPS, FAULTS, ICON } from "./labels.js?v=9";
+import { STAGES, runPipeline, options, buildLog, hash, TOOL_NAME } from "./pipeline.js?v=9";
 
 const $ = (id) => document.getElementById(id);
 const cmp = { "<": (a, b) => a < b, ">": (a, b) => a > b };
@@ -32,7 +32,7 @@ function createConsole() {
     for (const f of faults || []) applyFault(C.s, f);
     if ((faults && faults.length) || incident) C.begin(breakLabel);
     C.render(C.s.history[C.s.history.length - 1]);
-    C.timer = setInterval(C.tick, 700);
+    C.timer = setInterval(C.tick, window.__dlFast ? 25 : 700);
   };
   C.begin = (label) => { if (C.incident) return; C.incident = true; C.t0 = C.s.t; C.mark("Incident", "#f87171"); C.log("PAGE: " + (label || "Something broke."), "bad"); };
   C.fault = (name) => { if (C.resolved) { C.resolved = false; C.incident = false; C.resolvedAt = null; C.markers = []; } applyFault(C.s, name); C.begin(FAULTS[name]); if (C.incident) C.log("Fault injected: " + (FAULTS[name] || name), "bad"); };
@@ -40,6 +40,8 @@ function createConsole() {
     const r = step(C.s, C.getCtl());
     // A scenario judges health by its own metric and threshold. The sandbox uses the model's generic flag.
     const h = C.goodFn ? C.goodFn(r) : r.ok;
+    // A resolved incident that goes bad again (a gate switched off, a new fault) is a new incident, not still "resolved".
+    if (C.resolved && !h && C.autoResolve !== false) { C.resolved = false; C.incident = false; C.resolvedAt = null; C.okStreak = 0; C.begin("Metrics got worse again"); }
     if (C.prev) {
       if (C.prev.blocked < 0.5 && r.blocked >= 0.5) C.log("Pipeline is blocked. Nothing is shipping.", "bad");
       if (C.prev.blocked >= 0.5 && r.blocked < 0.5) C.log("Pipeline is moving again.", "ok");
@@ -89,10 +91,14 @@ function frame(g, w, h) {
 function view(C) { const hist = C.s.history, n = Math.min(90, hist.length), rows = hist.slice(-n), first = hist.length - n; return { rows, first, n }; }
 function xOf(i, n, w) { return 30 + (i / Math.max(1, n - 1)) * (w - 36); }
 function markers(g, C, w, h, first, n) {
+  // Labels of markers that land close together are stacked instead of printed on top of each other.
+  const placed = [];
   for (const m of C.markers) {
     const i = m.t - 1 - first; if (i < 0 || i > n - 1) continue; const x = xOf(i, n, w);
     g.strokeStyle = m.color; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x, 6); g.lineTo(x, h - 16); g.stroke(); g.setLineDash([]);
-    g.fillStyle = m.color; g.fillText(m.label, Math.min(x + 3, w - 60), 12);
+    let row = 0; while (placed.some((p) => p.row === row && Math.abs(p.x - x) < 70)) row++;
+    placed.push({ x, row });
+    g.fillStyle = m.color; g.fillText(m.label, Math.min(x + 3, w - 70), 12 + row * 11);
   }
 }
 function lines(g, rows, n, w, h, series) {
@@ -136,9 +142,9 @@ function buildChips(host, infoId, state, onToggle, locked = {}) {
     }
   }
 }
-const sec = (icon, h, t, open = true) => `<details class="sec" ${open ? "open" : ""}><summary>${h}</summary><div class="body"><p>${t}</p></div></details>`;
+const sec = (icon, h, t, open = true) => `<details class="sec" ${open ? "open" : ""}><summary>${h}</summary><div class="body"><p>${esc(String(t))}</p></div></details>`;
 function levelsTop(sc) {
-  const terms = (sc.terms || []).map(([t, d]) => `<li><b>${esc(String(t))}</b> ${esc(String(d))}</li>`).join("");
+  const terms = (sc.terms || []).map(([t, d]) => `<li><b>${esc(String(t))}:</b> ${esc(String(d))}</li>`).join("");
   const basics = sc.basics ? `<details class="sec lvl" open><summary>In plain words <span class="lv">Beginner</span></summary><div class="body"><p>${esc(String(sc.basics))}</p>${terms ? `<ul class="terms">${terms}</ul>` : ""}</div></details>` : "";
   const steps = sc.steps && sc.steps.length ? `<details class="sec lvl" open><summary>Step by step <span class="lv">All levels</span></summary><div class="body"><ol class="steps">${sc.steps.map((x) => `<li>${esc(String(x))}</li>`).join("")}</ol></div></details>` : "";
   return basics + steps;
@@ -147,11 +153,11 @@ const levelsBottom = (sc) => (sc.advanced ? `<details class="sec lvl" open><summ
 function sectionsHtml(sc) {
   return levelsTop(sc) + sec("", "What you see", sc.symptom) + sec("", "Why it happens (the mechanics)", sc.why) + sec("", "How to confirm it", sc.detect) +
     sec("", "Fix now", sc.fixNow) + sec("", "Fix for good", sc.fixLong) + sec("", "Trade-offs", sc.tradeoff) +
-    levelsBottom(sc) + `<details class="sec" open><summary>Say it in an interview</summary><div class="body"><p class="say">${sc.talk}</p></div></details>` +
+    levelsBottom(sc) + `<details class="sec" open><summary>Say it in an interview</summary><div class="body"><p class="say">${esc(sc.talk)}</p></div></details>` +
     (sc.sources ? `<p class="src">Sources: ${sc.sources.map((u) => `<a href="${u}" target="_blank" rel="noopener">${u.replace("https://", "")}</a>`).join(", ")}</p>` : "") +
     `<p class="src">Found a mistake? <a href="https://github.com/velumal09/delivery-lab/issues/new?title=${encodeURIComponent("Mistake in " + sc.id)}" target="_blank" rel="noopener">Open an issue</a>.</p>`;
 }
-const factsHtml = (sc) => `<div class="facts"><div class="fact t"><h4>Trigger</h4><p>${sc.trigger}</p></div><div class="fact r"><h4>Root cause</h4><p>${sc.rootCause}</p></div><div class="fact l"><h4>Lesson</h4><p>${sc.lesson}</p></div></div>`;
+const factsHtml = (sc) => `<div class="facts"><div class="fact t"><h4>Trigger</h4><p>${esc(sc.trigger)}</p></div><div class="fact r"><h4>Root cause</h4><p>${esc(sc.rootCause)}</p></div><div class="fact l"><h4>Lesson</h4><p>${esc(sc.lesson)}</p></div></div>`;
 const badges = (sc) => (sc.pipe ? '<span class="badge pipe">Pipeline console</span>' : sc.sim ? '<span class="badge run">Delivery metrics</span>' : '<span class="badge exp">Explained</span>') + (sc.category === "Famous public incidents" ? ' <span class="badge fam">Public incident</span>' : "");
 
 // ---------------------------------------------------------------- Learn
@@ -181,7 +187,7 @@ function renderLearn() {
   $("cats").innerHTML = ""; for (const c of ["All topics", ...CATEGORIES]) { const v = c === "All topics" ? "All" : c; const b = document.createElement("button"); b.className = "pill" + (v === chosenCat ? " on" : ""); b.textContent = c; b.onclick = () => { chosenCat = v; renderLearn(); }; $("cats").appendChild(b); }
   const list = SCENARIOS.filter((x) => (chosenCat === "All" || x.category === chosenCat) && (chosenType === "All" || chosenType === (x.pipe ? "Pipeline console" : x.sim ? "Delivery metrics" : "Explained")) && (!search || (x.title + x.symptom + x.category + x.id).toLowerCase().includes(search)));
   $("grid").innerHTML = ""; if (!list.length) $("grid").innerHTML = '<p class="info">No scenarios match.</p>';
-  for (const sc of list) { const d = document.createElement("div"); d.className = "cardx " + (sc.pipe ? "k-pipe" : sc.sim ? "k-run" : "k-exp"); d.innerHTML = `<div class="row"><span class="cat">${sc.category}</span>${badges(sc)}</div><h3>${sc.title}</h3><p>${sc.symptom}</p>`; d.tabIndex = 0; d.setAttribute("role", "button"); d.onclick = () => openDetail(sc); d.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(sc); } }; $("grid").appendChild(d); }
+  for (const sc of list) { const d = document.createElement("div"); d.className = "cardx " + (sc.pipe ? "k-pipe" : sc.sim ? "k-run" : "k-exp"); d.innerHTML = `<div class="row"><span class="cat">${sc.category}</span>${badges(sc)}</div><h3>${esc(sc.title)}</h3><p>${esc(sc.symptom)}</p>`; d.tabIndex = 0; d.setAttribute("role", "button"); d.onclick = () => openDetail(sc); d.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(sc); } }; $("grid").appendChild(d); }
 }
 $("q").oninput = (e) => { search = e.target.value.trim().toLowerCase(); renderLearn(); };
 let drawerRun = null;
@@ -215,7 +221,7 @@ function openDetail(sc) {
   if (location.hash !== "#" + sc.id) history.replaceState(null, "", "#" + sc.id);
   setTimeout(() => { const c = $("dClose"); if (c) c.focus(); }, 0);
   if (sc.pipe) {
-    $("drawer").innerHTML = `<button class="close" id="dClose">Close</button><div class="row">${badges(sc)} <span class="info">${sc.category}</span></div><h2 style="margin:8px 0">${sc.title}</h2>${factsHtml(sc)}
+    $("drawer").innerHTML = `<button class="close" id="dClose">Close</button><div class="row">${badges(sc)} <span class="info">${sc.category}</span></div><h2 style="margin:8px 0">${esc(sc.title)}</h2>${factsHtml(sc)}
       <div class="how"><b>Try it live.</b> The console below shows the failing run. Work through it:<ul><li><b>Read the log</b> of the failing stage. Errors are red, warnings amber.</li><li><b>Pick the root cause</b>, then <b>pick the fix</b> in the panel under the console.</li><li><b>Re-run the pipeline</b>. A wrong fix stays red. The right fix turns every stage green.</li></ul>
       <button class="btn" id="bReset">Reset the run</button> <button class="btn bad" id="bShow">Show the answer</button>
       <div class="info">Fails at ${stageName(sc.pipe.stage)} in ${TOOL_NAME[sc.pipe.tool]}. Want it timed? Try the Fix-it quiz.</div></div><div id="dCon"></div><div class="console" id="dCtl"></div><div class="score" id="dScore"></div><div id="dWin"></div>${sectionsHtml(sc)}`;
@@ -224,7 +230,7 @@ function openDetail(sc) {
     start(); $("bReset").onclick = start; $("bShow").onclick = () => drawerRun.giveUp();
     document.body.classList.add("open"); $("drawer").scrollTop = 0; return;
   } const fixCtl = sc.sim ? sc.sim.fix : {}; let fixOn = false;
-  $("drawer").innerHTML = `<button class="close" id="dClose">Close</button><div class="row">${badges(sc)} <span class="info">${sc.category}</span></div><h2 style="margin:8px 0">${sc.title}</h2>${factsHtml(sc)}
+  $("drawer").innerHTML = `<button class="close" id="dClose">Close</button><div class="row">${badges(sc)} <span class="info">${sc.category}</span></div><h2 style="margin:8px 0">${esc(sc.title)}</h2>${factsHtml(sc)}
     ${sc.sim ? `<div class="how"><b>Try it live.</b> The console below runs the incident. Pick one:<ul><li><b>Replay the failure</b> runs it with no fix so you see it break and the clock and error budget burn.</li><li><b>Replay with the fix already on</b> shows what the fix prevents.</li><li><b>Flip the fix</b> switches it on or off while running, so you see the graphs recover or collapse.</li></ul>
       <button class="btn bad" id="bBreak">Replay the failure</button> <button class="btn good" id="bFixed">Replay with the fix on</button> <button class="btn" id="bFix">Flip the fix</button> <button class="btn" id="bStop">Stop</button>
       <div class="info">Failure: ${sc.sim.breakLabel}. Fix: ${sc.sim.fixLabel}. Want to find the fix yourself? Try the Fix-it quiz.</div></div><div id="dCon"></div>` : '<div class="how">This scenario is a deep-dive write-up. No simulation, but the concepts are the same ones the runnable scenarios use.</div>'}
@@ -327,6 +333,7 @@ function createRun(hosts, sc, opts = {}) {
     say("Root cause picked: " + o.text, "you");
     if (o.ok) { b.classList.add("right"); R.diagOk = true; dBtns.forEach((x) => (x.disabled = true)); fb(".dfb", "Right. " + o.why, "ok"); }
     else { b.classList.add("wrong"); b.disabled = true; R.wrong++; fb(".dfb", "Not this one. " + o.why + " Try another cause.", "bad"); }
+    if (hosts.score) renderScore();
     unlockFix();
   });
   const fBtns = mk(c(".fchips"), fix, (o, b) => {
@@ -366,7 +373,7 @@ function createRun(hosts, sc, opts = {}) {
       const b = R.chosenBtn; b.classList.remove("on");
       if (ok) { b.classList.add("right"); say("All stages passed.", "ok"); fb(".ffb", "Fixed. " + R.chosen.why, "ok"); finish(true); }
       else {
-        b.classList.add("wrong"); R.wrong++; status("FAILED AGAIN", "incident"); say(`${stageName(p.stage)} failed again.`, "bad");
+        b.classList.add("wrong"); R.wrong++; if (hosts.score) renderScore(); status("FAILED AGAIN", "incident"); say(`${stageName(p.stage)} failed again.`, "bad");
         fb(".ffb", "Still red. " + R.chosen.why + " Pick another fix.", "bad");
         fBtns.forEach((x) => (x.disabled = x.classList.contains("wrong"))); R.chosen = null; setWhy("Pick another fix to enable re-run.");
       }
@@ -391,17 +398,29 @@ const PIPES = SCENARIOS.filter((s) => s.pipe);
 
 // ---------------------------------------------------------------- Quiz: a red pipeline, 3 minutes
 let quizRun = null, quizSc = null;
-const renderStats = () => { $("qStats").textContent = ST.played ? ` Fixed ${ST.solved || 0} of ${ST.played}. Best streak ${ST.best || 0}. Points ${ST.points || 0}.` : ""; };
+const renderStats = () => { $("qStats").textContent = ST.played ? `Fixed ${ST.solved || 0} of ${ST.played}. Streak ${ST.streak || 0}, best ${ST.best || 0}. Points ${ST.points || 0}.` : ""; };
+// Shuffled bag: every pipeline comes up once before any repeats. Kept in localStorage across reloads.
+function nextFromBag() {
+  let bag = [];
+  try { bag = JSON.parse(localStorage.getItem("dl-quiz-bag") || "[]").filter((id) => PIPES.some((s) => s.id === id)); } catch { bag = []; }
+  if (!bag.length) { bag = PIPES.map((s) => s.id); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (quizSc && bag[0] === quizSc.id) bag.push(bag.shift()); }
+  const id = bag.shift(); try { localStorage.setItem("dl-quiz-bag", JSON.stringify(bag)); } catch { /* private mode */ }
+  return PIPES.find((s) => s.id === id);
+}
 function newQuiz() {
   if (quizRun) quizRun.stop();
-  const pool = PIPES.filter((s) => s !== quizSc); quizSc = pool[Math.floor(Math.random() * pool.length)];
+  quizSc = nextFromBag(); ST.seen = (ST.seen || 0) + 1;
   $("qBody").hidden = false;
-  $("qPager").innerHTML = `<b>${PAGER[Math.floor(Math.random() * PAGER.length)]}</b><p style="margin:.5em 0 0">${esc(quizSc.symptom)}</p>`;
+  $("qPager").innerHTML = `<b>${esc(PAGER[Math.floor(Math.random() * PAGER.length)])}</b><p style="margin:.5em 0 0">${esc(quizSc.symptom)}</p>`;
   $("qRun").innerHTML = '<div id="qCon"></div><div class="score" id="qScore"></div><div class="console" id="qCtl"></div><div id="qWin"></div>';
   quizRun = createRun({ con: $("qCon"), ctl: $("qCtl"), score: $("qScore"), win: $("qWin") }, quizSc, {
-    title: "Live pipeline run", limit: 180, reveal: true,
+    title: "Live pipeline run", limit: window.__dlQuizLimit || 180, reveal: true,
     extraButtons: '<button class="btn bad" id="qGive">Give up</button> <button class="btn" id="qNext">Next red pipeline</button>',
-    onEnd: (green, pts) => { ST.played = (ST.played || 0) + 1; if (green) { ST.solved = (ST.solved || 0) + 1; ST.streak = (ST.streak || 0) + 1; ST.best = Math.max(ST.best || 0, ST.streak); ST.points = (ST.points || 0) + pts; } else ST.streak = 0; saveST(); renderStats(); },
+    onEnd: (green, pts) => {
+      ST.played = (ST.played || 0) + 1;
+      if (green) { ST.solved = (ST.solved || 0) + 1; ST.streak = (ST.streak || 0) + 1; ST.best = Math.max(ST.best || 0, ST.streak); ST.points = (ST.points || 0) + pts; } else ST.streak = 0;
+      saveST(); renderStats(); $("qGive").disabled = true; $("qNext").focus();
+    },
   });
   $("qGive").onclick = () => quizRun.giveUp(); $("qNext").onclick = newQuiz;
   $("qBody").scrollIntoView({ behavior: "smooth" });
@@ -409,16 +428,67 @@ function newQuiz() {
 $("qStart").onclick = newQuiz;
 
 // ---------------------------------------------------------------- Sandbox
+// Pick a fault, read its card, switch on a gate listed under "Fixes this" and watch the numbers recover.
 const playCon = createConsole(); playCon.autoResolve = true;
-const extra = {}; let ptoggled = {};
+const extra = {}; let ptoggled = {}, active = [];
+const gateCost = (k) => (GATE_COST[k] ? `adds ${GATE_COST[k]} min to lead time` : "no lead time cost in this model, the cost is setup and upkeep");
+const gateName = (k) => CTL[k][0];
 function syncExtra() { extra.spike = +$("spikeR").value; extra.team = +$("teamR").value; extra.traffic = +$("trafR").value; $("spikeV").textContent = extra.spike; $("teamV").textContent = extra.team; $("trafV").textContent = extra.traffic; if (playCon.s && (extra.spike > 2 || extra.team > 2)) playCon.begin("Change volume is up"); }
-function enterPlay() {
-  ptoggled = {}; $("pConsole").appendChild(playCon.el); playCon.baseOn = {};
-  buildChips($("toggles"), "ctlInfo2", ptoggled, (k, on) => { playCon.mark((on ? "On: " : "Off: ") + CTL[k][0].split(" ")[0], "#22c3d6"); playCon.log((on ? "You enabled: " : "You disabled: ") + CTL[k][0], "you"); });
-  playCon.start({ title: "Sandbox delivery dashboard", faults: [], getCtl: () => ({ ...ptoggled, ...extra }) });
+const fixedBy = (k) => fixesFor(k).filter((g) => ptoggled[g]);
+function setGate(k, on) {
+  ptoggled[k] = on;
+  const chip = [...$("toggles").querySelectorAll(".chip")].find((b) => b.dataset.k === k); if (chip) chip.classList.toggle("on", on);
+  playCon.mark((on ? "On: " : "Off: ") + gateName(k).split(" ")[0], "#22c3d6"); playCon.log((on ? "You enabled: " : "You disabled: ") + gateName(k), "you");
+  renderFaults();
 }
+function renderFaults() {
+  const host = $("activeFaults");
+  if (!active.length) { host.innerHTML = '<p class="info">No faults yet. Pick one above. Its card shows up here with the gates that fix it.</p>'; markGates(); return; }
+  host.innerHTML = active.map((k) => {
+    const info = faultInfo(k), by = fixedBy(k), fixes = fixesFor(k);
+    return `<div class="fcard ${by.length ? "fixed" : ""}" data-k="${k}">
+      <div class="fhead"><b>${esc(FAULTS[k])}</b><span class="fstate">${by.length ? "Fixed by " + esc(by.map(gateName).join(", ")) : "Active"}</span><button class="btn fremove" data-k="${k}">Remove</button></div>
+      <p>It ${esc(info.does.join(", and it "))}. Hurts: ${esc(info.hurts.join(", "))}.</p>
+      <div class="fixes"><span class="flabel">Fixes this:</span>${fixes.map((g) => `<button class="chip fgate ${ptoggled[g] ? "on" : ""}" data-g="${g}" title="${esc(CTL[g][1])}">${esc(gateName(g))}<small>${esc(gateCost(g))}</small></button>`).join("")}</div>
+      ${info.limits.length ? `<p class="info">A canary only limits it to 5 percent of traffic. It does not remove it.</p>` : ""}
+    </div>`;
+  }).join("");
+  host.querySelectorAll(".fgate").forEach((b) => (b.onclick = () => setGate(b.dataset.g, !ptoggled[b.dataset.g])));
+  host.querySelectorAll(".fremove").forEach((b) => (b.onclick = () => removeFault(b.dataset.k)));
+  markGates();
+}
+// In the full gate list, outline the gates that would fix an active fault.
+function markGates() {
+  const wanted = new Set(active.flatMap((k) => (fixedBy(k).length ? [] : fixesFor(k))));
+  $("toggles").querySelectorAll(".chip").forEach((b) => b.classList.toggle("fixes", wanted.has(b.dataset.k)));
+}
+function addFault(k) {
+  if (!playCon.s) return;
+  if (!active.includes(k)) active.push(k);
+  playCon.fault(k); renderFaults();
+  $("faults").querySelectorAll("button").forEach((b) => b.classList.toggle("on", active.includes(b.dataset.k)));
+}
+function removeFault(k) {
+  active = active.filter((x) => x !== k); clearFault(playCon.s, k); playCon.log("Fault removed: " + FAULTS[k], "ok"); renderFaults();
+  $("faults").querySelectorAll("button").forEach((b) => b.classList.toggle("on", active.includes(b.dataset.k)));
+}
+function enterPlay() {
+  ptoggled = {}; active = [];
+  for (const id of ["spikeR", "teamR", "trafR"]) $(id).value = 1; syncExtra();
+  $("pConsole").appendChild(playCon.el); playCon.baseOn = {};
+  buildChips($("toggles"), "ctlInfo2", ptoggled, (k, on) => setGate(k, on));
+  $("toggles").querySelectorAll(".chip").forEach((b) => { const k = Object.keys(CTL).find((x) => CTL[x][0] === b.textContent); b.dataset.k = k; b.title = CTL[k][1] + " Cost: " + gateCost(k) + "."; b.onmouseenter = b.onfocus = () => { $("ctlInfo2").textContent = `${CTL[k][0]}: ${CTL[k][1]} Cost: ${gateCost(k)}.`; }; });
+  $("faults").querySelectorAll("button").forEach((b) => b.classList.remove("on"));
+  playCon.onTick = () => { if (active.length) refreshStates(); };
+  playCon.start({ title: "Sandbox delivery dashboard", faults: [], getCtl: () => ({ ...ptoggled, ...extra }) });
+  renderFaults();
+}
+function refreshStates() { $("activeFaults").querySelectorAll(".fcard").forEach((c) => { const by = fixedBy(c.dataset.k); c.classList.toggle("fixed", by.length > 0); c.querySelector(".fstate").textContent = by.length ? "Fixed by " + by.map(gateName).join(", ") : "Active"; }); }
 function buildPlay() {
-  $("faults").innerHTML = ""; for (const [k, v] of Object.entries(FAULTS)) { const b = document.createElement("button"); b.className = "btn bad"; b.textContent = v; b.onclick = () => { if (playCon.s) playCon.fault(k); }; $("faults").appendChild(b); }
+  const groups = {};
+  for (const k of Object.keys(FAULTS)) (groups[faultInfo(k).group] ||= []).push(k);
+  $("faults").innerHTML = Object.entries(groups).map(([g, ks]) => `<div class="grp">${g}</div><div class="chips">${ks.map((k) => `<button class="chip fault" data-k="${k}">${esc(FAULTS[k])}</button>`).join("")}</div>`).join("");
+  $("faults").querySelectorAll("button").forEach((b) => (b.onclick = () => addFault(b.dataset.k)));
   for (const id of ["spikeR", "teamR", "trafR"]) $(id).oninput = syncExtra; syncExtra(); $("resetPlay").onclick = enterPlay;
 }
 

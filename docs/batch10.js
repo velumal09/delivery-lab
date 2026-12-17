@@ -1,6 +1,6 @@
 // Batch 10: Docker and Kubernetes deploy errors, as Pipeline console scenarios.
 // Plain sentences, no semicolons in prose, public and generic examples only.
-import { P, C } from "./pc.js?v=2";
+import { P, C } from "./pc.js?v=9";
 
 const DK = C.docker, K = C.k8s;
 
@@ -75,7 +75,7 @@ export const BATCH10 = [
   }),
   P({
     id: "multistage-missing-files", category: DK, title: "Multi-stage build: the final image is missing files",
-    symptom: "The image builds but the container fails at start with Cannot find module or file not found for templates.",
+    symptom: "The image builds but the container fails at start with 'Cannot find module' or 'no such file or directory' for templates.",
     why: "The final stage copies only the dist folder from the build stage. The app also needs runtime files such as templates or migrations that live outside dist.",
     detect: "Compare the file list of the final image with what the app reads at runtime.",
     fixNow: "Copy the missing folders from the build stage.",
@@ -94,7 +94,8 @@ export const BATCH10 = [
       |! Error: ENOENT: no such file or directory, open '/app/templates/receipt.hbs'
       |!     at Object.openSync (node:fs:573:18)
       |. Dockerfile final stage: COPY --from=build /src/dist ./dist
-      |. repo: templates/ lives at /src/templates (not under dist)`,
+      |. + ls /app
+      |. dist  node_modules  package.json`,
       diag: ["The final stage copies only dist and the app reads templates from outside it :: ENOENT on /app/templates while only dist was copied.",
         "The template file has a syntax error :: The file does not exist in the image.",
         "Port 8080 is blocked :: The app crashed before listening.",
@@ -199,7 +200,7 @@ export const BATCH10 = [
   }),
   P({
     id: "apt-unpinned", category: DK, title: "apt-get install fails: package version not found",
-    symptom: "docker build fails at apt-get install with Version not found or 404 for a .deb. It worked last month.",
+    symptom: "docker build fails at apt-get install with 'Version not found' or a 404 for a .deb. It worked last month.",
     why: "The Dockerfile pins an apt package version that the mirror no longer serves after a point release. Or apt-get update ran in a cached layer and the package index is stale.",
     detect: "The apt error names the package and version. Check whether update and install are in the same RUN.",
     fixNow: "Combine update and install in one RUN and pin to a version that exists or the distro release.",
@@ -367,7 +368,7 @@ export const BATCH10 = [
     rootCause: "The deploy referenced a computed tag instead of the pushed artifact.",
     lesson: "Deploy what you pushed, by reference, not by guess.",
     basics: "Kubernetes downloads the image named in your deploy file. If the name or version does not exist in the registry, it keeps trying and backing off. Your new pods never start.",
-    steps: "The build job pushes tags like sha-abc1234 | The deploy job writes tags like abc1234 | The registry has no tag abc1234 | Pods fail to pull with manifest unknown | The team passes the pushed digest to the deploy job",
+    steps: "The build job pushes tags like sha-abc1234 | The deploy job writes tags like abc1234 | The registry has no tag abc1234 | Pods fail to pull with 'manifest unknown' | The team passes the pushed digest to the deploy job",
     terms: "ImagePullBackOff = A pod state where Kubernetes failed to pull the image and is waiting to retry | manifest unknown = The registry has no image for that tag",
     advanced: "Pull errors have different causes: manifest unknown is a missing tag, unauthorized is credentials, and timeouts are network or registry health. Read the exact event message before acting. In a review, ask how the pipeline would have caught this earlier, and add that check.",
     pipe: { tool: "gha", stage: "staging", exit: 1, cmd: "kubectl rollout status deploy/orders -n staging --timeout=120s",
@@ -453,7 +454,7 @@ export const BATCH10 = [
     id: "readiness-probe-failing", category: K, title: "Rollout stuck: readiness probe fails on the new version",
     symptom: "New pods are Running but 0/1 Ready. The rollout waits and then hits its deadline.",
     why: "The new version moved the health endpoint from /healthz to /health. The readiness probe still calls the old path and gets 404.",
-    detect: "Events show Readiness probe failed with HTTP status 404. Curl the path in the pod.",
+    detect: "Events show 'Readiness probe failed: HTTP probe failed with statuscode: 404'. Curl the path in the pod.",
     fixNow: "Update the probe path or restore the old endpoint.",
     fixLong: "Keep probe paths stable or change them in the same change as the manifest. Test the rendered manifest against the image in CI.",
     tradeoff: "Very strict probes delay rollouts. Very loose probes send traffic to broken pods.",
@@ -485,7 +486,7 @@ export const BATCH10 = [
     id: "pending-unschedulable", category: K, title: "Pods stay Pending: requests too large to schedule",
     symptom: "After a deploy, new pods stay Pending with FailedScheduling. Old pods keep running.",
     why: "The new manifest raised CPU and memory requests above what any node has free, or above the node size itself.",
-    detect: "kubectl describe pod shows Insufficient cpu or memory. Compare requests with node allocatable.",
+    detect: "kubectl describe pod shows 'Insufficient cpu' or 'Insufficient memory'. Compare requests with node allocatable.",
     fixNow: "Set realistic requests, or add a node pool that can fit them.",
     fixLong: "Base requests on measured usage. Validate manifests against node sizes in CI. Let the cluster autoscaler add nodes within limits.",
     tradeoff: "Large requests guarantee room but waste capacity. Small requests risk contention.",
@@ -503,7 +504,7 @@ export const BATCH10 = [
       |! Warning  FailedScheduling  0/6 nodes are available: 6 Insufficient cpu. preemption: 0/6 nodes are available: 6 No preemption victims found for incoming pod.
       |. requests: cpu=16, memory=48Gi   node allocatable: cpu=7910m, memory=29Gi
       |! error: timed out waiting for the condition`,
-      diag: ["The pod requests 16 CPUs while nodes have about 8 allocatable :: FailedScheduling says Insufficient cpu on all nodes.",
+      diag: ["The pod requests 16 CPUs while nodes have about 8 allocatable :: FailedScheduling says 'Insufficient cpu' on all nodes.",
         "The image cannot be pulled :: The pod was never scheduled to a node.",
         "The namespace quota is full :: Quota errors appear at creation, not as scheduling failures.",
         "The cluster is down :: The scheduler responded with a reason."],
@@ -577,7 +578,7 @@ export const BATCH10 = [
   }),
   P({
     id: "immutable-field-apply", category: K, title: "kubectl apply fails: field is immutable",
-    symptom: "The deploy fails with The Deployment is invalid: spec.selector: field is immutable. Someone changed a label.",
+    symptom: "The deploy fails with 'The Deployment is invalid: spec.selector: field is immutable'. Someone changed a label.",
     why: "A Deployment's selector cannot change after creation. Renaming the app label changed the selector, which Kubernetes rejects.",
     detect: "The error names the field. git diff shows a label or selector change.",
     fixNow: "Revert the selector change.",
@@ -607,7 +608,7 @@ export const BATCH10 = [
   }),
   P({
     id: "helm-pending-upgrade", category: K, title: "Helm says another operation is in progress",
-    symptom: "Every deploy fails with Error: UPGRADE FAILED: another operation (install/upgrade/rollback) is in progress.",
+    symptom: "Every deploy fails with 'UPGRADE FAILED: another operation (install/upgrade/rollback) is in progress'.",
     why: "A previous helm upgrade was interrupted, for example a cancelled CI job, and left the release in pending-upgrade. Helm refuses new operations until it is resolved.",
     detect: "helm history shows the last revision as pending-upgrade.",
     fixNow: "Roll back to the last deployed revision with helm rollback, then deploy again.",
@@ -651,7 +652,7 @@ export const BATCH10 = [
     rootCause: "Hooks had no delete policy and migrations were coupled to the release.",
     lesson: "Clean up after every hook, success or failure.",
     basics: "Helm can run helper jobs before an upgrade, called hooks. If a hook fails, the release is marked failed and the hook's leftover job can block the next try.",
-    steps: "The chart runs migrations in a pre-upgrade hook | The migration job crashes | Helm marks the release failed | The old job object remains | The next upgrade fails on job already exists",
+    steps: "The chart runs migrations in a pre-upgrade hook | The migration job crashes | Helm marks the release failed | The old job object remains | The next upgrade fails because the job already exists",
     terms: "Helm hook = A resource Helm creates at a lifecycle point, such as pre-upgrade | Hook delete policy = Rules for when Helm deletes hook resources",
     advanced: "helm.sh/hook-delete-policy before-hook-creation,hook-succeeded avoids leftovers. Failed releases can usually be upgraded once the cause is fixed. Running migrations as a separate pipeline step gives clearer failures and retries.",
     pipe: { tool: "jenkins", stage: "staging", exit: 1, cmd: "helm upgrade api ./chart -n staging --wait",
@@ -764,7 +765,7 @@ export const BATCH10 = [
   }),
   P({
     id: "pdb-blocks-rollout", category: K, title: "PodDisruptionBudget blocks a node drain during cluster upgrade",
-    symptom: "The cluster upgrade job hangs draining a node with Cannot evict pod as it would violate the pod's disruption budget.",
+    symptom: "The cluster upgrade job hangs draining a node with \"Cannot evict pod as it would violate the pod's disruption budget\".",
     why: "A PDB requires minAvailable 2 for a deployment that has only 2 replicas. No pod can ever be evicted, so the drain waits forever.",
     detect: "The drain error names the PDB. Compare minAvailable with replicas.",
     fixNow: "Scale the deployment to 3 or set maxUnavailable 1 on the PDB.",
@@ -795,7 +796,7 @@ export const BATCH10 = [
   }),
   P({
     id: "progress-deadline-exceeded", category: K, title: "Rollout fails with ProgressDeadlineExceeded",
-    symptom: "The deploy job fails with deployment exceeded its progress deadline. Pods look partly fine.",
+    symptom: "The deploy job fails with 'deployment exceeded its progress deadline'. Pods look partly fine.",
     why: "ProgressDeadlineExceeded is a summary, not a cause. Here new pods wait on an init container that calls a migration endpoint that does not exist in this environment.",
     detect: "Describe the new pods and read init container status and logs.",
     fixNow: "Fix the init container target or roll back.",

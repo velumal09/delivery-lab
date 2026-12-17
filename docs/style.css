@@ -165,3 +165,18 @@ ul.terms li{margin:4px 0}
 .choices .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}
 .choices .why{color:#a3adc2;font-size:.85rem}
 .btn:focus-visible,.chip:focus-visible,.pill:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+
+/* sandbox fault cards */
+.chip.fault{color:#fca5a5;border-color:rgba(248,113,113,.45)}.chip.fault.on{background:rgba(248,113,113,.14);border-color:var(--bad);color:#fecaca}
+.fcard{border:1px solid rgba(248,113,113,.55);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--card)}
+.fcard.fixed{border-color:rgba(52,211,153,.6)}
+.fcard p{margin:6px 0;color:#d6dcea;font-size:.92rem}
+.fhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fstate{font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:999px;color:#06101e;background:var(--bad)}
+.fcard.fixed .fstate{background:var(--ok)}
+.fremove{margin-left:auto;padding:4px 10px;font-size:.82rem}
+.fixes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.flabel{font-weight:700;font-size:.88rem;margin-right:2px}
+.chip.fgate{display:flex;flex-direction:column;align-items:flex-start;text-align:left;font-weight:600}
+.chip.fgate small{font-weight:400;font-size:.75rem;color:var(--mut)}.chip.fgate.on small{color:#06101e}
+.chip.fixes{border-color:var(--ac);border-width:2px}
+.rules{color:#cdd5e6;font-size:.9rem;max-width:860px;margin:10px 0}
